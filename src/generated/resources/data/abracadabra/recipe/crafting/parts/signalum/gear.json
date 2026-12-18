@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "abracadabra:signalum_ingot",
+    "N": "abracadabra:signalum_nugget"
+  },
+  "pattern": [
+    " I ",
+    "INI",
+    " I "
+  ],
+  "result": {
+    "id": "abracadabra:signalum_gear"
+  }
+}

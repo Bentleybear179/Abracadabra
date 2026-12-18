@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#abracadabra:ore_hammers",
+    "ae2:certus_quartz_crystal"
+  ],
+  "result": {
+    "id": "ae2:certus_quartz_dust",
+    "count": 2
+  }
+}

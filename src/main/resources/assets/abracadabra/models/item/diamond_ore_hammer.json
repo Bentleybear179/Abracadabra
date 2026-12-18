@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "abracadabra:item/diamond_ore_hammer"
+  }
+}
+

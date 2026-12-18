@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "abracadabra:enderium_ingot",
+    "N": "abracadabra:enderium_nugget"
+  },
+  "pattern": [
+    " I ",
+    "INI",
+    " I "
+  ],
+  "result": {
+    "id": "abracadabra:enderium_gear"
+  }
+}

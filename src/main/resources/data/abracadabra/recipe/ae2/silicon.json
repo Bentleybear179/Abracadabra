@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "experience": 0.35,
+  "cookingtime": 200,
+  "ingredient": "minecraft:quartz",
+  "result": {
+    "id": "ae2:silicon",
+    "count": 2
+  }
+}

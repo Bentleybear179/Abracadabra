@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " ab",
+    " ba",
+    "b  "
+  ],
+  "key": {
+    "a": "minecraft:emerald_block",
+    "b": "minecraft:stick"
+  },
+  "result": {
+    "id": "abracadabra:emerald_ore_hammer",
+    "count": 1
+  }
+}

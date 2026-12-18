@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "ingredient": "abracadabra:zinc_ore",
+  "result": {
+    "id": "abracadabra:zinc_ingot"
+  }
+}

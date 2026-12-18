@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " ab",
+    " ba",
+    "b  "
+  ],
+  "key": {
+    "a": "allthemodium:allthemodium_block",
+    "b": "minecraft:stick"
+  },
+  "result": {
+    "id": "abracadabra:allthemodium_ore_hammer",
+    "count": 1
+  }
+}

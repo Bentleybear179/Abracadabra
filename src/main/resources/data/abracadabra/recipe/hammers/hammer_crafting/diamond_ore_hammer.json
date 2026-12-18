@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " ab",
+    " ba",
+    "b  "
+  ],
+  "key": {
+    "a": "minecraft:diamond_block",
+    "b": "minecraft:stick"
+  },
+  "result": {
+    "id": "abracadabra:diamond_ore_hammer",
+    "count": 1
+  }
+}

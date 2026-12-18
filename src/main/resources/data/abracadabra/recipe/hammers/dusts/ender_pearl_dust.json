@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#abracadabra:ore_hammers",
+    "minecraft:enderpearl"
+  ],
+  "result": {
+    "id": "abracadabra:ender_pearl_dust",
+    "count": 2
+  }
+}

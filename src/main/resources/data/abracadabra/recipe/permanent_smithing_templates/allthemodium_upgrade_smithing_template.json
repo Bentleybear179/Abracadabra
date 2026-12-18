@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "key": {
+    "a": "allthemodium:allthemodium_ingot",
+    "b": "allthemodium:allthemodium_upgrade_smithing_template"
+  },
+  "result": {
+    "id": "abracadabra:allthemodium_upgrade_smithing_template",
+    "count": 1
+  }
+}

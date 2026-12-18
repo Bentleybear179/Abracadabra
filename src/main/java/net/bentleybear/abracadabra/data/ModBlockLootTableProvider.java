@@ -1,0 +1,336 @@
+
+package net.bentleybear.abracadabra.data;
+
+import java.util.Set;
+
+import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModItems;
+import net.bentleybear.abracadabra.material.MaterialDefinition;
+import net.bentleybear.abracadabra.material.Materials;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.data.loot.BlockLootSubProvider;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+
+public class ModBlockLootTableProvider extends BlockLootSubProvider {
+
+    public ModBlockLootTableProvider(
+            HolderLookup.Provider registries
+    ) {
+        super(
+                Set.of(),
+                FeatureFlags.REGISTRY.allFlags(),
+                registries
+        );
+    }
+
+    @Override
+    protected void generate() {
+
+        // --------------------------------------------------
+        // DYNAMIC MATERIAL BLOCKS
+        // --------------------------------------------------
+
+        for (MaterialDefinition material : Materials.ALL) {
+
+            if (material.vanilla()) {
+                continue;
+            }
+
+            String id = material.id();
+
+            if (material.parts().contains(MaterialDefinition.Part.BLOCK)) {
+                dropSelf(
+                        ModBlocks.getMaterialBlock(id + "_block").get()
+                );
+            }
+
+            if (material.parts().contains(MaterialDefinition.Part.RAW_BLOCK)) {
+                dropSelf(
+                        ModBlocks.getMaterialBlock("raw_" + id + "_block").get()
+                );
+            }
+
+            Item oreDrop = getOreDropItem(material);
+
+            if (oreDrop == null) {
+                continue;
+            }
+
+            if (material.parts().contains(MaterialDefinition.Part.STONE_ORE)) {
+                addOreDrop(id + "_ore", oreDrop);
+            }
+
+            if (material.parts().contains(MaterialDefinition.Part.DEEPSLATE_ORE)) {
+                addOreDrop("deepslate_" + id + "_ore", oreDrop);
+            }
+
+            if (material.parts().contains(MaterialDefinition.Part.NETHER_ORE)) {
+                addOreDrop("nether_" + id + "_ore", oreDrop);
+            }
+
+            if (material.parts().contains(MaterialDefinition.Part.END_ORE)) {
+                addOreDrop("end_" + id + "_ore", oreDrop);
+            }
+
+            if (material.parts().contains(MaterialDefinition.Part.OTHER_ORE)) {
+                addOreDrop("other_" + id + "_ore", oreDrop);
+            }
+        }
+
+        // --------------------------------------------------
+        // SPECIAL ORES
+        // --------------------------------------------------
+
+        addSpecialOreLootTables();
+
+        // --------------------------------------------------
+        // SPECIAL STORAGE, TERRAIN AND DECORATIVE BLOCKS
+        // --------------------------------------------------
+
+        addSpecialStorageBlockLootTables();
+    }
+
+    // --------------------------------------------------
+    // MATERIAL ORE DROP ITEM
+    // --------------------------------------------------
+
+    private Item getOreDropItem(MaterialDefinition material) {
+
+        String itemName;
+
+        switch (material.category()) {
+
+            case METAL:
+                itemName = "raw_" + material.id();
+                break;
+
+            case GEM:
+                itemName = material.id();
+                break;
+
+            case MINERAL:
+                itemName = material.id() + "_dust";
+                break;
+
+            default:
+                return null;
+        }
+
+        var item = ModItems.getMaterialItem(itemName);
+
+        return item == null ? null : item.get();
+    }
+
+    // --------------------------------------------------
+    // STANDARD MATERIAL ORE LOOT TABLES
+    // --------------------------------------------------
+
+    private void addOreDrop(String blockName, Item dropItem) {
+
+        var deferredBlock = ModBlocks.getMaterialBlock(blockName);
+
+        if (deferredBlock == null) {
+            return;
+        }
+
+        Block block = deferredBlock.get();
+
+        add(block, ore -> createOreDrop(ore, dropItem));
+    }
+
+    // --------------------------------------------------
+    // SPECIAL ORE LOOT TABLES
+    // --------------------------------------------------
+
+    private void addSpecialOreLootTables() {
+
+        // Allthemodium
+
+        addSpecialOreDrop(
+                "allthemodium_ore",
+                "raw_allthemodium"
+        );
+
+        addSpecialOreDrop(
+                "deepslate_allthemodium_ore",
+                "raw_allthemodium"
+        );
+
+        addSpecialOreDrop(
+                "other_allthemodium_ore",
+                "raw_allthemodium"
+        );
+
+        // Vibranium
+
+        addSpecialOreDrop(
+                "vibranium_ore",
+                "raw_vibranium"
+        );
+
+        addSpecialOreDrop(
+                "other_vibranium_ore",
+                "raw_vibranium"
+        );
+
+        // Unobtainium
+
+        addSpecialOreDrop(
+                "unobtainium_ore",
+                "raw_unobtainium"
+        );
+    }
+
+    private void addSpecialOreDrop(
+            String blockName,
+            String itemName
+    ) {
+
+        var deferredBlock = ModBlocks.getMaterialBlock(blockName);
+        var deferredItem = ModItems.getMaterialItem(itemName);
+
+        if (deferredBlock == null) {
+            throw new IllegalStateException(
+                    "Missing special ore block: " + blockName
+            );
+        }
+
+        if (deferredItem == null) {
+            throw new IllegalStateException(
+                    "Missing special ore drop item: " + itemName
+            );
+        }
+
+        add(
+                deferredBlock.get(),
+                ore -> createOreDrop(ore, deferredItem.get())
+        );
+    }
+
+    // --------------------------------------------------
+    // SPECIAL STORAGE BLOCKS
+    // --------------------------------------------------
+
+    private void addSpecialStorageBlockLootTables() {
+
+        // Raw material storage blocks
+
+        dropSelf(ModBlocks.getMaterialBlock("raw_allthemodium_block").get());
+        dropSelf(ModBlocks.getMaterialBlock("raw_vibranium_block").get());
+        dropSelf(ModBlocks.getMaterialBlock("raw_unobtainium_block").get());
+
+        // Material storage blocks
+
+        dropSelf(ModBlocks.getMaterialBlock("allthemodium_block").get());
+        dropSelf(ModBlocks.getMaterialBlock("vibranium_block").get());
+        dropSelf(ModBlocks.getMaterialBlock("unobtainium_block").get());
+
+        // Combined material storage blocks
+
+        dropSelf(ModBlocks.getMaterialBlock("unobtainium_allthemodium_block").get());
+        dropSelf(ModBlocks.getMaterialBlock("unobtainium_vibranium_block").get());
+        dropSelf(ModBlocks.getMaterialBlock("vibranium_allthemodium_block").get());
+
+        // Piglich Heart
+
+        dropSelf(ModBlocks.getMaterialBlock("piglich_heart_block").get());
+
+        // Ancient terrain
+
+        dropSelf(ModBlocks.getMaterialBlock("ancient_dirt").get());
+        dropSelf(ModBlocks.getMaterialBlock("ancient_grass").get());
+        dropSelf(ModBlocks.getMaterialBlock("ancient_podzol").get());
+
+        // Ancient vegetation
+
+        dropSelf(ModBlocks.getMaterialBlock("ancient_fern").get());
+        dropSelf(ModBlocks.getMaterialBlock("ancient_herb").get());
+        dropSelf(ModBlocks.getMaterialBlock("soul_herb").get());
+
+        // Ancient stone blocks
+
+        dropSelf(ModBlocks.getMaterialBlock("ancient_stone").get());
+        dropSelf(ModBlocks.getMaterialBlock("smooth_ancient_stone").get());
+        dropSelf(ModBlocks.getMaterialBlock("mossy_ancient_stone").get());
+
+        dropSelf(ModBlocks.getMaterialBlock("ancient_stone_bricks").get());
+        dropSelf(ModBlocks.getMaterialBlock("chiseled_ancient_stone_bricks").get());
+        dropSelf(ModBlocks.getMaterialBlock("cracked_ancient_stone_bricks").get());
+        dropSelf(ModBlocks.getMaterialBlock("polished_ancient_stone").get());
+
+        // Ancient stone walls
+
+        dropSelf(ModBlocks.getMaterialBlock("ancient_stone_wall").get());
+        dropSelf(ModBlocks.getMaterialBlock("smooth_ancient_stone_wall").get());
+        dropSelf(ModBlocks.getMaterialBlock("mossy_ancient_stone_wall").get());
+
+        dropSelf(ModBlocks.getMaterialBlock("ancient_stone_brick_wall").get());
+        dropSelf(ModBlocks.getMaterialBlock("chiseled_ancient_stone_brick_wall").get());
+        dropSelf(ModBlocks.getMaterialBlock("cracked_ancient_stone_brick_wall").get());
+        dropSelf(ModBlocks.getMaterialBlock("polished_ancient_stone_wall").get());
+
+        // Ancient stone stairs
+
+        dropSelf(ModBlocks.getMaterialBlock("ancient_stone_stairs").get());
+        dropSelf(ModBlocks.getMaterialBlock("smooth_ancient_stone_stairs").get());
+        dropSelf(ModBlocks.getMaterialBlock("mossy_ancient_stone_stairs").get());
+
+        dropSelf(ModBlocks.getMaterialBlock("ancient_stone_brick_stairs").get());
+        dropSelf(ModBlocks.getMaterialBlock("chiseled_ancient_stone_brick_stairs").get());
+        dropSelf(ModBlocks.getMaterialBlock("cracked_ancient_stone_brick_stairs").get());
+        dropSelf(ModBlocks.getMaterialBlock("polished_ancient_stone_stairs").get());
+
+        // Ancient stone slabs
+
+        add(
+                ModBlocks.getMaterialBlock("ancient_stone_slab").get(),
+                this::createSlabItemTable
+        );
+
+        add(
+                ModBlocks.getMaterialBlock("smooth_ancient_stone_slab").get(),
+                this::createSlabItemTable
+        );
+
+        add(
+                ModBlocks.getMaterialBlock("mossy_ancient_stone_slab").get(),
+                this::createSlabItemTable
+        );
+
+        add(
+                ModBlocks.getMaterialBlock("ancient_stone_brick_slab").get(),
+                this::createSlabItemTable
+        );
+
+        add(
+                ModBlocks.getMaterialBlock("chiseled_ancient_stone_brick_slab").get(),
+                this::createSlabItemTable
+        );
+
+        add(
+                ModBlocks.getMaterialBlock("cracked_ancient_stone_brick_slab").get(),
+                this::createSlabItemTable
+        );
+
+        add(
+                ModBlocks.getMaterialBlock("polished_ancient_stone_slab").get(),
+                this::createSlabItemTable
+        );
+    }
+
+    // --------------------------------------------------
+    // ALL REGISTERED BLOCKS
+    // --------------------------------------------------
+
+    @Override
+    protected Iterable<Block> getKnownBlocks() {
+
+        return ModBlocks.BLOCKS.getEntries()
+                .stream()
+                .map(entry -> (Block) entry.value())
+                .toList();
+    }
+}

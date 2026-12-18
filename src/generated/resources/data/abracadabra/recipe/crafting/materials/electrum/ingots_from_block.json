@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:electrum_block"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:electrum_ingot"
+  }
+}

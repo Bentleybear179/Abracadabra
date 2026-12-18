@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "key": {
+    "a": "minecraft:netherite_ingot",
+    "b": "abracadabra:allthemodium_upgrade_smithing_template"
+  },
+  "result": {
+    "id": "allthemodium:allthemodium_upgrade_smithing_template",
+    "count": 8
+  }
+}

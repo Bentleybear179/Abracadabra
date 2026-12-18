@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": "minecraft:glass_pane"
+  },
+  "result": {
+    "id": "minecraft:glass",
+    "count": 6
+  }
+}

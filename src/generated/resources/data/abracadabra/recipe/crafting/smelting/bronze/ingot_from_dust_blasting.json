@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 0.7,
+  "ingredient": "abracadabra:bronze_dust",
+  "result": {
+    "id": "abracadabra:bronze_ingot"
+  }
+}

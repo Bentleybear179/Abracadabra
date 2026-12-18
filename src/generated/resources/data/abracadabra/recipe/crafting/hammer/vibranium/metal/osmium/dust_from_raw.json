@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:vibranium_ore_hammer",
+    "abracadabra:raw_osmium"
+  ],
+  "result": {
+    "count": 6,
+    "id": "abracadabra:osmium_dust"
+  }
+}
