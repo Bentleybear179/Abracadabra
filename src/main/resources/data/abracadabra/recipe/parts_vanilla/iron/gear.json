@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " a ",
+    "ana",
+    " a "
+  ],
+  "key": {
+    "a": "#c:ingots/iron",
+    "n": "#c:nuggets/iron"
+  },
+  "result": {
+    "id": "abracadabra:iron_gear"
+  }
+}

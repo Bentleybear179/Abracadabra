@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "abracadabra:unobtainium"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "abracadabra:unobtainium"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "abracadabra:unobtainium"
+      }
+    ]
+  }
+}

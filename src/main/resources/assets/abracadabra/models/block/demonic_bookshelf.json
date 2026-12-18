@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "abracadabra:block/demonic_bookshelf_top",
+    "side": "abracadabra:block/demonic_bookshelf"
+  }
+}

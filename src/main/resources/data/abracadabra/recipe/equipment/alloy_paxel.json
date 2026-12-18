@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "abracadabra:alloy_pickaxe",
+    "abracadabra:alloy_axe",
+    "abracadabra:alloy_shovel"
+  ],
+  "result": {
+    "id": "abracadabra:alloy_paxel"
+  }
+}

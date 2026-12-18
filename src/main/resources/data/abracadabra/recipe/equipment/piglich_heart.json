@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:piglich_heart_block"
+  ],
+  "result": {
+    "id": "abracadabra:piglich_heart",
+    "count": 9
+  }
+}

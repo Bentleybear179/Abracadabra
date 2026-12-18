@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "abracadabra:block/demonic_log",
+    "end": "abracadabra:block/demonic_log_top"
+  }
+}

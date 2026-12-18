@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/leaves",
+  "textures": {
+    "all": "abracadabra:block/demonic_leaves_bottom"
+  }
+}

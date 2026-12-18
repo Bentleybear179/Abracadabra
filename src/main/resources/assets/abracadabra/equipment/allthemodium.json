@@ -1,0 +1,25 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "abracadabra:allthemodium_base"
+      },
+      {
+        "texture": "abracadabra:allthemodium"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "abracadabra:allthemodium_base"
+      },
+      {
+        "texture": "abracadabra:allthemodium"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "abracadabra:allthemodium"
+      }
+    ]
+  }
+}

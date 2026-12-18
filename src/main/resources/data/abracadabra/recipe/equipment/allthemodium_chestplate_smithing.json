@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "abracadabra:allthemodium_upgrade_smithing_template",
+  "base": "minecraft:netherite_chestplate",
+  "addition": "abracadabra:allthemodium_ingot",
+  "result": {
+    "id": "abracadabra:allthemodium_chestplate"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "abracadabra:vibranium_upgrade_smithing_template",
+  "base": "abracadabra:allthemodium_mace",
+  "addition": "abracadabra:vibranium_block",
+  "result": {
+    "id": "abracadabra:vibranium_mace"
+  }
+}

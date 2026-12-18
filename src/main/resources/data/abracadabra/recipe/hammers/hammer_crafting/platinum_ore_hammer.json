@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " ab",
+    " ba",
+    "b  "
+  ],
+  "key": {
+    "a": "#c:storage_blocks/platinum",
+    "b": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "abracadabra:platinum_ore_hammer",
+    "count": 1
+  }
+}

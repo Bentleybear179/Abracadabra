@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PSP",
+    "PSP"
+  ],
+  "key": {
+    "P": "abracadabra:demonic_planks",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "abracadabra:demonic_fence",
+    "count": 3
+  }
+}

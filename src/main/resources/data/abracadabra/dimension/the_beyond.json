@@ -1,0 +1,11 @@
+{
+  "generator": {
+    "biome_source": {
+      "biome": "abracadabra:the_beyond",
+      "type": "minecraft:fixed"
+    },
+    "settings": "abracadabra:the_beyond",
+    "type": "minecraft:noise"
+  },
+  "type": "abracadabra:the_beyond"
+}

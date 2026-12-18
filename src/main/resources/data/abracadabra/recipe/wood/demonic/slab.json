@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": "abracadabra:demonic_planks"
+  },
+  "result": {
+    "id": "abracadabra:demonic_slab",
+    "count": 6
+  }
+}

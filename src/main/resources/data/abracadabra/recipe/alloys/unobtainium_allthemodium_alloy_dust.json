@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#c:dusts/unobtainium",
+    "#c:dusts/allthemodium"
+  ],
+  "result": {
+    "id": "abracadabra:unobtainium_allthemodium_alloy_dust",
+    "count": 2
+  }
+}

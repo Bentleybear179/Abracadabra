@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "abracadabra:vibranium"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "abracadabra:vibranium"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "abracadabra:vibranium"
+      }
+    ]
+  }
+}

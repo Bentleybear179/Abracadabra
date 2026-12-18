@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "abracadabra:item/invar_ore_hammer"
+  }
+}

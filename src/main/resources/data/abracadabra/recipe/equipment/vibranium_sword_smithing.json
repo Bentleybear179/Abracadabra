@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "abracadabra:vibranium_upgrade_smithing_template",
+  "base": "abracadabra:allthemodium_sword",
+  "addition": "abracadabra:vibranium_ingot",
+  "result": {
+    "id": "abracadabra:vibranium_sword"
+  }
+}

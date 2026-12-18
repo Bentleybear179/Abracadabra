@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "abracadabra:other",
+  "features": [
+    "abracadabra:cave_vines"
+  ],
+  "step": "vegetal_decoration"
+}

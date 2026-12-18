@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "nnn",
+    "nan",
+    "nnn"
+  ],
+  "key": {
+    "a": "minecraft:apple",
+    "n": "#c:nuggets/allthemodium"
+  },
+  "result": {
+    "id": "abracadabra:allthemodium_apple"
+  }
+}

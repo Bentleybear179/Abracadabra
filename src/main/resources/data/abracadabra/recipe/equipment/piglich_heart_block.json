@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": "abracadabra:piglich_heart"
+  },
+  "result": {
+    "id": "abracadabra:piglich_heart_block"
+  }
+}
