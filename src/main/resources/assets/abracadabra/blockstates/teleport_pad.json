@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "return_pad=false": {
+      "model": "abracadabra:block/teleport_pad"
+    },
+    "return_pad=true": {
+      "model": "abracadabra:block/teleport_pad_return"
+    }
+  }
+}
