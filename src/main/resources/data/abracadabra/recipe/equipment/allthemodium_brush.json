@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "f": "#c:feathers",
+    "i": "#c:ingots/allthemodium",
+    "s": "#c:rods/wooden"
+  },
+  "pattern": [
+    "f",
+    "i",
+    "s"
+  ],
+  "result": {
+    "id": "abracadabra:allthemodium_brush"
+  }
+}
