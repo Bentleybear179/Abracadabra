@@ -138,7 +138,7 @@ def special_wood_model(name, family):
         item_definition(name,model_id('block',name+'_bottom'))
         return True
     return False
-VINES = {'ancient_cave_vines', 'ancient_cave_vines_plant'}
+VINES = {'ancient_cave_vines', 'ancient_cave_vines_plant', 'suspicious_clay', 'suspicious_soul_sand'}
 for name in blocks:
     if name in VINES:
         continue
@@ -268,6 +268,9 @@ for tool, parent in (('sword', 'handheld'), ('pickaxe', 'handheld'), ('axe', 'ha
     name = f'alloy_{tool}'
     flat(name, texture('item', name), parent)
     ids.add(name)
+for metal in ('allthemodium', 'vibranium', 'unobtainium'):
+    flat(f'{metal}_brush', texture('item', f'{metal}_brush'), 'handheld')
+    ids.add(f'{metal}_brush')
 flat('piglich_heart', texture('item', 'piglich_heart'))
 ids.add('piglich_heart')
 flat('soul_berries', texture('item', 'soul_berries'))

@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BrushItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.MaceItem;
@@ -236,5 +237,8 @@ public final class ModEquipment {
         registerTier(VIBRANIUM);
         registerTier(UNOBTAINIUM);
         registerAlloyTools();
+        for (String metal : List.of("allthemodium", "vibranium", "unobtainium")) {
+            add(metal + "_brush", properties -> new BrushItem(unbreakable(properties.durability(DURABILITY))));
+        }
     }
 }

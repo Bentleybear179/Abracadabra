@@ -1,0 +1,711 @@
+diff --git a/src/generated/resources/data/abracadabra/loot_table/blocks/suspicious_clay.json b/src/generated/resources/data/abracadabra/loot_table/blocks/suspicious_clay.json
+new file mode 100644
+index 0000000..011ad52
+--- /dev/null
++++ b/src/generated/resources/data/abracadabra/loot_table/blocks/suspicious_clay.json
+@@ -0,0 +1,4 @@
++{
++  "type": "minecraft:block",
++  "random_sequence": "abracadabra:blocks/suspicious_clay"
++}
+diff --git a/src/generated/resources/data/abracadabra/loot_table/blocks/suspicious_soul_sand.json b/src/generated/resources/data/abracadabra/loot_table/blocks/suspicious_soul_sand.json
+new file mode 100644
+index 0000000..0d08fa7
+--- /dev/null
++++ b/src/generated/resources/data/abracadabra/loot_table/blocks/suspicious_soul_sand.json
+@@ -0,0 +1,4 @@
++{
++  "type": "minecraft:block",
++  "random_sequence": "abracadabra:blocks/suspicious_soul_sand"
++}
+diff --git a/src/main/java/net/bentleybear/abracadabra/Abracadabra.java b/src/main/java/net/bentleybear/abracadabra/Abracadabra.java
+index 19225cb..9b206b7 100644
+--- a/src/main/java/net/bentleybear/abracadabra/Abracadabra.java
++++ b/src/main/java/net/bentleybear/abracadabra/Abracadabra.java
+@@ -34,6 +34,7 @@ public class Abracadabra {
+ 
+         ModItems.ITEMS.register(modEventBus);
+         ModBlocks.BLOCKS.register(modEventBus);
++        ModBlocks.BLOCK_ENTITIES.register(modEventBus);
+ 
+         CREATIVE_MODE_TABS.register(modEventBus);
+     }
+diff --git a/src/main/java/net/bentleybear/abracadabra/AbracadabraClient.java b/src/main/java/net/bentleybear/abracadabra/AbracadabraClient.java
+index 65adafe..deb09a7 100644
+--- a/src/main/java/net/bentleybear/abracadabra/AbracadabraClient.java
++++ b/src/main/java/net/bentleybear/abracadabra/AbracadabraClient.java
+@@ -1,6 +1,9 @@
+ package net.bentleybear.abracadabra;
+ 
+ import net.bentleybear.abracadabra.fluid.ModFluids;
++import net.bentleybear.abracadabra.registry.ModBlocks;
++import net.minecraft.client.renderer.blockentity.BrushableBlockRenderer;
++import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.block.FluidModel;
+ import net.minecraft.client.resources.model.sprite.Material;
+@@ -46,4 +49,10 @@ public class AbracadabraClient {
+                     fluid.source(), fluid.flowing());
+         }
+     }
++
++    /** Suspicious clay and soul sand show the buried item while being brushed. */
++    @SubscribeEvent
++    static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
++        event.registerBlockEntityRenderer(ModBlocks.BRUSHABLE_BLOCK.get(), BrushableBlockRenderer::new);
++    }
+ }
+diff --git a/src/main/java/net/bentleybear/abracadabra/block/ModBrushableBlock.java b/src/main/java/net/bentleybear/abracadabra/block/ModBrushableBlock.java
+new file mode 100644
+index 0000000..48c5e17
+--- /dev/null
++++ b/src/main/java/net/bentleybear/abracadabra/block/ModBrushableBlock.java
+@@ -0,0 +1,25 @@
++package net.bentleybear.abracadabra.block;
++
++import net.bentleybear.abracadabra.block.entity.ModBrushableBlockEntity;
++
++import net.minecraft.core.BlockPos;
++import net.minecraft.sounds.SoundEvent;
++import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.BrushableBlock;
++import net.minecraft.world.level.block.entity.BlockEntity;
++import net.minecraft.world.level.block.state.BlockBehaviour;
++import net.minecraft.world.level.block.state.BlockState;
++
++/** Suspicious clay and soul sand: brush them to uncover loot, like suspicious sand. */
++public class ModBrushableBlock extends BrushableBlock {
++
++    public ModBrushableBlock(Block turnsInto, SoundEvent brushSound, SoundEvent brushCompletedSound,
++                             BlockBehaviour.Properties properties) {
++        super(turnsInto, brushSound, brushCompletedSound, properties);
++    }
++
++    @Override
++    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
++        return new ModBrushableBlockEntity(pos, state);
++    }
++}
+diff --git a/src/main/java/net/bentleybear/abracadabra/block/entity/ModBrushableBlockEntity.java b/src/main/java/net/bentleybear/abracadabra/block/entity/ModBrushableBlockEntity.java
+new file mode 100644
+index 0000000..261a52f
+--- /dev/null
++++ b/src/main/java/net/bentleybear/abracadabra/block/entity/ModBrushableBlockEntity.java
+@@ -0,0 +1,21 @@
++package net.bentleybear.abracadabra.block.entity;
++
++import net.bentleybear.abracadabra.registry.ModBlocks;
++
++import net.minecraft.core.BlockPos;
++import net.minecraft.world.level.block.entity.BlockEntityType;
++import net.minecraft.world.level.block.entity.BrushableBlockEntity;
++import net.minecraft.world.level.block.state.BlockState;
++
++/** Vanilla's brushable block entity, under Abracadabra's own block entity type. */
++public class ModBrushableBlockEntity extends BrushableBlockEntity {
++
++    public ModBrushableBlockEntity(BlockPos pos, BlockState state) {
++        super(pos, state);
++    }
++
++    @Override
++    public BlockEntityType<?> getType() {
++        return ModBlocks.BRUSHABLE_BLOCK.get();
++    }
++}
+diff --git a/src/main/java/net/bentleybear/abracadabra/data/ModBlockLootTableProvider.java b/src/main/java/net/bentleybear/abracadabra/data/ModBlockLootTableProvider.java
+index 451277f..8657177 100644
+--- a/src/main/java/net/bentleybear/abracadabra/data/ModBlockLootTableProvider.java
++++ b/src/main/java/net/bentleybear/abracadabra/data/ModBlockLootTableProvider.java
+@@ -107,6 +107,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
+         addSpecialStorageBlockLootTables();
+         addWoodLootTables();
+         addCaveVineLootTables();
++        // Suspicious blocks drop nothing when broken, like suspicious sand.
++        add(ModBlocks.SUSPICIOUS_CLAY.get(), noDrop());
++        add(ModBlocks.SUSPICIOUS_SOUL_SAND.get(), noDrop());
+         addTeleportPadLootTable();
+     }
+ 
+diff --git a/src/main/java/net/bentleybear/abracadabra/registry/ModBlocks.java b/src/main/java/net/bentleybear/abracadabra/registry/ModBlocks.java
+index cc2e99a..db595f0 100644
+--- a/src/main/java/net/bentleybear/abracadabra/registry/ModBlocks.java
++++ b/src/main/java/net/bentleybear/abracadabra/registry/ModBlocks.java
+@@ -11,6 +11,8 @@ import net.bentleybear.abracadabra.Abracadabra;
+ import net.bentleybear.abracadabra.block.AncientCaveVinesBodyBlock;
+ import net.bentleybear.abracadabra.block.AncientCaveVinesHeadBlock;
+ import net.bentleybear.abracadabra.block.AncientFernBlock;
++import net.bentleybear.abracadabra.block.ModBrushableBlock;
++import net.bentleybear.abracadabra.block.entity.ModBrushableBlockEntity;
+ import net.bentleybear.abracadabra.block.AncientGrassBlock;
+ import net.bentleybear.abracadabra.block.OtherHerbBlock;
+ import net.bentleybear.abracadabra.block.ProtectedOtherBlock;
+@@ -43,10 +45,16 @@ import net.minecraft.world.level.block.grower.TreeGrower;
+ import net.minecraft.world.level.block.state.properties.BlockSetType;
+ import net.minecraft.world.level.block.state.properties.WoodType;
+ import net.minecraft.world.level.block.state.BlockBehaviour;
++import net.minecraft.core.registries.Registries;
++import net.minecraft.sounds.SoundEvents;
++import net.minecraft.world.level.block.entity.BlockEntityType;
++import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+ import net.minecraft.world.level.material.MapColor;
++import net.minecraft.world.level.material.PushReaction;
+ import net.minecraft.world.level.levelgen.heightproviders.UniformHeight;
+ 
+ import net.neoforged.neoforge.registries.DeferredBlock;
++import net.neoforged.neoforge.registries.DeferredHolder;
+ import net.neoforged.neoforge.registries.DeferredItem;
+ import net.neoforged.neoforge.registries.DeferredRegister;
+ 
+@@ -850,6 +858,38 @@ public class ModBlocks {
+         return MATERIAL_BLOCKS.get(name);
+     }
+ 
++    // --------------------------------------------------
++    // SUSPICIOUS BLOCKS (archaeology)
++    // --------------------------------------------------
++
++    private static BlockBehaviour.Properties suspicious() {
++        return BlockBehaviour.Properties.of()
++                .mapColor(MapColor.SAND)
++                .instrument(NoteBlockInstrument.SNARE)
++                .strength(0.25F)
++                .sound(SoundType.SUSPICIOUS_SAND)
++                .pushReaction(PushReaction.DESTROY);
++    }
++
++    public static final DeferredBlock<Block> SUSPICIOUS_CLAY = registerCustomBlock(
++            "suspicious_clay",
++            properties -> new ModBrushableBlock(Blocks.CLAY,
++                    SoundEvents.BRUSH_SAND, SoundEvents.BRUSH_SAND_COMPLETED, properties),
++            suspicious());
++
++    public static final DeferredBlock<Block> SUSPICIOUS_SOUL_SAND = registerCustomBlock(
++            "suspicious_soul_sand",
++            properties -> new ModBrushableBlock(Blocks.SOUL_SAND,
++                    SoundEvents.BRUSH_SAND, SoundEvents.BRUSH_SAND_COMPLETED, properties),
++            suspicious());
++
++    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
++            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Abracadabra.MODID);
++
++    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModBrushableBlockEntity>> BRUSHABLE_BLOCK =
++            BLOCK_ENTITIES.register("brushable_block", () -> new BlockEntityType<>(
++                    ModBrushableBlockEntity::new, SUSPICIOUS_CLAY.get(), SUSPICIOUS_SOUL_SAND.get()));
++
+     public static DeferredItem<BlockItem> getMaterialBlockItem(String name) {
+         return MATERIAL_BLOCK_ITEMS.get(name);
+     }
+diff --git a/src/main/java/net/bentleybear/abracadabra/registry/ModEquipment.java b/src/main/java/net/bentleybear/abracadabra/registry/ModEquipment.java
+index 32366e7..a3a0492 100644
+--- a/src/main/java/net/bentleybear/abracadabra/registry/ModEquipment.java
++++ b/src/main/java/net/bentleybear/abracadabra/registry/ModEquipment.java
+@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
+ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+ import net.minecraft.world.entity.ai.attributes.Attributes;
+ import net.minecraft.world.item.AxeItem;
++import net.minecraft.world.item.BrushItem;
+ import net.minecraft.world.item.HoeItem;
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.MaceItem;
+@@ -236,5 +237,8 @@ public final class ModEquipment {
+         registerTier(VIBRANIUM);
+         registerTier(UNOBTAINIUM);
+         registerAlloyTools();
++        for (String metal : List.of("allthemodium", "vibranium", "unobtainium")) {
++            add(metal + "_brush", properties -> new BrushItem(unbreakable(properties.durability(DURABILITY))));
++        }
+     }
+ }
+diff --git a/src/main/resources/assets/abracadabra/blockstates/suspicious_clay.json b/src/main/resources/assets/abracadabra/blockstates/suspicious_clay.json
+new file mode 100644
+index 0000000..ed4dc79
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/blockstates/suspicious_clay.json
+@@ -0,0 +1,16 @@
++{
++  "variants": {
++    "dusted=0": {
++      "model": "abracadabra:block/suspicious_clay_0"
++    },
++    "dusted=1": {
++      "model": "abracadabra:block/suspicious_clay_1"
++    },
++    "dusted=2": {
++      "model": "abracadabra:block/suspicious_clay_2"
++    },
++    "dusted=3": {
++      "model": "abracadabra:block/suspicious_clay_3"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/blockstates/suspicious_soul_sand.json b/src/main/resources/assets/abracadabra/blockstates/suspicious_soul_sand.json
+new file mode 100644
+index 0000000..c44582a
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/blockstates/suspicious_soul_sand.json
+@@ -0,0 +1,16 @@
++{
++  "variants": {
++    "dusted=0": {
++      "model": "abracadabra:block/suspicious_soul_sand_0"
++    },
++    "dusted=1": {
++      "model": "abracadabra:block/suspicious_soul_sand_1"
++    },
++    "dusted=2": {
++      "model": "abracadabra:block/suspicious_soul_sand_2"
++    },
++    "dusted=3": {
++      "model": "abracadabra:block/suspicious_soul_sand_3"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/allthemodium_brush.json b/src/main/resources/assets/abracadabra/items/allthemodium_brush.json
+new file mode 100644
+index 0000000..a02206e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/allthemodium_brush.json
+@@ -0,0 +1,6 @@
++{
++  "model": {
++    "type": "minecraft:model",
++    "model": "abracadabra:item/allthemodium_brush"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/suspicious_clay.json b/src/main/resources/assets/abracadabra/items/suspicious_clay.json
+new file mode 100644
+index 0000000..58b4b7f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/suspicious_clay.json
+@@ -0,0 +1,6 @@
++{
++  "model": {
++    "type": "minecraft:model",
++    "model": "abracadabra:block/suspicious_clay_0"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/suspicious_soul_sand.json b/src/main/resources/assets/abracadabra/items/suspicious_soul_sand.json
+new file mode 100644
+index 0000000..4a45833
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/suspicious_soul_sand.json
+@@ -0,0 +1,6 @@
++{
++  "model": {
++    "type": "minecraft:model",
++    "model": "abracadabra:block/suspicious_soul_sand_0"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/unobtainium_brush.json b/src/main/resources/assets/abracadabra/items/unobtainium_brush.json
+new file mode 100644
+index 0000000..bcd020a
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/unobtainium_brush.json
+@@ -0,0 +1,6 @@
++{
++  "model": {
++    "type": "minecraft:model",
++    "model": "abracadabra:item/unobtainium_brush"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/vibranium_brush.json b/src/main/resources/assets/abracadabra/items/vibranium_brush.json
+new file mode 100644
+index 0000000..0acb9b6
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/vibranium_brush.json
+@@ -0,0 +1,6 @@
++{
++  "model": {
++    "type": "minecraft:model",
++    "model": "abracadabra:item/vibranium_brush"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/lang/en_us.json b/src/main/resources/assets/abracadabra/lang/en_us.json
+index b49a805..9cf88bc 100644
+--- a/src/main/resources/assets/abracadabra/lang/en_us.json
++++ b/src/main/resources/assets/abracadabra/lang/en_us.json
+@@ -212,6 +212,8 @@
+   "block.abracadabra.stripped_soul_log": "Stripped Soul Log",
+   "block.abracadabra.sulfur_block": "Sulfur Block",
+   "block.abracadabra.sulfur_ore": "Sulfur Ore",
++  "block.abracadabra.suspicious_clay": "Suspicious Clay",
++  "block.abracadabra.suspicious_soul_sand": "Suspicious Soul Sand",
+   "block.abracadabra.teleport_pad": "Teleport Pad",
+   "block.abracadabra.tin_block": "Tin Block",
+   "block.abracadabra.tin_ore": "Tin Ore",
+@@ -236,6 +238,7 @@
+   "item.abracadabra.allthemodium_apple": "Allthemodium Apple",
+   "item.abracadabra.allthemodium_axe": "Allthemodium Axe",
+   "item.abracadabra.allthemodium_boots": "Allthemodium Boots",
++  "item.abracadabra.allthemodium_brush": "Allthemodium Brush",
+   "item.abracadabra.allthemodium_carrot": "Allthemodium Carrot",
+   "item.abracadabra.allthemodium_chestplate": "Allthemodium Chestplate",
+   "item.abracadabra.allthemodium_dust": "Allthemodium Dust",
+@@ -426,6 +429,7 @@
+   "item.abracadabra.unobtainium_allthemodium_alloy_ingot": "Unobtainium Allthemodium Alloy Ingot",
+   "item.abracadabra.unobtainium_axe": "Unobtainium Axe",
+   "item.abracadabra.unobtainium_boots": "Unobtainium Boots",
++  "item.abracadabra.unobtainium_brush": "Unobtainium Brush",
+   "item.abracadabra.unobtainium_chestplate": "Unobtainium Chestplate",
+   "item.abracadabra.unobtainium_dust": "Unobtainium Dust",
+   "item.abracadabra.unobtainium_gear": "Unobtainium Gear",
+@@ -454,6 +458,7 @@
+   "item.abracadabra.vibranium_allthemodium_alloy_ingot": "Vibranium Allthemodium Alloy Ingot",
+   "item.abracadabra.vibranium_axe": "Vibranium Axe",
+   "item.abracadabra.vibranium_boots": "Vibranium Boots",
++  "item.abracadabra.vibranium_brush": "Vibranium Brush",
+   "item.abracadabra.vibranium_chestplate": "Vibranium Chestplate",
+   "item.abracadabra.vibranium_dust": "Vibranium Dust",
+   "item.abracadabra.vibranium_gear": "Vibranium Gear",
+diff --git a/src/main/resources/assets/abracadabra/models/block/suspicious_clay_0.json b/src/main/resources/assets/abracadabra/models/block/suspicious_clay_0.json
+new file mode 100644
+index 0000000..2e5614c
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/suspicious_clay_0.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cube_all",
++  "textures": {
++    "all": "abracadabra:block/suspicious_clay_0"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/suspicious_clay_1.json b/src/main/resources/assets/abracadabra/models/block/suspicious_clay_1.json
+new file mode 100644
+index 0000000..75c810e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/suspicious_clay_1.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cube_all",
++  "textures": {
++    "all": "abracadabra:block/suspicious_clay_1"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/suspicious_clay_2.json b/src/main/resources/assets/abracadabra/models/block/suspicious_clay_2.json
+new file mode 100644
+index 0000000..0a9dde3
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/suspicious_clay_2.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cube_all",
++  "textures": {
++    "all": "abracadabra:block/suspicious_clay_2"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/suspicious_clay_3.json b/src/main/resources/assets/abracadabra/models/block/suspicious_clay_3.json
+new file mode 100644
+index 0000000..438b233
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/suspicious_clay_3.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cube_all",
++  "textures": {
++    "all": "abracadabra:block/suspicious_clay_3"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_0.json b/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_0.json
+new file mode 100644
+index 0000000..0bf96b0
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_0.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cube_all",
++  "textures": {
++    "all": "abracadabra:block/suspicious_soul_sand_0"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_1.json b/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_1.json
+new file mode 100644
+index 0000000..462e887
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_1.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cube_all",
++  "textures": {
++    "all": "abracadabra:block/suspicious_soul_sand_1"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_2.json b/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_2.json
+new file mode 100644
+index 0000000..cf1768e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_2.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cube_all",
++  "textures": {
++    "all": "abracadabra:block/suspicious_soul_sand_2"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_3.json b/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_3.json
+new file mode 100644
+index 0000000..9790c2e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/suspicious_soul_sand_3.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cube_all",
++  "textures": {
++    "all": "abracadabra:block/suspicious_soul_sand_3"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_brush.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_brush.json
+new file mode 100644
+index 0000000..be2e39e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_brush.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:item/handheld",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_brush"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_brush.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_brush.json
+new file mode 100644
+index 0000000..6f70130
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_brush.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:item/handheld",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_brush"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_brush.json b/src/main/resources/assets/abracadabra/models/item/vibranium_brush.json
+new file mode 100644
+index 0000000..9050adb
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_brush.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:item/handheld",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_brush"
++  }
++}
+diff --git a/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/allthemodium_brush.json b/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/allthemodium_brush.json
+new file mode 100644
+index 0000000..db9d08d
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/allthemodium_brush.json
+@@ -0,0 +1,32 @@
++{
++  "parent": "minecraft:recipes/root",
++  "criteria": {
++    "has_ingot": {
++      "conditions": {
++        "items": [
++          {
++            "items": "#c:ingots/allthemodium"
++          }
++        ]
++      },
++      "trigger": "minecraft:inventory_changed"
++    },
++    "has_the_recipe": {
++      "conditions": {
++        "recipe": "abracadabra:equipment/allthemodium_brush"
++      },
++      "trigger": "minecraft:recipe_unlocked"
++    }
++  },
++  "requirements": [
++    [
++      "has_the_recipe",
++      "has_ingot"
++    ]
++  ],
++  "rewards": {
++    "recipes": [
++      "abracadabra:equipment/allthemodium_brush"
++    ]
++  }
++}
+diff --git a/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/unobtainium_brush.json b/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/unobtainium_brush.json
+new file mode 100644
+index 0000000..6d832a3
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/unobtainium_brush.json
+@@ -0,0 +1,32 @@
++{
++  "parent": "minecraft:recipes/root",
++  "criteria": {
++    "has_ingot": {
++      "conditions": {
++        "items": [
++          {
++            "items": "#c:ingots/unobtainium"
++          }
++        ]
++      },
++      "trigger": "minecraft:inventory_changed"
++    },
++    "has_the_recipe": {
++      "conditions": {
++        "recipe": "abracadabra:equipment/unobtainium_brush"
++      },
++      "trigger": "minecraft:recipe_unlocked"
++    }
++  },
++  "requirements": [
++    [
++      "has_the_recipe",
++      "has_ingot"
++    ]
++  ],
++  "rewards": {
++    "recipes": [
++      "abracadabra:equipment/unobtainium_brush"
++    ]
++  }
++}
+diff --git a/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/vibranium_brush.json b/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/vibranium_brush.json
+new file mode 100644
+index 0000000..27e6cfa
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/advancement/recipes/misc/equipment/vibranium_brush.json
+@@ -0,0 +1,32 @@
++{
++  "parent": "minecraft:recipes/root",
++  "criteria": {
++    "has_ingot": {
++      "conditions": {
++        "items": [
++          {
++            "items": "#c:ingots/vibranium"
++          }
++        ]
++      },
++      "trigger": "minecraft:inventory_changed"
++    },
++    "has_the_recipe": {
++      "conditions": {
++        "recipe": "abracadabra:equipment/vibranium_brush"
++      },
++      "trigger": "minecraft:recipe_unlocked"
++    }
++  },
++  "requirements": [
++    [
++      "has_the_recipe",
++      "has_ingot"
++    ]
++  ],
++  "rewards": {
++    "recipes": [
++      "abracadabra:equipment/vibranium_brush"
++    ]
++  }
++}
+diff --git a/src/main/resources/data/abracadabra/recipe/equipment/allthemodium_brush.json b/src/main/resources/data/abracadabra/recipe/equipment/allthemodium_brush.json
+new file mode 100644
+index 0000000..da054ff
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/recipe/equipment/allthemodium_brush.json
+@@ -0,0 +1,17 @@
++{
++  "type": "minecraft:crafting_shaped",
++  "category": "misc",
++  "key": {
++    "f": "#c:feathers",
++    "i": "#c:ingots/allthemodium",
++    "s": "#c:rods/wooden"
++  },
++  "pattern": [
++    "f",
++    "i",
++    "s"
++  ],
++  "result": {
++    "id": "abracadabra:allthemodium_brush"
++  }
++}
+diff --git a/src/main/resources/data/abracadabra/recipe/equipment/unobtainium_brush.json b/src/main/resources/data/abracadabra/recipe/equipment/unobtainium_brush.json
+new file mode 100644
+index 0000000..cb20700
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/recipe/equipment/unobtainium_brush.json
+@@ -0,0 +1,17 @@
++{
++  "type": "minecraft:crafting_shaped",
++  "category": "misc",
++  "key": {
++    "f": "#c:feathers",
++    "i": "#c:ingots/unobtainium",
++    "s": "#c:rods/wooden"
++  },
++  "pattern": [
++    "f",
++    "i",
++    "s"
++  ],
++  "result": {
++    "id": "abracadabra:unobtainium_brush"
++  }
++}
+diff --git a/src/main/resources/data/abracadabra/recipe/equipment/vibranium_brush.json b/src/main/resources/data/abracadabra/recipe/equipment/vibranium_brush.json
+new file mode 100644
+index 0000000..766dc26
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/recipe/equipment/vibranium_brush.json
+@@ -0,0 +1,17 @@
++{
++  "type": "minecraft:crafting_shaped",
++  "category": "misc",
++  "key": {
++    "f": "#c:feathers",
++    "i": "#c:ingots/vibranium",
++    "s": "#c:rods/wooden"
++  },
++  "pattern": [
++    "f",
++    "i",
++    "s"
++  ],
++  "result": {
++    "id": "abracadabra:vibranium_brush"
++  }
++}
+diff --git a/src/main/resources/data/c/tags/item/tools/brush.json b/src/main/resources/data/c/tags/item/tools/brush.json
+new file mode 100644
+index 0000000..9bd5f65
+--- /dev/null
++++ b/src/main/resources/data/c/tags/item/tools/brush.json
+@@ -0,0 +1,7 @@
++{
++  "values": [
++    "abracadabra:allthemodium_brush",
++    "abracadabra:vibranium_brush",
++    "abracadabra:unobtainium_brush"
++  ]
++}
+diff --git a/tools/generate_models.py b/tools/generate_models.py
+index d37b9d5..594d03e 100644
+--- a/tools/generate_models.py
++++ b/tools/generate_models.py
+@@ -138,7 +138,7 @@ def special_wood_model(name, family):
+         item_definition(name,model_id('block',name+'_bottom'))
+         return True
+     return False
+-VINES = {'ancient_cave_vines', 'ancient_cave_vines_plant'}
++VINES = {'ancient_cave_vines', 'ancient_cave_vines_plant', 'suspicious_clay', 'suspicious_soul_sand'}
+ for name in blocks:
+     if name in VINES:
+         continue
+@@ -268,6 +268,9 @@ for tool, parent in (('sword', 'handheld'), ('pickaxe', 'handheld'), ('axe', 'ha
+     name = f'alloy_{tool}'
+     flat(name, texture('item', name), parent)
+     ids.add(name)
++for metal in ('allthemodium', 'vibranium', 'unobtainium'):
++    flat(f'{metal}_brush', texture('item', f'{metal}_brush'), 'handheld')
++    ids.add(f'{metal}_brush')
+ flat('piglich_heart', texture('item', 'piglich_heart'))
+ ids.add('piglich_heart')
+ flat('soul_berries', texture('item', 'soul_berries'))

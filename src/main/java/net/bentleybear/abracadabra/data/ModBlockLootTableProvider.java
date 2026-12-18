@@ -107,6 +107,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         addSpecialStorageBlockLootTables();
         addWoodLootTables();
         addCaveVineLootTables();
+        // Suspicious blocks drop nothing when broken, like suspicious sand.
+        add(ModBlocks.SUSPICIOUS_CLAY.get(), noDrop());
+        add(ModBlocks.SUSPICIOUS_SOUL_SAND.get(), noDrop());
         addTeleportPadLootTable();
     }
 

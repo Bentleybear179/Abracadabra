@@ -11,6 +11,8 @@ import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.block.AncientCaveVinesBodyBlock;
 import net.bentleybear.abracadabra.block.AncientCaveVinesHeadBlock;
 import net.bentleybear.abracadabra.block.AncientFernBlock;
+import net.bentleybear.abracadabra.block.ModBrushableBlock;
+import net.bentleybear.abracadabra.block.entity.ModBrushableBlockEntity;
 import net.bentleybear.abracadabra.block.AncientGrassBlock;
 import net.bentleybear.abracadabra.block.OtherHerbBlock;
 import net.bentleybear.abracadabra.block.ProtectedOtherBlock;
@@ -43,10 +45,16 @@ import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.levelgen.heightproviders.UniformHeight;
 
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -849,6 +857,38 @@ public class ModBlocks {
     public static DeferredBlock<Block> getMaterialBlock(String name) {
         return MATERIAL_BLOCKS.get(name);
     }
+
+    // --------------------------------------------------
+    // SUSPICIOUS BLOCKS (archaeology)
+    // --------------------------------------------------
+
+    private static BlockBehaviour.Properties suspicious() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.SAND)
+                .instrument(NoteBlockInstrument.SNARE)
+                .strength(0.25F)
+                .sound(SoundType.SUSPICIOUS_SAND)
+                .pushReaction(PushReaction.DESTROY);
+    }
+
+    public static final DeferredBlock<Block> SUSPICIOUS_CLAY = registerCustomBlock(
+            "suspicious_clay",
+            properties -> new ModBrushableBlock(Blocks.CLAY,
+                    SoundEvents.BRUSH_SAND, SoundEvents.BRUSH_SAND_COMPLETED, properties),
+            suspicious());
+
+    public static final DeferredBlock<Block> SUSPICIOUS_SOUL_SAND = registerCustomBlock(
+            "suspicious_soul_sand",
+            properties -> new ModBrushableBlock(Blocks.SOUL_SAND,
+                    SoundEvents.BRUSH_SAND, SoundEvents.BRUSH_SAND_COMPLETED, properties),
+            suspicious());
+
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Abracadabra.MODID);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModBrushableBlockEntity>> BRUSHABLE_BLOCK =
+            BLOCK_ENTITIES.register("brushable_block", () -> new BlockEntityType<>(
+                    ModBrushableBlockEntity::new, SUSPICIOUS_CLAY.get(), SUSPICIOUS_SOUL_SAND.get()));
 
     public static DeferredItem<BlockItem> getMaterialBlockItem(String name) {
         return MATERIAL_BLOCK_ITEMS.get(name);

@@ -34,6 +34,7 @@ public class Abracadabra {
 
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
+        ModBlocks.BLOCK_ENTITIES.register(modEventBus);
 
         CREATIVE_MODE_TABS.register(modEventBus);
     }

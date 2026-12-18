@@ -1,6 +1,9 @@
 package net.bentleybear.abracadabra;
 
 import net.bentleybear.abracadabra.fluid.ModFluids;
+import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.minecraft.client.renderer.blockentity.BrushableBlockRenderer;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -45,5 +48,11 @@ public class AbracadabraClient {
                             null),
                     fluid.source(), fluid.flowing());
         }
+    }
+
+    /** Suspicious clay and soul sand show the buried item while being brushed. */
+    @SubscribeEvent
+    static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlocks.BRUSHABLE_BLOCK.get(), BrushableBlockRenderer::new);
     }
 }
