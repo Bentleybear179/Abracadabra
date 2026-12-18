@@ -405,5 +405,17 @@
   "itemGroup.abracadabra": "Abracadabra",
   "itemGroup.abracadabra.components": "Abracadabra: Components",
   "itemGroup.abracadabra.hammers": "Abracadabra: Hammers",
-  "itemGroup.abracadabra.materials": "Abracadabra: Materials"
+  "itemGroup.abracadabra.materials": "Abracadabra: Materials",
+  "block.abracadabra.teleport_pad": "Teleport Pad",
+  "message.abracadabra.teleport_pad.instructions": "Sneak and right-click with both hands empty to travel.",
+  "message.abracadabra.teleport_pad.unsafe_player": "Dismount and leave spectator mode before using a teleport pad.",
+  "message.abracadabra.teleport_pad.cooldown": "The teleport pad is recharging.",
+  "message.abracadabra.teleport_pad.unsupported_dimension": "Teleport pads do not connect to this dimension.",
+  "message.abracadabra.teleport_pad.missing_dimension": "The destination dimension is unavailable.",
+  "message.abracadabra.teleport_pad.no_safe_landing": "No safe landing was found. No teleport occurred.",
+  "message.abracadabra.teleport_pad.arrived_mining": "Arrived in the Mining Dimension. Use the return pad to go back.",
+  "message.abracadabra.teleport_pad.arrived_other": "Arrived in The Other. Use the return pad to go back.",
+  "message.abracadabra.teleport_pad.returned": "Returned to your original departure area.",
+  "message.abracadabra.teleport_pad.returned_spawn": "Return point unavailable. Arrived safely near Overworld spawn.",
+  "message.abracadabra.teleport_pad.travel_cancelled": "Teleport was cancelled."
 }

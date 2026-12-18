@@ -16,6 +16,7 @@ import net.bentleybear.abracadabra.block.ProtectedOtherSlabBlock;
 import net.bentleybear.abracadabra.block.ProtectedOtherStairBlock;
 import net.bentleybear.abracadabra.block.ProtectedOtherWallBlock;
 import net.bentleybear.abracadabra.block.SpecialOreBlock;
+import net.bentleybear.abracadabra.block.TeleportPadBlock;
 import net.bentleybear.abracadabra.data.worldgen.ModWoodWorldgen;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
@@ -807,6 +808,15 @@ public class ModBlocks {
         registerAncientStoneBlocks();
 
         registerWoodFamilies();
+
+        registerCustomBlock("teleport_pad", TeleportPadBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_PURPLE)
+                        .strength(4.0F, 12.0F)
+                        .sound(SoundType.METAL)
+                        .requiresCorrectToolForDrops()
+                        .noOcclusion()
+                        .lightLevel(state -> 7));
     }
 
     // --------------------------------------------------

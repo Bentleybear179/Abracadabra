@@ -3,17 +3,24 @@ package net.bentleybear.abracadabra.data;
 
 import java.util.Set;
 
+import net.bentleybear.abracadabra.block.TeleportPadBlock;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 
+import net.minecraft.advancements.criterion.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
 public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
@@ -93,6 +100,18 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
         addSpecialStorageBlockLootTables();
         addWoodLootTables();
+        addTeleportPadLootTable();
+    }
+
+    private void addTeleportPadLootTable() {
+        Block pad = ModBlocks.getMaterialBlock("teleport_pad").get();
+        add(pad, LootTable.lootTable().withPool(applyExplosionCondition(pad,
+                LootPool.lootPool()
+                        .setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(pad))
+                        .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(pad)
+                                .setProperties(StatePropertiesPredicate.Builder.properties()
+                                        .hasProperty(TeleportPadBlock.RETURN_PAD, false))))));
     }
 
     // --------------------------------------------------

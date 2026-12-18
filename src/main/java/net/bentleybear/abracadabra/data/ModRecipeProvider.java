@@ -70,6 +70,22 @@ public class ModRecipeProvider extends RecipeProvider {
 
         // Stage 5: Gear, plate and rod crafting.
         addPartCraftingRecipes(hammerTiers);
+
+        addTeleportPadRecipe();
+    }
+
+    private void addTeleportPadRecipe() {
+        Item nugget = ModItems.getMaterialItem("allthemodium_nugget").get();
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.MISC,
+                        ModBlocks.getMaterialBlock("teleport_pad").get())
+                .pattern("OEO")
+                .pattern("EAE")
+                .pattern("OEO")
+                .define('O', Blocks.OBSIDIAN)
+                .define('E', Items.ENDER_PEARL)
+                .define('A', nugget)
+                .unlockedBy("has_allthemodium_nugget", this.has(nugget))
+                .save(this.output, Abracadabra.MODID + ":teleport_pad");
     }
 
     // --------------------------------------------------

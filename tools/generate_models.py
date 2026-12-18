@@ -140,6 +140,21 @@ def special_wood_model(name, family):
     return False
 
 for name in blocks:
+    if name == 'teleport_pad':
+        for model_name, top_name in ((name, 'wayfinder_pad_top'), (name+'_return', 'wayfinder_pad_return_top')):
+            faces = {direction: {'uv':[0,12,16,16], 'texture':'#side'}
+                     for direction in ('north','south','east','west')}
+            faces['up'] = {'uv':[0,0,16,16], 'texture':'#top'}
+            faces['down'] = {'uv':[0,0,16,16], 'texture':'#bottom', 'cullface':'down'}
+            write(f'models/block/{model_name}.json', {
+                'parent':'minecraft:block/block',
+                'textures': {'particle':'#side','top':texture('block',top_name),
+                             'side':texture('block','wayfinder_pad_side'),'bottom':'minecraft:block/obsidian'},
+                'elements':[{'from':[0,0,0],'to':[16,4,16],'faces':faces}]
+            })
+        variant(name, {'return_pad=false':apply(name), 'return_pad=true':apply(name+'_return')})
+        item_definition(name, model_id('block',name))
+        continue
     family=wood_family(name)
     if special_wood_model(name,family):
         continue

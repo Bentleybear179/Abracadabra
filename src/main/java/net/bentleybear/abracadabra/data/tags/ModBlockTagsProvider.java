@@ -74,6 +74,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
             }
         }
 
+        tag(BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.getMaterialBlock("teleport_pad").get());
+
         // The manually registered ores and decorative blocks are outside Materials.ALL.
         ModBlocks.MATERIAL_BLOCKS.forEach((name, entry) -> {
             Block block = entry.get();
