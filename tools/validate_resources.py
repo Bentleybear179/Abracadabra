@@ -77,9 +77,17 @@ for path, data in documents.items():
                 check(val.split(':',1)[1] in items, path, f'unknown local recipe item {val}')
             elif val.startswith('#abracadabra:'):
                 ref_check(path, val[1:], 'tags/item')
-        for mod in ('allthemodium','alltheores','ae2','extendedae'):
-            if any(v.startswith(mod+':') for v in values(data)):
-                check({'type':'neoforge:mod_loaded','modid':mod} in data.get('neoforge:conditions',[]), path, f'{mod} recipe is not conditional')
+        for val in values(data):
+            if ':' in val:
+                namespace = val.lstrip('#').split(':', 1)[0]
+                check(namespace in ('minecraft', 'abracadabra', 'neoforge', 'c'),
+                      path, f'external recipe reference {val}')
+            check(val != 'neoforge:mod_loaded', path, 'standalone recipes must not require other mods')
+        if path.name == 'dust_from_raw.json' and '/crafting/hammer/' in location:
+            tier = path.parts[path.parts.index('hammer') + 1]
+            expected = {'standard': 2, 'allthemodium': 4, 'vibranium': 6, 'unobtainium': 8}.get(tier)
+            check(expected is not None and data.get('result', {}).get('count', 1) == expected,
+                  path, f'incorrect raw material hammer output for {tier}: expected {expected}')
     if '/worldgen/placed_feature/' in location:
         ref_check(path, data.get('feature'), 'worldgen/configured_feature')
     if '/worldgen/biome/' in location:
@@ -186,4 +194,4 @@ print(f'Checked {len(documents)} JSON documents, {len(blocks)} blockstates, {len
 if errors:
     print('\n'.join(errors))
     raise SystemExit(1)
-print('PASS: JSON, local recipe references, optional conditions, model/texture references, and worldgen links.')
+print('PASS: JSON, standalone recipe references, hammer outputs, model/texture references, and worldgen links.')

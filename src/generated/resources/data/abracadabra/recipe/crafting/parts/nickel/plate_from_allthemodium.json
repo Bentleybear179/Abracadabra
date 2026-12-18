@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "abracadabra:allthemodium_ore_hammer",
+    "B": "abracadabra:nickel_ingot"
+  },
+  "pattern": [
+    "AB ",
+    "B  ",
+    "   "
+  ],
+  "result": {
+    "id": "abracadabra:nickel_plate"
+  }
+}

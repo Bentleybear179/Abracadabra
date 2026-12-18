@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "abracadabra:allthemodium_ore_hammer",
+    "B": "abracadabra:zinc_nugget"
+  },
+  "pattern": [
+    "AB ",
+    " B ",
+    " B "
+  ],
+  "result": {
+    "id": "abracadabra:zinc_rod"
+  }
+}

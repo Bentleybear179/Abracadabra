@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:vibranium_ore_hammer",
+    "abracadabra:constantan_ingot"
+  ],
+  "result": {
+    "count": 3,
+    "id": "abracadabra:constantan_dust"
+  }
+}

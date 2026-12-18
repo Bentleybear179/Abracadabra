@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:allthemodium_ingot"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:allthemodium_nugget"
+  }
+}

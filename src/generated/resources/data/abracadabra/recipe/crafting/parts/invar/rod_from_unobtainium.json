@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "abracadabra:unobtainium_ore_hammer",
+    "B": "abracadabra:invar_nugget"
+  },
+  "pattern": [
+    "AB ",
+    " B ",
+    " B "
+  ],
+  "result": {
+    "id": "abracadabra:invar_rod"
+  }
+}

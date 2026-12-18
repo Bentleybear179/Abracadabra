@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "abracadabra:bronze_ingot",
+    "N": "abracadabra:bronze_nugget"
+  },
+  "pattern": [
+    " I ",
+    "INI",
+    " I "
+  ],
+  "result": {
+    "id": "abracadabra:bronze_gear"
+  }
+}

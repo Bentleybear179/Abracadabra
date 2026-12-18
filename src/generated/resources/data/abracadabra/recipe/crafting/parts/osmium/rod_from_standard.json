@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "#abracadabra:standard_ore_hammers",
+    "B": "abracadabra:osmium_nugget"
+  },
+  "pattern": [
+    "AB ",
+    " B ",
+    " B "
+  ],
+  "result": {
+    "id": "abracadabra:osmium_rod"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#abracadabra:standard_ore_hammers",
+    "abracadabra:osmium_ingot"
+  ],
+  "result": {
+    "id": "abracadabra:osmium_dust"
+  }
+}

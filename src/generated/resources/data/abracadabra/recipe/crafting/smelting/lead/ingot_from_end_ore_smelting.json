@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "ingredient": "abracadabra:end_lead_ore",
+  "result": {
+    "id": "abracadabra:lead_ingot"
+  }
+}

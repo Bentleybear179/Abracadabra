@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "#c:dusts/coal",
+    "abracadabra:coal_dust",
     "#abracadabra:ore_hammers",
-    "#c:dusts/iron"
+    "abracadabra:iron_dust"
   ],
   "result": {
     "id": "abracadabra:steel_dust",

@@ -1,6 +1,7 @@
 
 package net.bentleybear.abracadabra.data;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import net.bentleybear.abracadabra.Abracadabra;
@@ -44,26 +45,19 @@ public class ModRecipeProvider extends RecipeProvider {
     @Override
     protected void buildRecipes() {
 
-        // Stage 1: Hammer recipes.
-        addStandardHammerRecipes();
-
-        addAllHammerRecipes(
-                ModItems.ALLTHEMODIUM_ORE_HAMMER.get(),
-                "allthemodium",
-                2
+        // Each tier defines its ingredient and output multiplier once.
+        List<HammerTier> hammerTiers = List.of(
+                new HammerTier("standard",
+                        Ingredient.of(this.items.getOrThrow(ModItemTags.STANDARD_ORE_HAMMERS)), 1),
+                new HammerTier("allthemodium",
+                        Ingredient.of(ModItems.ALLTHEMODIUM_ORE_HAMMER.get()), 2),
+                new HammerTier("vibranium",
+                        Ingredient.of(ModItems.VIBRANIUM_ORE_HAMMER.get()), 3),
+                new HammerTier("unobtainium",
+                        Ingredient.of(ModItems.UNOBTAINIUM_ORE_HAMMER.get()), 4)
         );
 
-        addAllHammerRecipes(
-                ModItems.VIBRANIUM_ORE_HAMMER.get(),
-                "vibranium",
-                3
-        );
-
-        addAllHammerRecipes(
-                ModItems.UNOBTAINIUM_ORE_HAMMER.get(),
-                "unobtainium",
-                4
-        );
+        addHammerRecipes(hammerTiers);
 
         // Stage 2: Custom material conversions.
         addMaterialConversions();
@@ -75,47 +69,22 @@ public class ModRecipeProvider extends RecipeProvider {
         addVanillaDustRecipes();
 
         // Stage 5: Gear, plate and rod crafting.
-        addPartCraftingRecipes();
+        addPartCraftingRecipes(hammerTiers);
     }
 
     // --------------------------------------------------
     // STAGE 1: HAMMER RECIPES
     // --------------------------------------------------
 
-    private void addStandardHammerRecipes() {
+    private record HammerTier(String name, Ingredient ingredient, int multiplier) {}
 
-        Ingredient standardHammers = Ingredient.of(
-                this.items.getOrThrow(ModItemTags.STANDARD_ORE_HAMMERS)
-        );
-
-        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
-            addMaterialRecipes(
-                    material,
-                    standardHammers,
-                    "standard",
-                    1
-            );
+    private void addHammerRecipes(List<HammerTier> hammerTiers) {
+        for (HammerTier tier : hammerTiers) {
+            for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
+                addMaterialRecipes(material, tier.ingredient(), tier.name(), tier.multiplier());
+            }
         }
     }
-
-    private void addAllHammerRecipes(
-            Item hammer,
-            String hammerName,
-            int multiplier
-    ) {
-
-        Ingredient hammerIngredient = Ingredient.of(hammer);
-
-        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
-            addMaterialRecipes(
-                    material,
-                    hammerIngredient,
-                    hammerName,
-                    multiplier
-            );
-        }
-    }
-
 
     private void addMaterialRecipes(
             MaterialDefinition material,
@@ -594,11 +563,7 @@ public class ModRecipeProvider extends RecipeProvider {
 // STAGE 5: GEARS, PLATES AND RODS
 // --------------------------------------------------
 
-    private void addPartCraftingRecipes() {
-
-        Ingredient standardHammers = Ingredient.of(
-                this.items.getOrThrow(ModItemTags.STANDARD_ORE_HAMMERS)
-        );
+    private void addPartCraftingRecipes(List<HammerTier> hammerTiers) {
 
         for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
 
@@ -641,7 +606,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 }
             }
 
-            // Plates: standard hammers.
+            // Plates: all hammer tiers.
             if (material.parts().contains(MaterialDefinition.Part.PLATE)
                     && ingot != null) {
 
@@ -651,31 +616,13 @@ public class ModRecipeProvider extends RecipeProvider {
                 );
 
                 if (plate != null) {
-                    addPlateRecipe(
-                            material, standardHammers, ingot, plate, "standard"
-                    );
-
-                    addPlateRecipe(
-                            material,
-                            Ingredient.of(ModItems.ALLTHEMODIUM_ORE_HAMMER.get()),
-                            ingot, plate, "allthemodium"
-                    );
-
-                    addPlateRecipe(
-                            material,
-                            Ingredient.of(ModItems.VIBRANIUM_ORE_HAMMER.get()),
-                            ingot, plate, "vibranium"
-                    );
-
-                    addPlateRecipe(
-                            material,
-                            Ingredient.of(ModItems.UNOBTAINIUM_ORE_HAMMER.get()),
-                            ingot, plate, "unobtainium"
-                    );
+                    for (HammerTier tier : hammerTiers) {
+                        addPlateRecipe(material, tier.ingredient(), ingot, plate, tier.name());
+                    }
                 }
             }
 
-            // Rods: standard hammers.
+            // Rods: all hammer tiers.
             if (material.parts().contains(MaterialDefinition.Part.ROD)
                     && nugget != null) {
 
@@ -685,27 +632,9 @@ public class ModRecipeProvider extends RecipeProvider {
                 );
 
                 if (rod != null) {
-                    addRodRecipe(
-                            material, standardHammers, nugget, rod, "standard"
-                    );
-
-                    addRodRecipe(
-                            material,
-                            Ingredient.of(ModItems.ALLTHEMODIUM_ORE_HAMMER.get()),
-                            nugget, rod, "allthemodium"
-                    );
-
-                    addRodRecipe(
-                            material,
-                            Ingredient.of(ModItems.VIBRANIUM_ORE_HAMMER.get()),
-                            nugget, rod, "vibranium"
-                    );
-
-                    addRodRecipe(
-                            material,
-                            Ingredient.of(ModItems.UNOBTAINIUM_ORE_HAMMER.get()),
-                            nugget, rod, "unobtainium"
-                    );
+                    for (HammerTier tier : hammerTiers) {
+                        addRodRecipe(material, tier.ingredient(), nugget, rod, tier.name());
+                    }
                 }
             }
         }

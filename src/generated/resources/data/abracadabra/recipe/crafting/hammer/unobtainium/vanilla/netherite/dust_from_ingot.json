@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:unobtainium_ore_hammer",
+    "minecraft:netherite_ingot"
+  ],
+  "result": {
+    "count": 4,
+    "id": "abracadabra:netherite_dust"
+  }
+}

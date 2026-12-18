@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "ingredient": "abracadabra:invar_dust",
+  "result": {
+    "id": "abracadabra:invar_ingot"
+  }
+}

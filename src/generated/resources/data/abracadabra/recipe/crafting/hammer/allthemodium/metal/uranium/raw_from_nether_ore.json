@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:allthemodium_ore_hammer",
+    "abracadabra:nether_uranium_ore"
+  ],
+  "result": {
+    "count": 4,
+    "id": "abracadabra:raw_uranium"
+  }
+}

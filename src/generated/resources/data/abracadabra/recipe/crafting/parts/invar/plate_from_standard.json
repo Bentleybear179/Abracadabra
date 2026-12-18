@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "#abracadabra:standard_ore_hammers",
+    "B": "abracadabra:invar_ingot"
+  },
+  "pattern": [
+    "AB ",
+    "B  ",
+    "   "
+  ],
+  "result": {
+    "id": "abracadabra:invar_plate"
+  }
+}

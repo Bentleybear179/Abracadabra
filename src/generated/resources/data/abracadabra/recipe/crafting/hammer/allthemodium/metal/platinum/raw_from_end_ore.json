@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:allthemodium_ore_hammer",
+    "abracadabra:end_platinum_ore"
+  ],
+  "result": {
+    "count": 4,
+    "id": "abracadabra:raw_platinum"
+  }
+}

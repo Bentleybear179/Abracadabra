@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#abracadabra:standard_ore_hammers",
+    "abracadabra:end_peridot_ore"
+  ],
+  "result": {
+    "count": 2,
+    "id": "abracadabra:peridot"
+  }
+}

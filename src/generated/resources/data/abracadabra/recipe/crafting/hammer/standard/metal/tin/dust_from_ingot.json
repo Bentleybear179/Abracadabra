@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#abracadabra:standard_ore_hammers",
+    "abracadabra:tin_ingot"
+  ],
+  "result": {
+    "id": "abracadabra:tin_dust"
+  }
+}

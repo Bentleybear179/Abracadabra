@@ -83,7 +83,7 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             tag(key).add(entry.get());
         });
         // Publish ore and storage block items using the standard common tags
-        // understood by other mods, including AllTheOres and AllTheModium.
+        // understood by Minecraft modpacks; no external mod is required.
         for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
             if (material.vanilla()) continue;
             String id = material.id();

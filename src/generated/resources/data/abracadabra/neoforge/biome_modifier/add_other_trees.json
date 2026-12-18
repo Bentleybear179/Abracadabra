@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "abracadabra:other",
+  "features": [
+    "abracadabra:trees/ancient",
+    "abracadabra:trees/soul"
+  ],
+  "step": "vegetal_decoration"
+}
