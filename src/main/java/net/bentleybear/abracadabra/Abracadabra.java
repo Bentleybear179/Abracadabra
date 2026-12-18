@@ -3,6 +3,7 @@ package net.bentleybear.abracadabra;
 
 import com.mojang.logging.LogUtils;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.bentleybear.abracadabra.registry.ModItems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -27,6 +28,7 @@ public class Abracadabra {
     public Abracadabra(IEventBus modEventBus) {
 
         ModBlocks.register();
+        ModEquipment.register();
 
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
@@ -139,6 +141,9 @@ public class Abracadabra {
                         .displayItems((parameters, output) -> {
                         //Hammers
                             output.accept(ModItems.COPPER_ORE_HAMMER.get());
+                            output.accept(ModItems.BRONZE_ORE_HAMMER.get());
+                            output.accept(ModItems.INVAR_ORE_HAMMER.get());
+                            output.accept(ModItems.PLATINUM_ORE_HAMMER.get());
                             output.accept(ModItems.IRON_ORE_HAMMER.get());
                             output.accept(ModItems.GOLD_ORE_HAMMER.get());
                             output.accept(ModItems.EMERALD_ORE_HAMMER.get());
@@ -188,6 +193,27 @@ public class Abracadabra {
                             // ALL PLATES.
                             addMaterialItems(output, name ->
                                     name.endsWith("_plate"));
+                        })
+                        .build()
+        );
+
+        // --------------------------------------------------
+        // TAB 4: EQUIPMENT
+        // --------------------------------------------------
+
+        CREATIVE_MODE_TABS.register(
+                "equipment",
+                () -> CreativeModeTab.builder()
+                        .title(Component.translatable("itemGroup.abracadabra.equipment"))
+                        .icon(() -> new ItemStack(
+                                ModEquipment.EQUIPMENT.get("allthemodium_pickaxe").get()))
+                        .displayItems((parameters, output) -> {
+                            ModEquipment.EQUIPMENT.values()
+                                    .forEach(item -> output.accept(item.get()));
+                            output.accept(ModItems.ALLTHEMODIUM_APPLE.get());
+                            output.accept(ModItems.ALLTHEMODIUM_CARROT.get());
+                            output.accept(ModItems.SOUL_BERRIES.get());
+                            output.accept(ModItems.PIGLICH_HEART.get());
                         })
                         .build()
         );

@@ -21,6 +21,12 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.advancements.criterion.StatePropertiesPredicate;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 
 public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
@@ -100,6 +106,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
         addSpecialStorageBlockLootTables();
         addWoodLootTables();
+        addCaveVineLootTables();
         addTeleportPadLootTable();
     }
 
@@ -341,7 +348,17 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                 this::createSlabItemTable
         );
     }
-
+    /** Cave vines drop soul berries only while they carry them. */
+    private void addCaveVineLootTables() {
+        for (var vine : java.util.List.of(ModBlocks.ANCIENT_CAVE_VINES, ModBlocks.ANCIENT_CAVE_VINES_PLANT)) {
+            Block block = vine.get();
+            add(block, LootTable.lootTable().withPool(LootPool.lootPool()
+                    .add(LootItem.lootTableItem(ModItems.SOUL_BERRIES.get()))
+                    .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                            .setProperties(StatePropertiesPredicate.Builder.properties()
+                                    .hasProperty(BlockStateProperties.BERRIES, true)))));
+        }
+    }
     private void addWoodLootTables() {
         for (String family : ModWoodFamilies.FAMILIES) {
             Block sapling = ModBlocks.getMaterialBlock(family + "_sapling").get();

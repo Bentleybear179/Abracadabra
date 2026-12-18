@@ -77,18 +77,6 @@ def surface_layer(top, subsoil):
     ))
 
 
-def mining_rules():
-    # All four host strata must be installed before ore features run.
-    return sequence(
-        bedrock("mining"),
-        when(above(180), surface_layer(block_rule("minecraft:grass_block"), "minecraft:dirt")),
-        when(above(128), block_rule("minecraft:stone")),
-        when(above(65), block_rule("minecraft:deepslate")),
-        when(above(1), block_rule("minecraft:netherrack")),
-        block_rule("minecraft:end_stone"),
-    )
-
-
 def other_rules():
     patch = when({
         "type": "minecraft:noise_threshold", "noise": NS + "other/soil",
@@ -149,6 +137,5 @@ def define_dimension(name, base_y, hills, detail, cave_top, cave_width, host, ru
 
 
 write("worldgen/noise/other/soil", {"firstOctave": -5, "amplitudes": [1.0, 0.5]})
-define_dimension("mining", 238.0, 18.0, 7.0, 175, 0.14, "minecraft:stone", mining_rules())
 define_dimension("other", 88.0, 38.0, 13.0, 70, 0.18, NS + "ancient_stone", other_rules())
-print("Wrote both custom noise dimensions, 9 noises, 4 density functions and 2 noise settings.")
+print("Wrote the Other noise dimension, 5 noises, 2 density functions and 1 noise settings.")

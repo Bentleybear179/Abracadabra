@@ -17,6 +17,9 @@
     },
     "abracadabra:soul_log_2": {
       "stripped_block": "abracadabra:stripped_soul_log"
+    },
+    "abracadabra:demonic_log": {
+      "stripped_block": "abracadabra:stripped_demonic_log"
     }
   }
 }

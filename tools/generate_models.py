@@ -47,7 +47,7 @@ blocks = sorted(p.stem for p in (DATA / 'loot_table/blocks').glob('*.json'))
 if not blocks:
     raise RuntimeError('Run server data generation first: no loot tables found')
 
-WOOD_FAMILIES = ('ancient', 'soul')
+WOOD_FAMILIES = ('ancient', 'soul', 'demonic')
 DIRECTIONS = (('north', 0), ('east', 90), ('south', 180), ('west', 270))
 
 def wood_family(name):
@@ -57,7 +57,7 @@ def special_wood_model(name, family):
     """Use the registered block's geometry and the project's existing textures."""
     if family is None:
         return False
-    if name in [f'{family}_log_{i}' for i in range(3)] + [f'stripped_{family}_log']:
+    if name in [f'{family}_log_{i}' for i in range(3)] + [f'{family}_log', f'stripped_{family}_log']:
         textures = {'side': texture('block', name), 'end': texture('block', name + '_top')}
         block_model(name, 'cube_column', textures)
         block_model(name + '_horizontal', 'cube_column_horizontal', textures)
@@ -138,8 +138,10 @@ def special_wood_model(name, family):
         item_definition(name,model_id('block',name+'_bottom'))
         return True
     return False
-
+VINES = {'ancient_cave_vines', 'ancient_cave_vines_plant'}
 for name in blocks:
+        if name in VINES:
+            continue
     if name == 'teleport_pad':
         for model_name, top_name in ((name, 'wayfinder_pad_top'), (name+'_return', 'wayfinder_pad_return_top')):
             faces = {direction: {'uv':[0,12,16,16], 'texture':'#side'}
@@ -230,6 +232,8 @@ for category, name in re.findall(r'\b(metal|alloy|gem|mineral|vanilla|specialMet
         ids.update(f'{name}_{part}' for part in ('ingot','nugget','dust','gear','plate','rod'))
     elif category == 'gem':
         ids.update((name,name+'_dust'))
+    elif category == 'vanilla':
+        ids.update(f'{name}_{part}' for part in ('dust', 'gear', 'plate', 'rod'))
     else:
         ids.add(name+'_dust')
 item_source = (JAVA/'registry/ModItems.java').read_text(encoding='utf-8')
@@ -245,11 +249,44 @@ for name in re.findall(r'registerHammer\("([a-z_]+)"', item_source):
     flat(name,texture('item',name),'handheld')
     ids.add(name)
 
+# Equipment, foods and alloy items. Their icons already live in textures/item;
+# equipment is registered in ModEquipment.java.
+for metal in ('allthemodium', 'vibranium', 'unobtainium'):
+    for tool in ('sword', 'pickaxe', 'axe', 'shovel', 'hoe'):
+        name = f'{metal}_{tool}'
+        flat(name, texture('item', name), 'handheld')
+        ids.add(name)
+    name = f'{metal}_mace'
+    flat(name, texture('item', name), 'handheld_mace')
+    ids.add(name)
+    for piece in ('helmet', 'chestplate', 'leggings', 'boots'):
+        name = f'{metal}_{piece}'
+        flat(name, texture('item', name))
+        ids.add(name)
+for tool, parent in (('sword', 'handheld'), ('pickaxe', 'handheld'), ('axe', 'handheld'),
+                     ('shovel', 'handheld'), ('paxel', 'handheld'), ('mace', 'handheld_mace')):
+    name = f'alloy_{tool}'
+    flat(name, texture('item', name), parent)
+    ids.add(name)
+flat('piglich_heart', texture('item', 'piglich_heart'))
+ids.add('piglich_heart')
+flat('soul_berries', texture('item', 'soul_berries'))
+ids.add('soul_berries')
+for name in re.findall(r'registerFood\("([a-z_]+)"', item_source):
+    flat(name, texture('item', name))
+    ids.add(name)
+for alloy in re.findall(r'registerAlloyItems\("([a-z_]+)"\)', item_source):
+    for part in ('ingot', 'dust'):
+        name = f'{alloy}_{part}'
+        flat(name, texture('item', name))
+        ids.add(name)
+
 # Add missing local names without replacing custom naming choices.
 lang_path=ASSETS/'lang/en_us.json'
 lang=json.loads(lang_path.read_text(encoding='utf-8'))
 for kind,names in [('block',blocks),('item',ids)]:
     for name in names:
         lang.setdefault(f'{kind}.abracadabra.{name}',name.replace('_',' ').title())
+lang.setdefault('itemGroup.abracadabra.equipment', 'Abracadabra: Equipment')
 write('lang/en_us.json',dict(sorted(lang.items())))
 print(f'Registered models: {len(blocks)} blocks and {len(ids)} standalone items')

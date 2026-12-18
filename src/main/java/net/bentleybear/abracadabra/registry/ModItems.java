@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.item.ModFoods;
 import net.bentleybear.abracadabra.item.ReusableCraftingItem;
 import net.bentleybear.abracadabra.item.ReusableHammerItem;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
@@ -14,7 +15,10 @@ import net.bentleybear.abracadabra.material.Materials;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.Tool;
 
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -38,9 +42,12 @@ public class ModItems {
 
             for (MaterialDefinition.Part part : material.parts()) {
 
-                // Vanilla materials only register their dust items.
+                // Vanilla materials only register their dust, gear, plate and rod items.
                 if (material.vanilla()
-                        && part != MaterialDefinition.Part.DUST) {
+                        && part != MaterialDefinition.Part.DUST
+                        && part != MaterialDefinition.Part.GEAR
+                        && part != MaterialDefinition.Part.PLATE
+                        && part != MaterialDefinition.Part.ROD) {
                     continue;
                 }
 
@@ -243,6 +250,15 @@ public class ModItems {
     public static final DeferredItem<Item> COPPER_ORE_HAMMER =
             registerHammer("copper_ore_hammer", false, false);
 
+    public static final DeferredItem<Item> BRONZE_ORE_HAMMER =
+            registerHammer("bronze_ore_hammer", false, false);
+
+    public static final DeferredItem<Item> INVAR_ORE_HAMMER =
+            registerHammer("invar_ore_hammer", false, false);
+
+    public static final DeferredItem<Item> PLATINUM_ORE_HAMMER =
+            registerHammer("platinum_ore_hammer", false, false);
+
     /*
      * Advanced ore hammers
      */
@@ -257,10 +273,60 @@ public class ModItems {
             registerHammer("unobtainium_ore_hammer", true, true);
 
     /*
+     * Alloy ingots and dusts. The matching storage blocks are registered in ModBlocks.
+     */
+
+    private static void registerAlloyItems(String alloy) {
+        for (String part : List.of("ingot", "dust")) {
+            String name = alloy + "_" + part;
+            MATERIAL_ITEMS.put(name, ITEMS.registerItem(name, Item::new));
+        }
+    }
+
+    /*
+     * Foods
+     */
+
+    private static DeferredItem<Item> registerFood(
+            String name,
+            FoodProperties food,
+            Consumable effects
+    ) {
+        return ITEMS.registerItem(
+                name,
+                properties -> new Item(properties.food(food, effects))
+        );
+    }
+
+    public static final DeferredItem<Item> ALLTHEMODIUM_APPLE =
+            registerFood("allthemodium_apple",
+                    ModFoods.ALLTHEMODIUM_APPLE, ModFoods.ALLTHEMODIUM_APPLE_EFFECTS);
+
+    public static final DeferredItem<Item> ALLTHEMODIUM_CARROT =
+            registerFood("allthemodium_carrot",
+                    ModFoods.ALLTHEMODIUM_CARROT, ModFoods.ALLTHEMODIUM_CARROT_EFFECTS);
+
+    /** Soul berries are eaten like food and planted on ceilings like glow berries. */
+    public static final DeferredItem<Item> SOUL_BERRIES = ITEMS.registerItem(
+            "soul_berries",
+            properties -> new BlockItem(ModBlocks.ANCIENT_CAVE_VINES.get(),
+                    properties.food(ModFoods.SOUL_BERRIES, ModFoods.SOUL_BERRIES_EFFECTS)));
+
+    /*
+     * Mob drops
+     */
+
+    public static final DeferredItem<Item> PIGLICH_HEART =
+            ITEMS.registerItem("piglich_heart", Item::new);
+
+    /*
      * Register all material items.
      */
 
     static {
         registerMaterialItems();
+        registerAlloyItems("unobtainium_allthemodium_alloy");
+        registerAlloyItems("vibranium_allthemodium_alloy");
+        registerAlloyItems("unobtainium_vibranium_alloy");
     }
 }

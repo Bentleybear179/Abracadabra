@@ -48,11 +48,15 @@ public final class ModWoodWorldgen {
 
     public static void bootstrapConfigured(BootstrapContext<ConfiguredFeature<?, ?>> context) {
         for (String family : ModWoodFamilies.FAMILIES) {
-            boolean soul = family.equals("soul");
-            var trunk = WeightedList.<BlockState>builder()
-                    .add(block(context, family + "_log_0").defaultBlockState(), 6)
-                    .add(block(context, family + "_log_1").defaultBlockState(), 2)
-                    .add(block(context, family + "_log_2").defaultBlockState(), 1);
+            boolean soul = ModWoodFamilies.nether(family);
+            var trunk = WeightedList.<BlockState>builder();
+            if (ModWoodFamilies.singleLog(family)) {
+                trunk.add(block(context, family + "_log").defaultBlockState(), 1);
+            } else {
+                trunk.add(block(context, family + "_log_0").defaultBlockState(), 6)
+                        .add(block(context, family + "_log_1").defaultBlockState(), 2)
+                        .add(block(context, family + "_log_2").defaultBlockState(), 1);
+            }
             var foliage = WeightedList.<BlockState>builder()
                     .add(block(context, family + "_leaves").defaultBlockState(), 8)
                     .add(block(context, family + "_leaves_bottom").defaultBlockState(), 2);
@@ -76,7 +80,7 @@ public final class ModWoodWorldgen {
         for (String family : ModWoodFamilies.FAMILIES) {
             var sapling = block(context, family + "_sapling").defaultBlockState();
             PlacementUtils.register(context, placedKey(family), features.getOrThrow(configuredKey(family)),
-                    List.of(RarityFilter.onAverageOnceEvery(family.equals("soul") ? 5 : 2),
+                    List.of(RarityFilter.onAverageOnceEvery(family.equals("ancient") ? 2 : 5),
                             InSquarePlacement.spread(),
                             HeightmapPlacement.onHeightmap(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES),
                             BlockPredicateFilter.forPredicate(BlockPredicate.wouldSurvive(sapling, Vec3i.ZERO)),

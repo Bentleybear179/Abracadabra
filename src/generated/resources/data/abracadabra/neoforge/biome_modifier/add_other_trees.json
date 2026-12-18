@@ -3,7 +3,8 @@
   "biomes": "abracadabra:other",
   "features": [
     "abracadabra:trees/ancient",
-    "abracadabra:trees/soul"
+    "abracadabra:trees/soul",
+    "abracadabra:trees/demonic"
   ],
   "step": "vegetal_decoration"
 }

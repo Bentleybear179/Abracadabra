@@ -11,6 +11,16 @@
     "abracadabra:soul_fence_gate",
     "abracadabra:soul_door",
     "abracadabra:soul_trapdoor",
-    "abracadabra:soul_bookshelf"
+    "abracadabra:soul_bookshelf",
+    "abracadabra:demonic_log",
+    "abracadabra:stripped_demonic_log",
+    "abracadabra:demonic_planks",
+    "abracadabra:demonic_stairs",
+    "abracadabra:demonic_slab",
+    "abracadabra:demonic_fence",
+    "abracadabra:demonic_fence_gate",
+    "abracadabra:demonic_door",
+    "abracadabra:demonic_trapdoor",
+    "abracadabra:demonic_bookshelf"
   ]
 }

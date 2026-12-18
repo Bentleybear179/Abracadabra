@@ -39,6 +39,9 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                         ModItems.GOLD_ORE_HAMMER.get(),
                         ModItems.IRON_ORE_HAMMER.get(),
                         ModItems.COPPER_ORE_HAMMER.get(),
+                        ModItems.BRONZE_ORE_HAMMER.get(),
+                        ModItems.INVAR_ORE_HAMMER.get(),
+                        ModItems.PLATINUM_ORE_HAMMER.get(),
                         ModItems.ALLTHEMODIUM_ORE_HAMMER.get(),
                         ModItems.VIBRANIUM_ORE_HAMMER.get(),
                         ModItems.UNOBTAINIUM_ORE_HAMMER.get()
@@ -52,7 +55,10 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                         ModItems.EMERALD_ORE_HAMMER.get(),
                         ModItems.GOLD_ORE_HAMMER.get(),
                         ModItems.IRON_ORE_HAMMER.get(),
-                        ModItems.COPPER_ORE_HAMMER.get()
+                        ModItems.COPPER_ORE_HAMMER.get(),
+                        ModItems.BRONZE_ORE_HAMMER.get(),
+                        ModItems.INVAR_ORE_HAMMER.get(),
+                        ModItems.PLATINUM_ORE_HAMMER.get()
                 );
         // Publish local material parts under common interoperability tags.
         ModItems.MATERIAL_ITEMS.forEach((name, entry) -> {
@@ -103,7 +109,7 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             });
             var logs = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("abracadabra", family + "_logs"));
             for (String name : ModWoodFamilies.logs(family)) tag(logs).add(ModBlocks.getMaterialBlockItem(name).get());
-            if (family.equals("soul")) {
+            if (ModWoodFamilies.nether(family)) {
                 var nonFlammable = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", "non_flammable_wood"));
                 for (String name : ModWoodFamilies.blocks(family)) {
                     if (!ModWoodFamilies.leaves(family).contains(name) && !name.endsWith("_sapling")) {

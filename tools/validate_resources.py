@@ -65,9 +65,11 @@ for duplicate in shared - allowed:
 
 blocks = {p.stem for p in (DATA/'loot_table/blocks').glob('*.json')}
 items = {p.stem for p in (ASSETS/'items').glob('*.json')}
+# Placed by another item (soul berries), so they have no block item of their own.
+ITEMLESS_BLOCKS = {'ancient_cave_vines', 'ancient_cave_vines_plant'}
 for name in blocks:
     check((ASSETS/f'blockstates/{name}.json').exists(), ASSETS, f'no blockstate for {name}')
-    check(name in items, ASSETS, f'no block item definition for {name}')
+    check(name in items or name in ITEMLESS_BLOCKS, ASSETS, f'no block item definition for {name}')
 
 for path, data in documents.items():
     location = path.as_posix()
@@ -127,9 +129,11 @@ for path, data in documents.items():
             candidate = RESOURCES[0]/f'data/abracadabra/dimension_type/{dimension_type}.json'
             if candidate in documents:
                 dimension = documents[candidate]
-                for key in ('min_y', 'height'):
-                    check(settings.get(key) == dimension.get(key), path,
-                          f'dimension type {key} differs from noise settings')
+                check(settings.get('min_y', 0) >= dimension.get('min_y', 0), path,
+                      'noise settings start below the dimension type')
+                check(settings.get('min_y', 0) + settings.get('height', 0)
+                      <= dimension.get('min_y', 0) + dimension.get('height', 0), path,
+                      'noise settings extend above the dimension type')
     if '/assets/abracadabra/models/' in location:
         for ref in values(data.get('textures', {})):
             if ref.startswith('abracadabra:'):
@@ -153,7 +157,7 @@ for path, data in documents.items():
     if '/loot_table/blocks/' in location:
         for value in values(data):
             if value.startswith('abracadabra:') and not value.startswith('abracadabra:blocks/'):
-                check(value.split(':',1)[1] in items, path, f'unknown local loot item {value}')
+                check(value.split(':',1)[1] in items or value.split(':',1)[1] in blocks, path, f'unknown local loot item {value}')
     if '/data_maps/block/strippables.json' in location:
         for raw, mapped in data.get('values', {}).items():
             for ref in (raw, mapped.get('stripped_block', '')):

@@ -8,6 +8,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.block.AncientCaveVinesBodyBlock;
+import net.bentleybear.abracadabra.block.AncientCaveVinesHeadBlock;
 import net.bentleybear.abracadabra.block.AncientFernBlock;
 import net.bentleybear.abracadabra.block.AncientGrassBlock;
 import net.bentleybear.abracadabra.block.OtherHerbBlock;
@@ -58,6 +60,17 @@ public class ModBlocks {
      */
     public static final Map<String, DeferredBlock<Block>> MATERIAL_BLOCKS =
             new LinkedHashMap<>();
+
+    /*
+     * Ancient cave vines. No block items: soul berries place them, like glow berries.
+     */
+    public static final DeferredBlock<Block> ANCIENT_CAVE_VINES = BLOCKS.registerBlock(
+            "ancient_cave_vines", AncientCaveVinesHeadBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.PLANT));
+
+    public static final DeferredBlock<Block> ANCIENT_CAVE_VINES_PLANT = BLOCKS.registerBlock(
+            "ancient_cave_vines_plant", AncientCaveVinesBodyBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.PLANT));
 
     /*
      * Stores the corresponding block items.
@@ -750,7 +763,7 @@ public class ModBlocks {
 
     private static void registerWoodFamilies() {
         for (String family : ModWoodFamilies.FAMILIES) {
-            boolean soul = family.equals("soul");
+            boolean soul = ModWoodFamilies.nether(family);
             BlockSetType blockSet = soul ? BlockSetType.CRIMSON : BlockSetType.OAK;
             WoodType woodType = soul ? WoodType.CRIMSON : WoodType.OAK;
             Block log = soul ? Blocks.CRIMSON_STEM : Blocks.OAK_LOG;
@@ -769,7 +782,8 @@ public class ModBlocks {
             for (String name : ModWoodFamilies.leaves(family)) {
                 registerCustomBlock(name,
                         properties -> new UntintedParticleLeavesBlock(0.015F,
-                                soul ? ParticleTypes.SOUL : ParticleTypes.PALE_OAK_LEAVES, properties),
+                                family.equals("demonic") ? ParticleTypes.CRIMSON_SPORE
+                                        : soul ? ParticleTypes.SOUL : ParticleTypes.PALE_OAK_LEAVES, properties),
                         BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
             }
             TreeGrower grower = new TreeGrower(Abracadabra.MODID + ":" + family,

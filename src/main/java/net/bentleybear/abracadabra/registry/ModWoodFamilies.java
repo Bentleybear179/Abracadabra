@@ -5,13 +5,26 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Registry names for Abracadabra's two wood families. */
+/** Registry names for Abracadabra's three wood families. */
 public final class ModWoodFamilies {
     private ModWoodFamilies() {}
 
-    public static final List<String> FAMILIES = List.of("ancient", "soul");
+    public static final List<String> FAMILIES = List.of("ancient", "soul", "demonic");
+
+    /** Soul and demonic wood are Nether-style: crimson sounds, non-flammable, tall trees. */
+    public static boolean nether(String family) {
+        return !family.equals("ancient");
+    }
+
+    /** Demonic wood has a single log variant instead of three. */
+    public static boolean singleLog(String family) {
+        return family.equals("demonic");
+    }
 
     public static List<String> logs(String family) {
+        if (singleLog(family)) {
+            return List.of(family + "_log", "stripped_" + family + "_log");
+        }
         return List.of(family + "_log_0", family + "_log_1", family + "_log_2",
                 "stripped_" + family + "_log");
     }

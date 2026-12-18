@@ -114,7 +114,8 @@ public final class ModBiomeModifierProvider {
                         HolderSet.direct(biomes.getOrThrow(OTHER_BIOME)),
                         HolderSet.direct(
                                 placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("ancient")),
-                                placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("soul"))),
+                                placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("soul")),
+                                placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("demonic"))),
                         GenerationStep.Decoration.VEGETAL_DECORATION));
 
         // ==================================================
