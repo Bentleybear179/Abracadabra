@@ -3,6 +3,7 @@ package net.bentleybear.abracadabra.registry;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -15,10 +16,12 @@ import net.bentleybear.abracadabra.block.ProtectedOtherSlabBlock;
 import net.bentleybear.abracadabra.block.ProtectedOtherStairBlock;
 import net.bentleybear.abracadabra.block.ProtectedOtherWallBlock;
 import net.bentleybear.abracadabra.block.SpecialOreBlock;
+import net.bentleybear.abracadabra.data.worldgen.ModWoodWorldgen;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -26,6 +29,16 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
+import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.grower.TreeGrower;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.levelgen.heightproviders.UniformHeight;
@@ -731,6 +744,54 @@ public class ModBlocks {
     }
 
     // --------------------------------------------------
+    // ANCIENT AND SOUL WOOD FAMILIES
+    // --------------------------------------------------
+
+    private static void registerWoodFamilies() {
+        for (String family : ModWoodFamilies.FAMILIES) {
+            boolean soul = family.equals("soul");
+            BlockSetType blockSet = soul ? BlockSetType.CRIMSON : BlockSetType.OAK;
+            WoodType woodType = soul ? WoodType.CRIMSON : WoodType.OAK;
+            Block log = soul ? Blocks.CRIMSON_STEM : Blocks.OAK_LOG;
+            Block planks = soul ? Blocks.CRIMSON_PLANKS : Blocks.OAK_PLANKS;
+            Block stairs = soul ? Blocks.CRIMSON_STAIRS : Blocks.OAK_STAIRS;
+            Block slab = soul ? Blocks.CRIMSON_SLAB : Blocks.OAK_SLAB;
+            Block fence = soul ? Blocks.CRIMSON_FENCE : Blocks.OAK_FENCE;
+            Block gate = soul ? Blocks.CRIMSON_FENCE_GATE : Blocks.OAK_FENCE_GATE;
+            Block door = soul ? Blocks.CRIMSON_DOOR : Blocks.OAK_DOOR;
+            Block trapdoor = soul ? Blocks.CRIMSON_TRAPDOOR : Blocks.OAK_TRAPDOOR;
+
+            for (String name : ModWoodFamilies.logs(family)) {
+                registerCustomBlock(name, RotatedPillarBlock::new,
+                        BlockBehaviour.Properties.ofFullCopy(log));
+            }
+            for (String name : ModWoodFamilies.leaves(family)) {
+                registerCustomBlock(name,
+                        properties -> new UntintedParticleLeavesBlock(0.015F,
+                                soul ? ParticleTypes.SOUL : ParticleTypes.PALE_OAK_LEAVES, properties),
+                        BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
+            }
+            TreeGrower grower = new TreeGrower(Abracadabra.MODID + ":" + family,
+                    Optional.empty(), Optional.of(ModWoodWorldgen.configuredKey(family)), Optional.empty());
+            registerCustomBlock(family + "_sapling", properties -> new SaplingBlock(grower, properties),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+            registerMaterialBlock(family + "_planks", BlockBehaviour.Properties.ofFullCopy(planks));
+            registerCustomBlockLazy(family + "_stairs",
+                    properties -> new StairBlock(MATERIAL_BLOCKS.get(family + "_planks").get().defaultBlockState(), properties),
+                    () -> BlockBehaviour.Properties.ofFullCopy(stairs));
+            registerCustomBlock(family + "_slab", SlabBlock::new, BlockBehaviour.Properties.ofFullCopy(slab));
+            registerCustomBlock(family + "_fence", FenceBlock::new, BlockBehaviour.Properties.ofFullCopy(fence));
+            registerCustomBlock(family + "_fence_gate", properties -> new FenceGateBlock(woodType, properties),
+                    BlockBehaviour.Properties.ofFullCopy(gate));
+            registerCustomBlock(family + "_door", properties -> new DoorBlock(blockSet, properties),
+                    BlockBehaviour.Properties.ofFullCopy(door));
+            registerCustomBlock(family + "_trapdoor", properties -> new TrapDoorBlock(blockSet, properties),
+                    BlockBehaviour.Properties.ofFullCopy(trapdoor));
+            registerMaterialBlock(family + "_bookshelf", BlockBehaviour.Properties.ofFullCopy(planks));
+        }
+    }
+
+    // --------------------------------------------------
     // MAIN REGISTRATION
     // --------------------------------------------------
 
@@ -744,6 +805,8 @@ public class ModBlocks {
         registerSpecialBlocks();
 
         registerAncientStoneBlocks();
+
+        registerWoodFamilies();
     }
 
     // --------------------------------------------------

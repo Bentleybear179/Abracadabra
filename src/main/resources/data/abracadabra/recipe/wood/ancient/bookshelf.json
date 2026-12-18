@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "BBB",
+    "PPP"
+  ],
+  "key": {
+    "P": "abracadabra:ancient_planks",
+    "B": "minecraft:book"
+  },
+  "result": {
+    "id": "abracadabra:ancient_bookshelf",
+    "count": 1
+  }
+}

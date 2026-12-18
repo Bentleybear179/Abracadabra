@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "abracadabra:block/ancient_log_2",
+    "end": "abracadabra:block/ancient_log_2_top"
+  }
+}

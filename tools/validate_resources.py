@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Static resource consistency checks; does not replace a NeoForge build or game test."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RESOURCES = [ROOT/'src/main/resources', ROOT/'src/generated/resources']
+ASSETS = RESOURCES[0]/'assets/abracadabra'
+DATA = RESOURCES[1]/'data/abracadabra'
+errors = []
+documents = {}
+
+
+def exists(relative):
+    return any((root/relative).is_file() for root in RESOURCES)
+
+
+def check(condition, path, message):
+    if not condition:
+        errors.append(f'{path.relative_to(ROOT)}: {message}')
+
+
+def values(value):
+    if isinstance(value, dict):
+        for item in value.values():
+            yield from values(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from values(item)
+    elif isinstance(value, str):
+        yield value
+
+
+def ref_check(path, ref, folder):
+    if isinstance(ref, str) and ref.startswith('abracadabra:'):
+        check(exists(f'data/abracadabra/{folder}/{ref.split(":",1)[1]}.json'), path, f'missing {folder} reference {ref}')
+
+
+for root in RESOURCES:
+    for path in sorted(root.rglob('*.json')):
+        try:
+            documents[path] = json.loads(path.read_text(encoding='utf-8'))
+        except (ValueError, OSError) as exc:
+            errors.append(f'{path.relative_to(ROOT)}: {exc}')
+
+# A resource must exist in only one source root, except the two intentional biome
+# stubs excluded by build.gradle.
+shared = {p.relative_to(RESOURCES[0]) for p in RESOURCES[0].rglob('*') if p.is_file()} & {p.relative_to(RESOURCES[1]) for p in RESOURCES[1].rglob('*') if p.is_file()}
+allowed = {Path('data/abracadabra/worldgen/biome/mining.json'), Path('data/abracadabra/worldgen/biome/other.json')}
+for duplicate in shared - allowed:
+    errors.append(f'Duplicate resource: {duplicate}')
+
+blocks = {p.stem for p in (DATA/'loot_table/blocks').glob('*.json')}
+items = {p.stem for p in (ASSETS/'items').glob('*.json')}
+for name in blocks:
+    check((ASSETS/f'blockstates/{name}.json').exists(), ASSETS, f'no blockstate for {name}')
+    check(name in items, ASSETS, f'no block item definition for {name}')
+
+for path, data in documents.items():
+    location = path.as_posix()
+    if '/recipe/' in location:
+        for val in values(data):
+            if val.startswith('abracadabra:'):
+                check(val.split(':',1)[1] in items, path, f'unknown local recipe item {val}')
+            elif val.startswith('#abracadabra:'):
+                ref_check(path, val[1:], 'tags/item')
+        for namespace in ('allthemodium:', 'alltheores:'):
+            check(not any(v.startswith(namespace) for v in values(data)),path,f'hard external dependency {namespace}')
+        for mod in ('ae2','extendedae'):
+            if any(v.startswith(mod+':') for v in values(data)):
+                check({'type':'neoforge:mod_loaded','modid':mod} in data.get('neoforge:conditions',[]), path, f'{mod} recipe is not conditional')
+    if '/worldgen/placed_feature/' in location:
+        ref_check(path, data.get('feature'), 'worldgen/configured_feature')
+    if '/neoforge/biome_modifier/' in location:
+        for ref in values(data.get('features', [])):
+            ref_check(path, ref, 'worldgen/placed_feature')
+        for ref in values(data.get('biomes', [])):
+            ref_check(path, ref, 'worldgen/biome')
+    if '/dimension/' in location:
+        ref_check(path, data.get('type'), 'dimension_type')
+        generator=data.get('generator',{})
+        settings=generator.get('settings')
+        if isinstance(settings, str):
+            ref_check(path, settings, 'worldgen/noise_settings')
+        elif isinstance(settings, dict):
+            ref_check(path, settings.get('biome'), 'worldgen/biome')
+            for layer in settings.get('layers', []):
+                name=layer.get('block','')
+                if name.startswith('abracadabra:'):
+                    check(name.split(':',1)[1] in blocks,path,f'unknown terrain block {name}')
+        ref_check(path,generator.get('biome_source',{}).get('biome'),'worldgen/biome')
+    if '/assets/abracadabra/models/' in location:
+        for ref in values(data.get('textures', {})):
+            if ref.startswith('abracadabra:'):
+                check((ASSETS/f'textures/{ref.split(":",1)[1]}.png').is_file(),path,f'missing texture {ref}')
+    if '/assets/abracadabra/items/' in location or '/assets/abracadabra/blockstates/' in location:
+        for val in values(data):
+            if val.startswith('abracadabra:'):
+                check((ASSETS/f'models/{val.split(":",1)[1]}.json').is_file(),path,f'missing model {val}')
+    if '/tags/item/' in location or '/tags/block/' in location:
+        kind = 'item' if '/tags/item/' in location else 'block'
+        registry = items if kind == 'item' else blocks
+        for entry in data.get('values', []):
+            if isinstance(entry, dict):
+                if not entry.get('required', True):
+                    continue
+                entry = entry.get('id', '')
+            if entry.startswith('abracadabra:'):
+                check(entry.split(':',1)[1] in registry, path, f'unknown local {kind} tag entry {entry}')
+            elif entry.startswith('#abracadabra:'):
+                ref_check(path, entry[1:], f'tags/{kind}')
+    if '/loot_table/blocks/' in location:
+        for value in values(data):
+            if value.startswith('abracadabra:') and not value.startswith('abracadabra:blocks/'):
+                check(value.split(':',1)[1] in items, path, f'unknown local loot item {value}')
+    if '/data_maps/block/strippables.json' in location:
+        for raw, mapped in data.get('values', {}).items():
+            for ref in (raw, mapped.get('stripped_block', '')):
+                if ref.startswith('abracadabra:'):
+                    check(ref.split(':',1)[1] in blocks, path, f'unknown stripping block {ref}')
+    if '/worldgen/configured_feature/trees/' in location:
+        for value in values(data):
+            if value.startswith('abracadabra:'):
+                check(value.split(':',1)[1] in blocks, path, f'unknown local tree block {value}')
+    if '/worldgen/placed_feature/trees/' in location:
+        for modifier in data.get('placement', []):
+            for value in values(modifier):
+                if value.startswith('abracadabra:'):
+                    check(value.split(':',1)[1] in blocks, path, f'unknown local placement block {value}')
+    if '/worldgen/configured_feature/' in location:
+        for value in data.get('config',{}).get('targets',[]):
+            state = value.get('state',{}).get('Name','')
+            if state.startswith('abracadabra:'):
+                check(state.split(':',1)[1] in blocks,path,f'unknown ore block {state}')
+
+print(f'Checked {len(documents)} JSON documents, {len(blocks)} blockstates, {len(items)} item definitions.')
+if errors:
+    print('\n'.join(errors))
+    raise SystemExit(1)
+print('PASS: JSON, local recipe references, optional conditions, model/texture references, and worldgen links.')

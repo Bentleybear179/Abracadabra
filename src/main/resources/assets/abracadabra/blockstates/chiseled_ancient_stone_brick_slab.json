@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "abracadabra:block/chiseled_ancient_stone_brick_slab"
+    },
+    "type=top": {
+      "model": "abracadabra:block/chiseled_ancient_stone_brick_slab_top"
+    },
+    "type=double": {
+      "model": "abracadabra:block/chiseled_ancient_stone_bricks"
+    }
+  }
+}

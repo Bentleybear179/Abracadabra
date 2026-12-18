@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": "abracadabra:ancient_planks"
+  },
+  "result": {
+    "id": "abracadabra:ancient_slab",
+    "count": 6
+  }
+}

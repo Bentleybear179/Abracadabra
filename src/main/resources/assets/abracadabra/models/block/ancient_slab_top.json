@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "abracadabra:block/ancient_planks",
+    "top": "abracadabra:block/ancient_planks",
+    "side": "abracadabra:block/ancient_planks"
+  }
+}

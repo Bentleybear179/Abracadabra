@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_side",
+  "textures": {
+    "wall": "abracadabra:block/cracked_ancient_stone_bricks"
+  }
+}

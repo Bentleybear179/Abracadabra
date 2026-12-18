@@ -4,6 +4,8 @@ package net.bentleybear.abracadabra.data.tags;
 import java.util.concurrent.CompletableFuture;
 
 import net.bentleybear.abracadabra.registry.ModItems;
+import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -73,5 +75,21 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                     Identifier.fromNamespaceAndPath("c", group + "/" + material));
             tag(key).add(entry.get());
         });
+        for (String family : ModWoodFamilies.FAMILIES) {
+            ModWoodFamilies.vanillaTags(family).forEach((name, blocks) -> {
+                var key = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", name));
+                for (String blockName : blocks) tag(key).add(ModBlocks.getMaterialBlockItem(blockName).get());
+            });
+            var logs = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("abracadabra", family + "_logs"));
+            for (String name : ModWoodFamilies.logs(family)) tag(logs).add(ModBlocks.getMaterialBlockItem(name).get());
+            if (family.equals("soul")) {
+                var nonFlammable = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", "non_flammable_wood"));
+                for (String name : ModWoodFamilies.blocks(family)) {
+                    if (!ModWoodFamilies.leaves(family).contains(name) && !name.endsWith("_sapling")) {
+                        tag(nonFlammable).add(ModBlocks.getMaterialBlockItem(name).get());
+                    }
+                }
+            }
+        }
     }
 }

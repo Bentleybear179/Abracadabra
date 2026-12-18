@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "#abracadabra:soul_logs"
+  ],
+  "result": {
+    "id": "abracadabra:soul_planks",
+    "count": 4
+  }
+}

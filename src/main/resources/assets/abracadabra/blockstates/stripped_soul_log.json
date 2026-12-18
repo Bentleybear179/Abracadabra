@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "abracadabra:block/stripped_soul_log"
+    },
+    "axis=x": {
+      "model": "abracadabra:block/stripped_soul_log_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "abracadabra:block/stripped_soul_log_horizontal",
+      "x": 90
+    }
+  }
+}

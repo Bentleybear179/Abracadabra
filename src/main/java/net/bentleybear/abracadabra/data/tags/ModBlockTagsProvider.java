@@ -7,8 +7,12 @@ import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
@@ -87,6 +91,27 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 tag(BlockTags.MINEABLE_WITH_SHOVEL).add(block);
             }
         });
+        for (String family : ModWoodFamilies.FAMILIES) {
+            ModWoodFamilies.vanillaTags(family).forEach((name, blocks) -> {
+                var key = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("minecraft", name));
+                for (String blockName : blocks) tag(key).add(ModBlocks.getMaterialBlock(blockName).get());
+            });
+            var logs = TagKey.create(Registries.BLOCK,
+                    Identifier.fromNamespaceAndPath(Abracadabra.MODID, family + "_logs"));
+            for (String name : ModWoodFamilies.logs(family)) tag(logs).add(ModBlocks.getMaterialBlock(name).get());
+            for (String name : ModWoodFamilies.blocks(family)) {
+                Block block = ModBlocks.getMaterialBlock(name).get();
+                if (ModWoodFamilies.leaves(family).contains(name)) tag(BlockTags.MINEABLE_WITH_HOE).add(block);
+                else if (!name.endsWith("_sapling")) tag(BlockTags.MINEABLE_WITH_AXE).add(block);
+            }
+            tag(BlockTags.ENCHANTMENT_POWER_PROVIDER).add(ModBlocks.getMaterialBlock(family + "_bookshelf").get());
+        }
+        for (String name : java.util.List.of("ancient_dirt", "ancient_grass", "ancient_podzol")) {
+            Block soil = ModBlocks.getMaterialBlock(name).get();
+            tag(BlockTags.DIRT).add(soil);
+            tag(BlockTags.SUPPORTS_VEGETATION).add(soil);
+            tag(BlockTags.CANNOT_REPLACE_BELOW_TREE_TRUNK).add(soil);
+        }
     }
 
     private static String getBlockName(

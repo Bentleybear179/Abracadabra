@@ -130,6 +130,15 @@ public final class ModBiomeModifierProvider {
                 )
         );
 
+        // Original woodlands grow only in the Other, not in the vanilla biomes.
+        context.register(modifierKey("add_other_trees"),
+                new BiomeModifiers.AddFeaturesBiomeModifier(
+                        HolderSet.direct(biomes.getOrThrow(OTHER_BIOME)),
+                        HolderSet.direct(
+                                placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("ancient")),
+                                placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("soul"))),
+                        GenerationStep.Decoration.VEGETAL_DECORATION));
+
         // ==================================================
         // ALLTHEMODIUM - OVERWORLD
         // ==================================================

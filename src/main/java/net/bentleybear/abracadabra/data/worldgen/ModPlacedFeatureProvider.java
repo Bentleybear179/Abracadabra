@@ -27,6 +27,8 @@ public final class ModPlacedFeatureProvider {
     public static void bootstrap(
             BootstrapContext<PlacedFeature> context
     ) {
+        ModWoodWorldgen.bootstrapPlaced(context);
+
 
         // Mining dimension features
         ModMiningPlacedFeatureProvider.bootstrap(context);

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": "abracadabra:soul_planks"
+  },
+  "result": {
+    "id": "abracadabra:soul_slab",
+    "count": 6
+  }
+}

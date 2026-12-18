@@ -1,0 +1,22 @@
+{
+  "values": {
+    "abracadabra:ancient_log_0": {
+      "stripped_block": "abracadabra:stripped_ancient_log"
+    },
+    "abracadabra:ancient_log_1": {
+      "stripped_block": "abracadabra:stripped_ancient_log"
+    },
+    "abracadabra:ancient_log_2": {
+      "stripped_block": "abracadabra:stripped_ancient_log"
+    },
+    "abracadabra:soul_log_0": {
+      "stripped_block": "abracadabra:stripped_soul_log"
+    },
+    "abracadabra:soul_log_1": {
+      "stripped_block": "abracadabra:stripped_soul_log"
+    },
+    "abracadabra:soul_log_2": {
+      "stripped_block": "abracadabra:stripped_soul_log"
+    }
+  }
+}

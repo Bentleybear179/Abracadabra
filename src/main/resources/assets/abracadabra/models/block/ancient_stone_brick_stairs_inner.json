@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "abracadabra:block/ancient_stone_bricks",
+    "top": "abracadabra:block/ancient_stone_bricks",
+    "side": "abracadabra:block/ancient_stone_bricks"
+  }
+}

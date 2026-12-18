@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/leaves",
+  "textures": {
+    "all": "abracadabra:block/soul_leaves_bottom"
+  }
+}

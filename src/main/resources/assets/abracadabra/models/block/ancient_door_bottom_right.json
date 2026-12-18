@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_right",
+  "textures": {
+    "bottom": "abracadabra:block/ancient_door_bottom",
+    "top": "abracadabra:block/ancient_door_top"
+  }
+}

@@ -5,6 +5,7 @@ import java.util.Set;
 
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
+import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 
@@ -91,6 +92,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         // --------------------------------------------------
 
         addSpecialStorageBlockLootTables();
+        addWoodLootTables();
     }
 
     // --------------------------------------------------
@@ -319,6 +321,24 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                 ModBlocks.getMaterialBlock("polished_ancient_stone_slab").get(),
                 this::createSlabItemTable
         );
+    }
+
+    private void addWoodLootTables() {
+        for (String family : ModWoodFamilies.FAMILIES) {
+            Block sapling = ModBlocks.getMaterialBlock(family + "_sapling").get();
+            for (String name : ModWoodFamilies.blocks(family)) {
+                Block block = ModBlocks.getMaterialBlock(name).get();
+                if (ModWoodFamilies.leaves(family).contains(name)) {
+                    add(block, leaves -> createLeavesDrops(leaves, sapling, NORMAL_LEAVES_SAPLING_CHANCES));
+                } else if (name.equals(family + "_door")) {
+                    add(block, this::createDoorTable);
+                } else if (name.equals(family + "_slab")) {
+                    add(block, this::createSlabItemTable);
+                } else {
+                    dropSelf(block);
+                }
+            }
+        }
     }
 
     // --------------------------------------------------

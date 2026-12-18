@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "abracadabra:block/mossy_ancient_stone_slab"
+    },
+    "type=top": {
+      "model": "abracadabra:block/mossy_ancient_stone_slab_top"
+    },
+    "type=double": {
+      "model": "abracadabra:block/mossy_ancient_stone"
+    }
+  }
+}

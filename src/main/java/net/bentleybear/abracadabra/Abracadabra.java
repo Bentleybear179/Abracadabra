@@ -93,11 +93,6 @@ public class Abracadabra {
                             addMaterialItems(output, name ->
                                     name.endsWith("_dust"));
 
-                            // ADDITIONAL DUSTS.
-                            output.accept(ModItems.COAL_DUST.get());
-                            output.accept(ModItems.QUARTZ_DUST.get());
-                            output.accept(ModItems.ENDER_PEARL_DUST.get());
-
                             // ALL NUGGETS.
                             addMaterialItems(output, name ->
                                     name.endsWith("_nugget"));

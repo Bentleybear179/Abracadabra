@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "abracadabra:block/ancient_log_1"
+    },
+    "axis=x": {
+      "model": "abracadabra:block/ancient_log_1_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "abracadabra:block/ancient_log_1_horizontal",
+      "x": 90
+    }
+  }
+}

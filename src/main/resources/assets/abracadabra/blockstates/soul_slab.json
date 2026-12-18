@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "abracadabra:block/soul_slab"
+    },
+    "type=top": {
+      "model": "abracadabra:block/soul_slab_top"
+    },
+    "type=double": {
+      "model": "abracadabra:block/soul_planks"
+    }
+  }
+}

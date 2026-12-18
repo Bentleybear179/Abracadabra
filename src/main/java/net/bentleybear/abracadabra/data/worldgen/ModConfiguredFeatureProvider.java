@@ -29,6 +29,8 @@ public final class ModConfiguredFeatureProvider {
     public static void bootstrap(
             BootstrapContext<ConfiguredFeature<?, ?>> context
     ) {
+        ModWoodWorldgen.bootstrapConfigured(context);
+
 
         // VANILLA OVERWORLD ORES
 

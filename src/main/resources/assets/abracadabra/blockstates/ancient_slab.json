@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "abracadabra:block/ancient_slab"
+    },
+    "type=top": {
+      "model": "abracadabra:block/ancient_slab_top"
+    },
+    "type=double": {
+      "model": "abracadabra:block/ancient_planks"
+    }
+  }
+}
