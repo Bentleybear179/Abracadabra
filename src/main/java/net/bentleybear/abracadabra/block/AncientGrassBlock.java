@@ -1,26 +1,18 @@
 
 package net.bentleybear.abracadabra.block;
 
-import java.util.Optional;
 
 import com.mojang.serialization.MapCodec;
 
-import net.bentleybear.abracadabra.data.worldgen.ModWorldgenKeys;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GrassBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
-import java.util.Optional;
-import net.minecraft.core.Holder;
-import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 public class AncientGrassBlock extends GrassBlock {
 
     private static final MapCodec<GrassBlock> CODEC =
@@ -48,7 +40,7 @@ public class AncientGrassBlock extends GrassBlock {
     ) {
 
         // Convert to Ancient Dirt if covered.
-        if (!level.getBlockState(pos.above()).isAir()) {
+        if (level.getBlockState(pos.above()).isCollisionShapeFullBlock(level, pos.above())) {
 
             var ancientDirt = ModBlocks.getMaterialBlock("ancient_dirt");
 
@@ -103,15 +95,6 @@ public class AncientGrassBlock extends GrassBlock {
             BlockState state
     ) {
 
-        Optional<Holder.Reference<PlacedFeature>> feature =
-                level.registryAccess()
-                        .lookupOrThrow(Registries.PLACED_FEATURE)
-                        .get(ModWorldgenKeys.ancientGrassBonemeal());
-
-        if (feature.isEmpty()) {
-            return;
-        }
-
         tries:
         for (int attempt = 0; attempt < BONEMEAL_TRIES; attempt++) {
 
@@ -135,12 +118,11 @@ public class AncientGrassBlock extends GrassBlock {
             if (level.getBlockState(testPos).isAir()
                     && !level.isOutsideBuildHeight(testPos)) {
 
-                feature.get().value().place(
-                        level,
-                        level.getChunkSource().getGenerator(),
-                        random,
-                        testPos
-                );
+                String vegetation = random.nextBoolean() ? "ancient_fern" : "ancient_herb";
+                BlockState plant = ModBlocks.getMaterialBlock(vegetation).get().defaultBlockState();
+                if (plant.canSurvive(level, testPos)) {
+                    level.setBlockAndUpdate(testPos, plant);
+                }
             }
         }
     }

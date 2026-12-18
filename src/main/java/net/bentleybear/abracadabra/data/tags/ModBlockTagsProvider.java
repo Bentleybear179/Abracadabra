@@ -69,6 +69,24 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 }
             }
         }
+
+        // The manually registered ores and decorative blocks are outside Materials.ALL.
+        ModBlocks.MATERIAL_BLOCKS.forEach((name, entry) -> {
+            Block block = entry.get();
+            if (name.contains("allthemodium") || name.contains("vibranium") || name.contains("unobtainium")
+                    || name.contains("ancient_stone") || name.equals("piglich_heart_block")) {
+                tag(BlockTags.MINEABLE_WITH_PICKAXE).add(block);
+            }
+            if (name.endsWith("_ore") && (name.contains("allthemodium") || name.contains("vibranium") || name.contains("unobtainium"))) {
+                tag(BlockTags.NEEDS_DIAMOND_TOOL).add(block);
+            }
+            if (name.endsWith("_wall")) {
+                tag(BlockTags.WALLS).add(block);
+            }
+            if (name.equals("ancient_dirt") || name.equals("ancient_grass") || name.equals("ancient_podzol")) {
+                tag(BlockTags.MINEABLE_WITH_SHOVEL).add(block);
+            }
+        });
     }
 
     private static String getBlockName(

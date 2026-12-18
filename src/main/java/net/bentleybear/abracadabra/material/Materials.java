@@ -235,8 +235,26 @@ public final class Materials {
             COPPER, IRON, GOLD, DIAMOND, NETHERITE
     );
 
+    // These materials already have dedicated block registrations and worldgen.
+    // Only the item/recipe loops use this list, avoiding duplicate ore/block IDs.
+    private static MaterialDefinition specialMetal(String id, MaterialDefinition.Part... ores) {
+        var parts = java.util.EnumSet.of(NUGGET, RAW, INGOT, DUST, GEAR, PLATE, ROD, BLOCK, RAW_BLOCK);
+        parts.addAll(List.of(ores));
+        return new MaterialDefinition(id, METAL, MaterialDefinition.ToolRequirement.DIAMOND,
+                parts, null, false);
+    }
+
+    public static final List<MaterialDefinition> SPECIAL_METALS = List.of(
+            specialMetal("allthemodium", STONE_ORE, DEEPSLATE_ORE, OTHER_ORE),
+            specialMetal("vibranium", STONE_ORE, OTHER_ORE),
+            specialMetal("unobtainium", STONE_ORE)
+    );
+
+    public static final List<MaterialDefinition> ITEM_MATERIALS =
+            java.util.stream.Stream.concat(ALL.stream(), SPECIAL_METALS.stream()).toList();
+
     public static final Map<String, MaterialDefinition> BY_ID =
-            ALL.stream().collect(Collectors.toUnmodifiableMap(
+            ITEM_MATERIALS.stream().collect(Collectors.toUnmodifiableMap(
                     MaterialDefinition::id,
                     Function.identity()
             ));

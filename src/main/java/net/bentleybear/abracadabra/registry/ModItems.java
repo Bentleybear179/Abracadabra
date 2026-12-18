@@ -34,7 +34,7 @@ public class ModItems {
 
     private static void registerMaterialItems() {
 
-        for (MaterialDefinition material : Materials.ALL) {
+        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
 
             for (MaterialDefinition.Part part : material.parts()) {
 
@@ -94,37 +94,16 @@ public class ModItems {
     }
 
     /*
-     * Special material items
-     *
-     * These materials are not registered through Materials.ALL.
-     */
-
-    private static void registerSpecialMaterialItems() {
-
-        registerSpecialRawItem("raw_allthemodium");
-        registerSpecialRawItem("raw_vibranium");
-        registerSpecialRawItem("raw_unobtainium");
-    }
-
-    private static void registerSpecialRawItem(String name) {
-
-        DeferredItem<Item> item = ITEMS.registerItem(
-                name,
-                Item::new
-        );
-
-        MATERIAL_ITEMS.put(name, item);
-    }
-
-    /*
      * Custom dust items
      */
 
     private static DeferredItem<Item> registerDust(String name) {
-        return ITEMS.registerItem(
+        DeferredItem<Item> dust = ITEMS.registerItem(
                 name,
                 properties -> new Item(properties.stacksTo(64))
         );
+        MATERIAL_ITEMS.put(name, dust);
+        return dust;
     }
 
     public static final DeferredItem<Item> COAL_DUST =
@@ -283,6 +262,5 @@ public class ModItems {
 
     static {
         registerMaterialItems();
-        registerSpecialMaterialItems();
     }
 }

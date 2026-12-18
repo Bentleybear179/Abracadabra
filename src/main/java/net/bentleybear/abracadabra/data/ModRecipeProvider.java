@@ -88,7 +88,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 this.items.getOrThrow(ModItemTags.STANDARD_ORE_HAMMERS)
         );
 
-        for (MaterialDefinition material : Materials.ALL) {
+        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
             addMaterialRecipes(
                     material,
                     standardHammers,
@@ -106,7 +106,7 @@ public class ModRecipeProvider extends RecipeProvider {
 
         Ingredient hammerIngredient = Ingredient.of(hammer);
 
-        for (MaterialDefinition material : Materials.ALL) {
+        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
             addMaterialRecipes(
                     material,
                     hammerIngredient,
@@ -257,10 +257,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 )
                 .requires(hammer)
                 .requires(input)
-                .unlockedBy(
-                        "has_hammer",
-                        this.has(ModItems.DIAMOND_ORE_HAMMER.get())
-                )
+                .unlockedBy("has_hammer", this.has(ModItems.DIAMOND_ORE_HAMMER.get()))
                 .unlockedBy("has_input", this.has(input))
                 .save(
                         this.output,
@@ -279,7 +276,7 @@ public class ModRecipeProvider extends RecipeProvider {
 
     private void addMaterialConversions() {
 
-        for (MaterialDefinition material : Materials.ALL) {
+        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
 
             // Leave all vanilla materials alone.
             if (material.vanilla()) {
@@ -466,7 +463,7 @@ public class ModRecipeProvider extends RecipeProvider {
 
     private void addSmeltingAndBlastingRecipes() {
 
-        for (MaterialDefinition material : Materials.ALL) {
+        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
 
             // Do not generate recipes for vanilla materials.
             if (material.vanilla()) {
@@ -554,7 +551,7 @@ public class ModRecipeProvider extends RecipeProvider {
 
     private void addVanillaDustRecipes() {
 
-        for (MaterialDefinition material : Materials.ALL) {
+        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
 
             if (!material.vanilla()) {
                 continue;
@@ -603,7 +600,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 this.items.getOrThrow(ModItemTags.STANDARD_ORE_HAMMERS)
         );
 
-        for (MaterialDefinition material : Materials.ALL) {
+        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
 
             Item ingot = getMaterialItem(
                     material,

@@ -41,6 +41,7 @@ public class ReusableHammerItem extends Item {
             }
         }
 
+        stack.setCount(1);
         return ItemStackTemplate.fromNonEmptyStack(stack);
     }
 }

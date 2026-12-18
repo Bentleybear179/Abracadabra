@@ -1,4 +1,3 @@
-
 {
   "has_precipitation": false,
   "temperature": 0.8,
@@ -9,10 +8,7 @@
     "minecraft:visual/water_fog_color": "#594638"
   },
   "effects": {
-    "water_color": 7969893,
-    "water_fog_color": 5849905,
-    "fog_color": "#8a705d",
-    "sky_color": "#c69b70",
+    "water_color": "#799c65",
     "grass_color": "#78834b",
     "foliage_color": "#66783c"
   },

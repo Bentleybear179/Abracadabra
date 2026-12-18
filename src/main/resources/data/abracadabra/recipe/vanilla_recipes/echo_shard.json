@@ -1,20 +1,17 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  {
-    "type": "minecraft:crafting_shaped",
-    "category": "misc",
-    "pattern": [
-      "aaa",
-      "aba",
-      "aaa"
-    ],
-    "key": {
-      "a": "minecraft:sculk",
-      "b": "minecraft:amethyst_shard"
-    },
-    "result": {
-      "id": "minecraft:echo_shard",
-      "count": 2
-    }
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "key": {
+    "a": "minecraft:sculk",
+    "b": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "minecraft:echo_shard",
+    "count": 2
   }
+}

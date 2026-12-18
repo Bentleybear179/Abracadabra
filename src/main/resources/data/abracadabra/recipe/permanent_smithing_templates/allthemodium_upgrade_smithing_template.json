@@ -7,8 +7,8 @@
     "aaa"
   ],
   "key": {
-    "a": "allthemodium:allthemodium_ingot",
-    "b": "allthemodium:allthemodium_upgrade_smithing_template"
+    "a": "abracadabra:allthemodium_ingot",
+    "b": "minecraft:netherite_upgrade_smithing_template"
   },
   "result": {
     "id": "abracadabra:allthemodium_upgrade_smithing_template",

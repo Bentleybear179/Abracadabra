@@ -2,6 +2,9 @@
 package net.bentleybear.abracadabra.data.worldgen;
 
 import java.util.List;
+import java.util.ArrayList;
+import net.bentleybear.abracadabra.material.MaterialDefinition;
+import net.bentleybear.abracadabra.material.Materials;
 
 import net.bentleybear.abracadabra.Abracadabra;
 
@@ -124,6 +127,13 @@ public final class ModOtherPlacedFeatureProvider {
                 ModConfiguredFeatureProvider.otherKey("other_vibranium"),
                 ore(10, otherRange())
         );
+
+        for (MaterialDefinition material : Materials.ALL) {
+            if (ModWorldgenKeys.hasOrePart(material, MaterialDefinition.Part.OTHER_ORE)) {
+                String name = "ore_" + material.id();
+                registerOtherOre(context, features, key(name), name, material.worldgen().veinsPerChunk());
+            }
+        }
     }
 
     // --------------------------------------------------
@@ -147,7 +157,7 @@ public final class ModOtherPlacedFeatureProvider {
 
     public static List<ResourceKey<PlacedFeature>> featureKeys() {
 
-        return List.of(
+        List<ResourceKey<PlacedFeature>> keys = new ArrayList<>(List.of(
                 OTHER_ORE_COAL,
                 OTHER_ORE_COPPER,
                 OTHER_ORE_IRON,
@@ -158,7 +168,13 @@ public final class ModOtherPlacedFeatureProvider {
                 OTHER_ORE_EMERALD,
                 OTHER_ALLTHEMODIUM,
                 OTHER_VIBRANIUM
-        );
+        ));
+        for (MaterialDefinition material : Materials.ALL) {
+            if (ModWorldgenKeys.hasOrePart(material, MaterialDefinition.Part.OTHER_ORE)) {
+                keys.add(key("ore_" + material.id()));
+            }
+        }
+        return keys;
     }
 
     // --------------------------------------------------

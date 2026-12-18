@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.VegetationBlock;
+import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -27,6 +28,13 @@ public class AncientFernBlock extends VegetationBlock {
     @Override
     public MapCodec<AncientFernBlock> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.is(ModBlocks.getMaterialBlock("ancient_dirt").get())
+                || state.is(ModBlocks.getMaterialBlock("ancient_grass").get())
+                || super.mayPlaceOn(state, level, pos);
     }
 
     @Override

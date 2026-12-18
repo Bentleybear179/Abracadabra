@@ -10,7 +10,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -182,18 +181,4 @@ public final class ModWorldgenKeys {
         );
     }
 
-// --------------------------------------------------
-// ANCIENT GRASS BONEMEAL FEATURE
-// --------------------------------------------------
-
-    public static ResourceKey<PlacedFeature> ancientGrassBonemeal() {
-
-        return ResourceKey.create(
-                Registries.PLACED_FEATURE,
-                Identifier.fromNamespaceAndPath(
-                        Abracadabra.MODID,
-                        "ancient_grass_bonemeal"
-                )
-        );
-    }
 }

@@ -119,6 +119,10 @@ public class Abracadabra {
                                     name.startsWith("raw_")
                                             && name.endsWith("_block"));
 
+                            // TERRAIN AND DECORATIVE BLOCKS.
+                            addBlockItems(output, name ->
+                                    !name.endsWith("_ore") && !name.endsWith("_block"));
+
                             // NORMAL STORAGE BLOCKS.
                             addBlockItems(output, name ->
                                     name.endsWith("_block")

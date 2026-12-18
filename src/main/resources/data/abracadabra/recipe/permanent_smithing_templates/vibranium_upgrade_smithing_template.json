@@ -7,8 +7,8 @@
     "aaa"
   ],
   "key": {
-    "a": "allthemodium:vibranium_ingot",
-    "b": "allthemodium:vibranium_upgrade_smithing_template"
+    "a": "abracadabra:vibranium_ingot",
+    "b": "abracadabra:allthemodium_upgrade_smithing_template"
   },
   "result": {
     "id": "abracadabra:vibranium_upgrade_smithing_template",

@@ -164,6 +164,14 @@ public final class ModConfiguredFeatureProvider {
         registerOtherVanillaOre(context, "ore_emerald",
                 ancientStone, Blocks.EMERALD_ORE, 3);
 
+        // Register every ordinary Other ore against this dimension's ancient stone.
+        for (MaterialDefinition material : Materials.ALL) {
+            if (ModWorldgenKeys.hasOrePart(material, MaterialDefinition.Part.OTHER_ORE)) {
+                registerOtherDimensionOre(context, "ore_" + material.id(), ancientStone,
+                        getBlock(context, "other_" + material.id() + "_ore"), material.worldgen().veinSize());
+            }
+        }
+
         // OTHER DIMENSION SPECIAL ORES
 
         registerOtherDimensionOre(
