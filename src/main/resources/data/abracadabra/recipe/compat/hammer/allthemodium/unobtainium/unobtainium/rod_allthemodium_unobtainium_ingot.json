@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IH",
+    "I "
+  ],
+  "key": {
+    "H": "abracadabra:unobtainium_ore_hammer",
+    "I": "allthemodium:unobtainium_ingot"
+  },
+  "result": {
+    "id": "allthemodium:unobtainium_rod",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "allthemodium"
+    }
+  ]
+}

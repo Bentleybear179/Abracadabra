@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:unobtainium_ore_hammer",
+    "allthemodium:unobtainium_ore"
+  ],
+  "result": {
+    "id": "allthemodium:raw_unobtainium",
+    "count": 8
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "allthemodium"
+    }
+  ]
+}

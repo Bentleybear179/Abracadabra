@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IH",
+    "I "
+  ],
+  "key": {
+    "H": "#abracadabra:standard_ore_hammers",
+    "I": "alltheores:brass_ingot"
+  },
+  "result": {
+    "id": "alltheores:brass_rod",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "alltheores"
+    }
+  ]
+}
