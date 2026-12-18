@@ -2,6 +2,8 @@
 package net.bentleybear.abracadabra.data.worldgen;
 
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
@@ -19,16 +21,22 @@ public final class ModOtherBiomeProvider {
             BootstrapContext<Biome> context
     ) {
 
-        // MINING DIMENSION BIOME
+        // Add mining features directly (flat chunk generation reads this list).
+        var placedFeatures = context.lookup(Registries.PLACED_FEATURE);
+        var miningGeneration = new BiomeGenerationSettings.PlainBuilder();
+        for (var feature : ModMiningPlacedFeatureProvider.miningFeatureKeys()) {
+            miningGeneration.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES,
+                    placedFeatures.getOrThrow(feature));
+        }
         context.register(
                 ModBiomeModifierProvider.MINING_BIOME,
-                createBiome()
+                createBiome(miningGeneration.build())
         );
 
         // OTHER DIMENSION BIOME
         context.register(
                 ModBiomeModifierProvider.OTHER_BIOME,
-                createBiome()
+                createBiome(BiomeGenerationSettings.EMPTY)
         );
     }
 
@@ -36,7 +44,7 @@ public final class ModOtherBiomeProvider {
     // BIOME CREATION
     // --------------------------------------------------
 
-    private static Biome createBiome() {
+    private static Biome createBiome(BiomeGenerationSettings generation) {
 
         return new Biome.BiomeBuilder()
 
@@ -52,11 +60,8 @@ public final class ModOtherBiomeProvider {
                                 .build()
                 )
 
-                // Features are added through biome modifiers.
-                // No carvers are configured here.
-                .generationSettings(
-                        BiomeGenerationSettings.EMPTY
-                )
+                // Mining uses direct features; Other still uses biome modifiers.
+                .generationSettings(generation)
 
                 .mobSpawnSettings(
                         MobSpawnSettings.EMPTY

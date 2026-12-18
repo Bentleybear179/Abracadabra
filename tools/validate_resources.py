@@ -31,6 +31,19 @@ def values(value):
         yield value
 
 
+def keyed_values(value):
+    """Recursively yield object field names and their scalar values."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if isinstance(child, str):
+                yield key, child
+            else:
+                yield from keyed_values(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from keyed_values(child)
+
+
 def ref_check(path, ref, folder):
     if isinstance(ref, str) and ref.startswith('abracadabra:'):
         check(exists(f'data/abracadabra/{folder}/{ref.split(":",1)[1]}.json'), path, f'missing {folder} reference {ref}')
@@ -64,13 +77,14 @@ for path, data in documents.items():
                 check(val.split(':',1)[1] in items, path, f'unknown local recipe item {val}')
             elif val.startswith('#abracadabra:'):
                 ref_check(path, val[1:], 'tags/item')
-        for namespace in ('allthemodium:', 'alltheores:'):
-            check(not any(v.startswith(namespace) for v in values(data)),path,f'hard external dependency {namespace}')
-        for mod in ('ae2','extendedae'):
+        for mod in ('allthemodium','alltheores','ae2','extendedae'):
             if any(v.startswith(mod+':') for v in values(data)):
                 check({'type':'neoforge:mod_loaded','modid':mod} in data.get('neoforge:conditions',[]), path, f'{mod} recipe is not conditional')
     if '/worldgen/placed_feature/' in location:
         ref_check(path, data.get('feature'), 'worldgen/configured_feature')
+    if '/worldgen/biome/' in location:
+        for ref in values(data.get('features', [])):
+            ref_check(path, ref, 'worldgen/placed_feature')
     if '/neoforge/biome_modifier/' in location:
         for ref in values(data.get('features', [])):
             ref_check(path, ref, 'worldgen/placed_feature')
@@ -89,6 +103,25 @@ for path, data in documents.items():
                 if name.startswith('abracadabra:'):
                     check(name.split(':',1)[1] in blocks,path,f'unknown terrain block {name}')
         ref_check(path,generator.get('biome_source',{}).get('biome'),'worldgen/biome')
+    if '/worldgen/noise_settings/' in location or '/worldgen/density_function/' in location:
+        for key, ref in keyed_values(data):
+            if not ref.startswith('abracadabra:'):
+                continue
+            if key == 'noise':
+                ref_check(path, ref, 'worldgen/noise')
+            elif key == 'Name':
+                check(ref.split(':', 1)[1] in blocks, path, f'unknown terrain state {ref}')
+            elif key not in ('random_name', 'type'):
+                ref_check(path, ref, 'worldgen/density_function')
+        if '/worldgen/noise_settings/' in location:
+            settings = data.get('noise', {})
+            dimension_type = path.stem
+            candidate = RESOURCES[0]/f'data/abracadabra/dimension_type/{dimension_type}.json'
+            if candidate in documents:
+                dimension = documents[candidate]
+                for key in ('min_y', 'height'):
+                    check(settings.get(key) == dimension.get(key), path,
+                          f'dimension type {key} differs from noise settings')
     if '/assets/abracadabra/models/' in location:
         for ref in values(data.get('textures', {})):
             if ref.startswith('abracadabra:'):
@@ -132,6 +165,22 @@ for path, data in documents.items():
             state = value.get('state',{}).get('Name','')
             if state.startswith('abracadabra:'):
                 check(state.split(':',1)[1] in blocks,path,f'unknown ore block {state}')
+
+# Fail on a source-only checkout: the generated datapack is required at runtime.
+for relative in ('data/abracadabra/tags/item/ore_hammers.json',
+                 'data/abracadabra/tags/item/standard_ore_hammers.json',
+                 'data/abracadabra/recipe/crafting/hammer/standard/metal/aluminum/dust_from_ingot.json',
+                 'data/abracadabra/worldgen/placed_feature/mining/ore_coal_lower.json'):
+    check(exists(relative), ROOT, f'missing required generated resource {relative}')
+mining_biome = RESOURCES[0]/'data/abracadabra/worldgen/biome/mining.json'
+if mining_biome in documents:
+    features = documents[mining_biome].get('features', [])
+    mining = features[6] if len(features) > 6 else []
+    expected = {f'abracadabra:mining/{p.stem}' for p in (DATA/'worldgen/placed_feature/mining').glob('*.json')}
+    check(len(mining) == len(expected) and set(mining) == expected and bool(expected),
+          mining_biome, 'missing or duplicate mining feature references')
+    check(not exists('data/abracadabra/neoforge/biome_modifier/add_mining_dimension_ores.json'),
+          mining_biome, 'obsolete mining modifier risks duplicate ore placements')
 
 print(f'Checked {len(documents)} JSON documents, {len(blocks)} blockstates, {len(items)} item definitions.')
 if errors:

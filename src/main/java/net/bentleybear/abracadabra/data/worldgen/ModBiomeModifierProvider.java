@@ -78,31 +78,9 @@ public final class ModBiomeModifierProvider {
         HolderGetter<PlacedFeature> placedFeatures =
                 context.lookup(Registries.PLACED_FEATURE);
 
-        // ==================================================
-        // MINING DIMENSION
-        // ==================================================
-
-        List<Holder<PlacedFeature>> miningFeatures =
-                new ArrayList<>();
-
-        for (ResourceKey<PlacedFeature> featureKey :
-                ModMiningPlacedFeatureProvider.miningFeatureKeys()) {
-
-            miningFeatures.add(
-                    placedFeatures.getOrThrow(featureKey)
-            );
-        }
-
-        context.register(
-                modifierKey("add_mining_dimension_ores"),
-                new BiomeModifiers.AddFeaturesBiomeModifier(
-                        HolderSet.direct(
-                                biomes.getOrThrow(MINING_BIOME)
-                        ),
-                        HolderSet.direct(miningFeatures),
-                        GenerationStep.Decoration.UNDERGROUND_ORES
-                )
-        );
+        // Mining ores are declared directly in the mining biome, so flat
+        // generation can build its decoration settings from the full list.
+        // Do not also add them as a modifier (would risk duplicate placement).
 
         // ==================================================
         // OTHER DIMENSION

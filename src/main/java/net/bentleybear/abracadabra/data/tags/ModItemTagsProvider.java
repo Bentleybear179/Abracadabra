@@ -6,6 +6,8 @@ import java.util.concurrent.CompletableFuture;
 import net.bentleybear.abracadabra.registry.ModItems;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModWoodFamilies;
+import net.bentleybear.abracadabra.material.Materials;
+import net.bentleybear.abracadabra.material.MaterialDefinition;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -68,6 +70,11 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                     }
                 }
             }
+            if (group == null && Materials.ALL.stream().anyMatch(m ->
+                    !m.vanilla() && m.category() == MaterialDefinition.Category.GEM && m.id().equals(name))) {
+                group = "gems";
+                material = name;
+            }
             // The three original extra dust tags already live in main resources.
             if (group == null || name.equals("coal_dust") || name.equals("quartz_dust")
                     || name.equals("ender_pearl_dust")) return;
@@ -75,6 +82,20 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                     Identifier.fromNamespaceAndPath("c", group + "/" + material));
             tag(key).add(entry.get());
         });
+        // Publish ore and storage block items using the standard common tags
+        // understood by other mods, including AllTheOres and AllTheModium.
+        for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
+            if (material.vanilla()) continue;
+            String id = material.id();
+            for (String prefix : java.util.List.of("", "deepslate_", "nether_", "end_", "other_")) {
+                var ore = ModBlocks.getMaterialBlockItem(prefix + id + "_ore");
+                if (ore != null) addCommon("ores", id, ore.get());
+            }
+            var block = ModBlocks.getMaterialBlockItem(id + "_block");
+            if (block != null) addCommon("storage_blocks", id, block.get());
+            var rawBlock = ModBlocks.getMaterialBlockItem("raw_" + id + "_block");
+            if (rawBlock != null) addCommon("storage_blocks", "raw_" + id, rawBlock.get());
+        }
         for (String family : ModWoodFamilies.FAMILIES) {
             ModWoodFamilies.vanillaTags(family).forEach((name, blocks) -> {
                 var key = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", name));
@@ -91,5 +112,10 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                 }
             }
         }
+    }
+    private void addCommon(String group, String material, Item item) {
+        var key = TagKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath("c", group + "/" + material));
+        tag(key).add(item);
     }
 }

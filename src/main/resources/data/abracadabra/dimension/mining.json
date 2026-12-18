@@ -1,4 +1,3 @@
-
 {
   "type": "abracadabra:mining",
   "generator": {
@@ -8,38 +7,13 @@
       "features": true,
       "lakes": false,
       "layers": [
-        {
-          "block": "minecraft:air",
-          "height": 1
-        },
-        {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:end_stone",
-          "height": 64
-        },
-        {
-          "block": "minecraft:netherrack",
-          "height": 64
-        },
-        {
-          "block": "minecraft:deepslate",
-          "height": 64
-        },
-        {
-          "block": "minecraft:stone",
-          "height": 119
-        },
-        {
-          "block": "minecraft:dirt",
-          "height": 4
-        },
-        {
-          "block": "minecraft:grass_block",
-          "height": 1
-        }
+        { "block": "minecraft:bedrock", "height": 1 },
+        { "block": "minecraft:end_stone", "height": 64 },
+        { "block": "minecraft:netherrack", "height": 64 },
+        { "block": "minecraft:deepslate", "height": 64 },
+        { "block": "minecraft:stone", "height": 120 },
+        { "block": "minecraft:dirt", "height": 4 },
+        { "block": "minecraft:grass_block", "height": 1 }
       ],
       "structure_overrides": []
     }
