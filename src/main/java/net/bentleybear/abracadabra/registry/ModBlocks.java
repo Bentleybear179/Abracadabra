@@ -487,6 +487,15 @@ public class ModBlocks {
                         .instabreak()
                         .noCollision()
         );
+
+        registerCustomBlock(
+                "demonic_herb",
+                OtherHerbBlock::new,
+                BlockBehaviour.Properties.of()
+                        .sound(SoundType.WET_GRASS)
+                        .instabreak()
+                        .noCollision()
+        );
     }
 
     // --------------------------------------------------

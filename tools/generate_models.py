@@ -140,8 +140,8 @@ def special_wood_model(name, family):
     return False
 VINES = {'ancient_cave_vines', 'ancient_cave_vines_plant'}
 for name in blocks:
-        if name in VINES:
-            continue
+    if name in VINES:
+        continue
     if name == 'teleport_pad':
         for model_name, top_name in ((name, 'wayfinder_pad_top'), (name+'_return', 'wayfinder_pad_return_top')):
             faces = {direction: {'uv':[0,12,16,16], 'texture':'#side'}
@@ -205,7 +205,7 @@ for name in blocks:
             write(f'blockstates/{name}.json', {'multipart':multipart})
             item_definition(name, model_id('block',name+'_inventory'))
         continue
-    if name in {'ancient_fern','ancient_herb','soul_herb'}:
+    if name in {'ancient_fern','ancient_herb','soul_herb','demonic_herb'}:
         tex = texture('block', name)
         block_model(name, 'cross', {'cross': tex})
         flat(name, tex)

@@ -1,0 +1,951 @@
+diff --git a/src/generated/resources/data/abracadabra/loot_table/blocks/demonic_herb.json b/src/generated/resources/data/abracadabra/loot_table/blocks/demonic_herb.json
+new file mode 100644
+index 0000000..67f6adb
+--- /dev/null
++++ b/src/generated/resources/data/abracadabra/loot_table/blocks/demonic_herb.json
+@@ -0,0 +1,21 @@
++{
++  "type": "minecraft:block",
++  "pools": [
++    {
++      "bonus_rolls": 0.0,
++      "conditions": [
++        {
++          "condition": "minecraft:survives_explosion"
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "abracadabra:demonic_herb"
++        }
++      ],
++      "rolls": 1.0
++    }
++  ],
++  "random_sequence": "abracadabra:blocks/demonic_herb"
++}
+\ No newline at end of file
+diff --git a/src/main/java/net/bentleybear/abracadabra/Abracadabra.java b/src/main/java/net/bentleybear/abracadabra/Abracadabra.java
+index 3d4ea8e..19225cb 100644
+--- a/src/main/java/net/bentleybear/abracadabra/Abracadabra.java
++++ b/src/main/java/net/bentleybear/abracadabra/Abracadabra.java
+@@ -2,6 +2,7 @@
+ package net.bentleybear.abracadabra;
+ 
+ import com.mojang.logging.LogUtils;
++import net.bentleybear.abracadabra.fluid.ModFluids;
+ import net.bentleybear.abracadabra.registry.ModBlocks;
+ import net.bentleybear.abracadabra.registry.ModEquipment;
+ import net.bentleybear.abracadabra.registry.ModItems;
+@@ -29,6 +30,7 @@ public class Abracadabra {
+ 
+         ModBlocks.register();
+         ModEquipment.register();
++        ModFluids.register(modEventBus);
+ 
+         ModItems.ITEMS.register(modEventBus);
+         ModBlocks.BLOCKS.register(modEventBus);
+@@ -214,6 +216,7 @@ public class Abracadabra {
+                             output.accept(ModItems.ALLTHEMODIUM_CARROT.get());
+                             output.accept(ModItems.SOUL_BERRIES.get());
+                             output.accept(ModItems.PIGLICH_HEART.get());
++                            ModFluids.ALL.forEach(fluid -> output.accept(fluid.bucket().get()));
+                         })
+                         .build()
+         );
+diff --git a/src/main/java/net/bentleybear/abracadabra/AbracadabraClient.java b/src/main/java/net/bentleybear/abracadabra/AbracadabraClient.java
+index 57c39da..65adafe 100644
+--- a/src/main/java/net/bentleybear/abracadabra/AbracadabraClient.java
++++ b/src/main/java/net/bentleybear/abracadabra/AbracadabraClient.java
+@@ -1,6 +1,11 @@
+ package net.bentleybear.abracadabra;
+ 
++import net.bentleybear.abracadabra.fluid.ModFluids;
+ import net.minecraft.client.Minecraft;
++import net.minecraft.client.renderer.block.FluidModel;
++import net.minecraft.client.resources.model.sprite.Material;
++import net.minecraft.resources.Identifier;
++import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
+ import net.neoforged.api.distmarker.Dist;
+ import net.neoforged.bus.api.SubscribeEvent;
+ import net.neoforged.fml.ModContainer;
+@@ -28,4 +33,17 @@ public class AbracadabraClient {
+         Abracadabra.LOGGER.info("HELLO FROM CLIENT SETUP");
+         Abracadabra.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
+     }
++
++    /** Still and flowing textures for the molten fluids and soul lava. */
++    @SubscribeEvent
++    static void onRegisterFluidModels(RegisterFluidModelsEvent event) {
++        for (ModFluids.Definition fluid : ModFluids.ALL) {
++            event.register(new FluidModel.Unbaked(
++                            new Material(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "block/" + fluid.name() + "_still")),
++                            new Material(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "block/" + fluid.name() + "_flow")),
++                            null,
++                            null),
++                    fluid.source(), fluid.flowing());
++        }
++    }
+ }
+diff --git a/src/main/java/net/bentleybear/abracadabra/fluid/ModFluid.java b/src/main/java/net/bentleybear/abracadabra/fluid/ModFluid.java
+new file mode 100644
+index 0000000..8676619
+--- /dev/null
++++ b/src/main/java/net/bentleybear/abracadabra/fluid/ModFluid.java
+@@ -0,0 +1,145 @@
++package net.bentleybear.abracadabra.fluid;
++
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.Direction;
++import net.minecraft.core.particles.ParticleOptions;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.world.item.Item;
++import net.minecraft.world.level.BlockGetter;
++import net.minecraft.world.level.LevelAccessor;
++import net.minecraft.world.level.LevelReader;
++import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.LiquidBlock;
++import net.minecraft.world.level.block.entity.BlockEntity;
++import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.block.state.StateDefinition;
++import net.minecraft.world.level.material.FlowingFluid;
++import net.minecraft.world.level.material.Fluid;
++import net.minecraft.world.level.material.FluidState;
++
++import net.neoforged.neoforge.fluids.FluidType;
++
++/**
++ * A molten fluid that never forms new sources (like lava in the Overworld).
++ * All four Abracadabra fluids share this class; {@link ModFluids.Definition}
++ * supplies the per-fluid parts.
++ */
++public abstract class ModFluid extends FlowingFluid {
++
++    private final ModFluids.Definition definition;
++
++    protected ModFluid(ModFluids.Definition definition) {
++        this.definition = definition;
++    }
++
++    @Override
++    public Fluid getFlowing() {
++        return definition.flowing().get();
++    }
++
++    @Override
++    public Fluid getSource() {
++        return definition.source().get();
++    }
++
++    @Override
++    public Item getBucket() {
++        return definition.bucket().get();
++    }
++
++    @Override
++    public FluidType getFluidType() {
++        return definition.type().get();
++    }
++
++    @Override
++    public boolean isSame(Fluid fluid) {
++        return fluid == definition.source().get() || fluid == definition.flowing().get();
++    }
++
++    @Override
++    public ParticleOptions getDripParticle() {
++        return definition.drip();
++    }
++
++    @Override
++    public boolean canConvertToSource(ServerLevel level) {
++        return false;
++    }
++
++    @Override
++    public void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state) {
++        BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
++        Block.dropResources(state, level, pos, blockEntity);
++    }
++
++    @Override
++    public int getSlopeFindDistance(LevelReader level) {
++        return 4;
++    }
++
++    @Override
++    public int getDropOff(LevelReader level) {
++        return 1;
++    }
++
++    @Override
++    public int getTickDelay(LevelReader level) {
++        return definition.tickDelay();
++    }
++
++    @Override
++    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid fluid,
++                                     Direction direction) {
++        return false;
++    }
++
++    @Override
++    public float getExplosionResistance() {
++        return 100.0F;
++    }
++
++    @Override
++    public BlockState createLegacyBlock(FluidState state) {
++        return definition.block().get().defaultBlockState()
++                .setValue(LiquidBlock.LEVEL, getLegacyLevel(state));
++    }
++
++    public static class Source extends ModFluid {
++        public Source(ModFluids.Definition definition) {
++            super(definition);
++        }
++
++        @Override
++        public int getAmount(FluidState state) {
++            return 8;
++        }
++
++        @Override
++        public boolean isSource(FluidState state) {
++            return true;
++        }
++    }
++
++    public static class Flowing extends ModFluid {
++        public Flowing(ModFluids.Definition definition) {
++            super(definition);
++        }
++
++        @Override
++        public void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
++            super.createFluidStateDefinition(builder);
++            builder.add(LEVEL);
++        }
++
++        @Override
++        public int getAmount(FluidState state) {
++            return state.getValue(LEVEL);
++        }
++
++        @Override
++        public boolean isSource(FluidState state) {
++            return false;
++        }
++    }
++}
+diff --git a/src/main/java/net/bentleybear/abracadabra/fluid/ModFluids.java b/src/main/java/net/bentleybear/abracadabra/fluid/ModFluids.java
+new file mode 100644
+index 0000000..1a728df
+--- /dev/null
++++ b/src/main/java/net/bentleybear/abracadabra/fluid/ModFluids.java
+@@ -0,0 +1,143 @@
++package net.bentleybear.abracadabra.fluid;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.function.Supplier;
++
++import net.bentleybear.abracadabra.Abracadabra;
++import net.bentleybear.abracadabra.registry.ModBlocks;
++import net.bentleybear.abracadabra.registry.ModItems;
++
++import net.minecraft.core.particles.ParticleOptions;
++import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.core.registries.Registries;
++import net.minecraft.sounds.SoundEvents;
++import net.minecraft.world.item.BucketItem;
++import net.minecraft.world.item.DyeColor;
++import net.minecraft.world.item.Item;
++import net.minecraft.world.item.Items;
++import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.level.block.LiquidBlock;
++import net.minecraft.world.level.block.SoundType;
++import net.minecraft.world.level.block.state.BlockBehaviour;
++import net.minecraft.world.level.material.Fluid;
++import net.minecraft.world.level.material.PushReaction;
++
++import net.neoforged.bus.api.IEventBus;
++import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
++import net.neoforged.neoforge.common.NeoForgeMod;
++import net.neoforged.neoforge.common.SoundActions;
++import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
++import net.neoforged.neoforge.fluids.FluidType;
++import net.neoforged.neoforge.registries.DeferredBlock;
++import net.neoforged.neoforge.registries.DeferredHolder;
++import net.neoforged.neoforge.registries.DeferredItem;
++import net.neoforged.neoforge.registries.DeferredRegister;
++import net.neoforged.neoforge.registries.NeoForgeRegistries;
++
++/** Molten allthemodium, vibranium and unobtainium, and soul lava. */
++public final class ModFluids {
++
++    private ModFluids() {
++    }
++
++    public static final DeferredRegister<Fluid> FLUIDS =
++            DeferredRegister.create(Registries.FLUID, Abracadabra.MODID);
++
++    public static final DeferredRegister<FluidType> FLUID_TYPES =
++            DeferredRegister.create(NeoForgeRegistries.FLUID_TYPES, Abracadabra.MODID);
++
++    /** Everything that makes up one fluid. */
++    public record Definition(
++            String name,
++            int tickDelay,
++            ParticleOptions drip,
++            Supplier<FluidType> type,
++            Supplier<Fluid> source,
++            Supplier<Fluid> flowing,
++            Supplier<Block> block,
++            Supplier<Item> bucket
++    ) {
++    }
++
++    public static final List<Definition> ALL = new ArrayList<>();
++
++    public static final Definition SOUL_LAVA =
++            create("soul_lava", 5, ParticleTypes.SOUL_FIRE_FLAME, DyeColor.BLUE, true);
++    public static final Definition MOLTEN_ALLTHEMODIUM =
++            create("molten_allthemodium", 8, ParticleTypes.DRIPPING_HONEY, DyeColor.YELLOW, false);
++    public static final Definition MOLTEN_VIBRANIUM =
++            create("molten_vibranium", 8, ParticleTypes.DRIPPING_HONEY, DyeColor.GREEN, false);
++    public static final Definition MOLTEN_UNOBTAINIUM =
++            create("molten_unobtainium", 8, ParticleTypes.DRIPPING_HONEY, DyeColor.PURPLE, false);
++
++    private static Definition create(String name, int tickDelay, ParticleOptions drip, DyeColor color, boolean lava) {
++        DeferredHolder<FluidType, FluidType> type = FLUID_TYPES.register(name, () -> new FluidType(
++                FluidType.Properties.create()
++                        .descriptionId("block." + Abracadabra.MODID + "." + name)
++                        .lightLevel(15)
++                        .density(3000)
++                        .viscosity(6000)
++                        .temperature(lava ? 6000 : 3000)
++                        .fallDistanceModifier(0.0F)
++                        .canExtinguish(false)
++                        .supportsBoating(true)
++                        .sound(SoundActions.BUCKET_FILL, lava ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL)
++                        .sound(SoundActions.BUCKET_EMPTY, lava ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY)
++                        .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)));
++
++        Definition[] self = new Definition[1];
++        DeferredHolder<Fluid, ModFluid.Source> source =
++                FLUIDS.register(name, () -> new ModFluid.Source(self[0]));
++        DeferredHolder<Fluid, ModFluid.Flowing> flowing =
++                FLUIDS.register("flowing_" + name, () -> new ModFluid.Flowing(self[0]));
++
++        DeferredBlock<LiquidBlock> block = ModBlocks.BLOCKS.registerBlock(
++                name,
++                properties -> new LiquidBlock(flowing.get(), properties),
++                () -> BlockBehaviour.Properties.of()
++                        .mapColor(color)
++                        .noCollision()
++                        .replaceable()
++                        .randomTicks()
++                        .strength(100.0F)
++                        .lightLevel(state -> 15)
++                        .pushReaction(lava ? PushReaction.BLOCK : PushReaction.DESTROY)
++                        .noLootTable()
++                        .liquid()
++                        .sound(SoundType.EMPTY));
++
++        DeferredItem<BucketItem> bucket = ModItems.ITEMS.registerItem(
++                name + "_bucket",
++                properties -> new BucketItem(source.get(),
++                        properties.craftRemainder(Items.BUCKET).stacksTo(1)));
++
++        self[0] = new Definition(name, tickDelay, drip,
++                type::get, source::get, flowing::get, block::get, bucket::get);
++        ALL.add(self[0]);
++        return self[0];
++    }
++
++    /** Soul lava meeting lava makes blackstone; meeting water makes obsidian. */
++    private static void commonSetup(FMLCommonSetupEvent event) {
++        event.enqueueWork(() -> {
++            FluidType soulLava = SOUL_LAVA.type().get();
++            FluidInteractionRegistry.addInteraction(NeoForgeMod.LAVA_TYPE.value(),
++                    new FluidInteractionRegistry.InteractionInformation(soulLava, state -> state.isSource()
++                            ? Blocks.GILDED_BLACKSTONE.defaultBlockState()
++                            : Blocks.BLACKSTONE.defaultBlockState()));
++            FluidInteractionRegistry.addInteraction(NeoForgeMod.WATER_TYPE.value(),
++                    new FluidInteractionRegistry.InteractionInformation(soulLava, state -> state.isSource()
++                            ? Blocks.CRYING_OBSIDIAN.defaultBlockState()
++                            : Blocks.OBSIDIAN.defaultBlockState()));
++        });
++    }
++
++    /** Called once from the Abracadabra constructor. */
++    public static void register(IEventBus modEventBus) {
++        FLUID_TYPES.register(modEventBus);
++        FLUIDS.register(modEventBus);
++        modEventBus.addListener(ModFluids::commonSetup);
++    }
++}
+diff --git a/src/main/java/net/bentleybear/abracadabra/registry/ModBlocks.java b/src/main/java/net/bentleybear/abracadabra/registry/ModBlocks.java
+index 859d58c..cc2e99a 100644
+--- a/src/main/java/net/bentleybear/abracadabra/registry/ModBlocks.java
++++ b/src/main/java/net/bentleybear/abracadabra/registry/ModBlocks.java
+@@ -487,6 +487,15 @@ public class ModBlocks {
+                         .instabreak()
+                         .noCollision()
+         );
++
++        registerCustomBlock(
++                "demonic_herb",
++                OtherHerbBlock::new,
++                BlockBehaviour.Properties.of()
++                        .sound(SoundType.WET_GRASS)
++                        .instabreak()
++                        .noCollision()
++        );
+     }
+ 
+     // --------------------------------------------------
+diff --git a/src/main/resources/assets/abracadabra/blockstates/demonic_herb.json b/src/main/resources/assets/abracadabra/blockstates/demonic_herb.json
+new file mode 100644
+index 0000000..d977cd0
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/blockstates/demonic_herb.json
+@@ -0,0 +1,7 @@
++{
++  "variants": {
++    "": {
++      "model": "abracadabra:block/demonic_herb"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/blockstates/molten_allthemodium.json b/src/main/resources/assets/abracadabra/blockstates/molten_allthemodium.json
+new file mode 100644
+index 0000000..f4f32de
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/blockstates/molten_allthemodium.json
+@@ -0,0 +1,7 @@
++{
++  "variants": {
++    "": {
++      "model": "abracadabra:block/molten_allthemodium"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/blockstates/molten_unobtainium.json b/src/main/resources/assets/abracadabra/blockstates/molten_unobtainium.json
+new file mode 100644
+index 0000000..0a63ca5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/blockstates/molten_unobtainium.json
+@@ -0,0 +1,7 @@
++{
++  "variants": {
++    "": {
++      "model": "abracadabra:block/molten_unobtainium"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/blockstates/molten_vibranium.json b/src/main/resources/assets/abracadabra/blockstates/molten_vibranium.json
+new file mode 100644
+index 0000000..ef9b72e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/blockstates/molten_vibranium.json
+@@ -0,0 +1,7 @@
++{
++  "variants": {
++    "": {
++      "model": "abracadabra:block/molten_vibranium"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/blockstates/soul_lava.json b/src/main/resources/assets/abracadabra/blockstates/soul_lava.json
+new file mode 100644
+index 0000000..384661f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/blockstates/soul_lava.json
+@@ -0,0 +1,7 @@
++{
++  "variants": {
++    "": {
++      "model": "abracadabra:block/soul_lava"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/demonic_herb.json b/src/main/resources/assets/abracadabra/items/demonic_herb.json
+new file mode 100644
+index 0000000..81fe1f3
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/demonic_herb.json
+@@ -0,0 +1,6 @@
++{
++  "model": {
++    "type": "minecraft:model",
++    "model": "abracadabra:item/demonic_herb"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/molten_allthemodium_bucket.json b/src/main/resources/assets/abracadabra/items/molten_allthemodium_bucket.json
+new file mode 100644
+index 0000000..46484b2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/molten_allthemodium_bucket.json
+@@ -0,0 +1,11 @@
++{
++  "model": {
++    "type": "neoforge:fluid_container",
++    "fluid": "abracadabra:molten_allthemodium",
++    "textures": {
++      "base": "minecraft:item/bucket",
++      "fluid": "neoforge:item/mask/bucket_fluid",
++      "particle": "minecraft:item/bucket"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/molten_unobtainium_bucket.json b/src/main/resources/assets/abracadabra/items/molten_unobtainium_bucket.json
+new file mode 100644
+index 0000000..03e7f79
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/molten_unobtainium_bucket.json
+@@ -0,0 +1,11 @@
++{
++  "model": {
++    "type": "neoforge:fluid_container",
++    "fluid": "abracadabra:molten_unobtainium",
++    "textures": {
++      "base": "minecraft:item/bucket",
++      "fluid": "neoforge:item/mask/bucket_fluid",
++      "particle": "minecraft:item/bucket"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/molten_vibranium_bucket.json b/src/main/resources/assets/abracadabra/items/molten_vibranium_bucket.json
+new file mode 100644
+index 0000000..c84c5e0
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/molten_vibranium_bucket.json
+@@ -0,0 +1,11 @@
++{
++  "model": {
++    "type": "neoforge:fluid_container",
++    "fluid": "abracadabra:molten_vibranium",
++    "textures": {
++      "base": "minecraft:item/bucket",
++      "fluid": "neoforge:item/mask/bucket_fluid",
++      "particle": "minecraft:item/bucket"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/items/soul_lava_bucket.json b/src/main/resources/assets/abracadabra/items/soul_lava_bucket.json
+new file mode 100644
+index 0000000..08b6c23
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/items/soul_lava_bucket.json
+@@ -0,0 +1,11 @@
++{
++  "model": {
++    "type": "neoforge:fluid_container",
++    "fluid": "abracadabra:soul_lava",
++    "textures": {
++      "base": "minecraft:item/bucket",
++      "fluid": "neoforge:item/mask/bucket_fluid",
++      "particle": "minecraft:item/bucket"
++    }
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/lang/en_us.json b/src/main/resources/assets/abracadabra/lang/en_us.json
+index 3249775..b49a805 100644
+--- a/src/main/resources/assets/abracadabra/lang/en_us.json
++++ b/src/main/resources/assets/abracadabra/lang/en_us.json
+@@ -4,6 +4,8 @@
+   "block.abracadabra.aluminum_block": "Aluminum Block",
+   "block.abracadabra.aluminum_ore": "Aluminum Ore",
+   "block.abracadabra.ancient_bookshelf": "Ancient Bookshelf",
++  "block.abracadabra.ancient_cave_vines": "Ancient Cave Vines",
++  "block.abracadabra.ancient_cave_vines_plant": "Ancient Cave Vines Plant",
+   "block.abracadabra.ancient_dirt": "Ancient Dirt",
+   "block.abracadabra.ancient_door": "Ancient Door",
+   "block.abracadabra.ancient_fence": "Ancient Fence",
+@@ -62,6 +64,19 @@
+   "block.abracadabra.deepslate_tin_ore": "Deepslate Tin Ore",
+   "block.abracadabra.deepslate_uranium_ore": "Deepslate Uranium Ore",
+   "block.abracadabra.deepslate_zinc_ore": "Deepslate Zinc Ore",
++  "block.abracadabra.demonic_bookshelf": "Demonic Bookshelf",
++  "block.abracadabra.demonic_door": "Demonic Door",
++  "block.abracadabra.demonic_fence": "Demonic Fence",
++  "block.abracadabra.demonic_fence_gate": "Demonic Fence Gate",
++  "block.abracadabra.demonic_herb": "Demonic Herb",
++  "block.abracadabra.demonic_leaves": "Demonic Leaves",
++  "block.abracadabra.demonic_leaves_bottom": "Demonic Leaves Bottom",
++  "block.abracadabra.demonic_log": "Demonic Log",
++  "block.abracadabra.demonic_planks": "Demonic Planks",
++  "block.abracadabra.demonic_sapling": "Demonic Sapling",
++  "block.abracadabra.demonic_slab": "Demonic Slab",
++  "block.abracadabra.demonic_stairs": "Demonic Stairs",
++  "block.abracadabra.demonic_trapdoor": "Demonic Trapdoor",
+   "block.abracadabra.diamond_block": "Diamond Block",
+   "block.abracadabra.electrum_block": "Electrum Block",
+   "block.abracadabra.end_aluminum_ore": "End Aluminum Ore",
+@@ -92,6 +107,9 @@
+   "block.abracadabra.lead_block": "Lead Block",
+   "block.abracadabra.lead_ore": "Lead Ore",
+   "block.abracadabra.lumium_block": "Lumium Block",
++  "block.abracadabra.molten_allthemodium": "Molten Allthemodium",
++  "block.abracadabra.molten_unobtainium": "Molten Unobtainium",
++  "block.abracadabra.molten_vibranium": "Molten Vibranium",
+   "block.abracadabra.mossy_ancient_stone": "Mossy Ancient Stone",
+   "block.abracadabra.mossy_ancient_stone_slab": "Mossy Ancient Stone Slab",
+   "block.abracadabra.mossy_ancient_stone_stairs": "Mossy Ancient Stone Stairs",
+@@ -177,6 +195,7 @@
+   "block.abracadabra.soul_fence": "Soul Fence",
+   "block.abracadabra.soul_fence_gate": "Soul Fence Gate",
+   "block.abracadabra.soul_herb": "Soul Herb",
++  "block.abracadabra.soul_lava": "Soul Lava",
+   "block.abracadabra.soul_leaves": "Soul Leaves",
+   "block.abracadabra.soul_leaves_bottom": "Soul Leaves Bottom",
+   "block.abracadabra.soul_log_0": "Soul Log 0",
+@@ -189,9 +208,11 @@
+   "block.abracadabra.soul_trapdoor": "Soul Trapdoor",
+   "block.abracadabra.steel_block": "Steel Block",
+   "block.abracadabra.stripped_ancient_log": "Stripped Ancient Log",
++  "block.abracadabra.stripped_demonic_log": "Stripped Demonic Log",
+   "block.abracadabra.stripped_soul_log": "Stripped Soul Log",
+   "block.abracadabra.sulfur_block": "Sulfur Block",
+   "block.abracadabra.sulfur_ore": "Sulfur Ore",
++  "block.abracadabra.teleport_pad": "Teleport Pad",
+   "block.abracadabra.tin_block": "Tin Block",
+   "block.abracadabra.tin_ore": "Tin Ore",
+   "block.abracadabra.unobtainium_allthemodium_block": "Unobtainium Allthemodium Block",
+@@ -206,13 +227,31 @@
+   "block.abracadabra.zinc_block": "Zinc Block",
+   "block.abracadabra.zinc_ore": "Zinc Ore",
+   "creative_tab.abracadabra": "Abracadabra",
++  "item.abracadabra.alloy_axe": "Alloy Axe",
++  "item.abracadabra.alloy_mace": "Alloy Mace",
++  "item.abracadabra.alloy_paxel": "Alloy Paxel",
++  "item.abracadabra.alloy_pickaxe": "Alloy Pickaxe",
++  "item.abracadabra.alloy_shovel": "Alloy Shovel",
++  "item.abracadabra.alloy_sword": "Alloy Sword",
++  "item.abracadabra.allthemodium_apple": "Allthemodium Apple",
++  "item.abracadabra.allthemodium_axe": "Allthemodium Axe",
++  "item.abracadabra.allthemodium_boots": "Allthemodium Boots",
++  "item.abracadabra.allthemodium_carrot": "Allthemodium Carrot",
++  "item.abracadabra.allthemodium_chestplate": "Allthemodium Chestplate",
+   "item.abracadabra.allthemodium_dust": "Allthemodium Dust",
+   "item.abracadabra.allthemodium_gear": "Allthemodium Gear",
++  "item.abracadabra.allthemodium_helmet": "Allthemodium Helmet",
++  "item.abracadabra.allthemodium_hoe": "Allthemodium Hoe",
+   "item.abracadabra.allthemodium_ingot": "Allthemodium Ingot",
++  "item.abracadabra.allthemodium_leggings": "Allthemodium Leggings",
++  "item.abracadabra.allthemodium_mace": "Allthemodium Mace",
+   "item.abracadabra.allthemodium_nugget": "Allthemodium Nugget",
+   "item.abracadabra.allthemodium_ore_hammer": "Allthemodium Ore Hammer",
++  "item.abracadabra.allthemodium_pickaxe": "Allthemodium Pickaxe",
+   "item.abracadabra.allthemodium_plate": "Allthemodium Plate",
+   "item.abracadabra.allthemodium_rod": "Allthemodium Rod",
++  "item.abracadabra.allthemodium_shovel": "Allthemodium Shovel",
++  "item.abracadabra.allthemodium_sword": "Allthemodium Sword",
+   "item.abracadabra.allthemodium_upgrade_smithing_template": "Allthemodium Upgrade Smithing Template",
+   "item.abracadabra.aluminum_dust": "Aluminum Dust",
+   "item.abracadabra.aluminum_gear": "Aluminum Gear",
+@@ -230,6 +269,7 @@
+   "item.abracadabra.bronze_gear": "Bronze Gear",
+   "item.abracadabra.bronze_ingot": "Bronze Ingot",
+   "item.abracadabra.bronze_nugget": "Bronze Nugget",
++  "item.abracadabra.bronze_ore_hammer": "Bronze Ore Hammer",
+   "item.abracadabra.bronze_plate": "Bronze Plate",
+   "item.abracadabra.bronze_rod": "Bronze Rod",
+   "item.abracadabra.cinnabar": "Cinnabar",
+@@ -278,6 +318,7 @@
+   "item.abracadabra.invar_gear": "Invar Gear",
+   "item.abracadabra.invar_ingot": "Invar Ingot",
+   "item.abracadabra.invar_nugget": "Invar Nugget",
++  "item.abracadabra.invar_ore_hammer": "Invar Ore Hammer",
+   "item.abracadabra.invar_plate": "Invar Plate",
+   "item.abracadabra.invar_rod": "Invar Rod",
+   "item.abracadabra.iridium_dust": "Iridium Dust",
+@@ -304,6 +345,9 @@
+   "item.abracadabra.lumium_nugget": "Lumium Nugget",
+   "item.abracadabra.lumium_plate": "Lumium Plate",
+   "item.abracadabra.lumium_rod": "Lumium Rod",
++  "item.abracadabra.molten_allthemodium_bucket": "Molten Allthemodium Bucket",
++  "item.abracadabra.molten_unobtainium_bucket": "Molten Unobtainium Bucket",
++  "item.abracadabra.molten_vibranium_bucket": "Molten Vibranium Bucket",
+   "item.abracadabra.netherite_dust": "Netherite Dust",
+   "item.abracadabra.netherite_gear": "Netherite Gear",
+   "item.abracadabra.netherite_ore_hammer": "Netherite Ore Hammer",
+@@ -324,10 +368,12 @@
+   "item.abracadabra.osmium_rod": "Osmium Rod",
+   "item.abracadabra.peridot": "Peridot",
+   "item.abracadabra.peridot_dust": "Peridot Dust",
++  "item.abracadabra.piglich_heart": "Piglich Heart",
+   "item.abracadabra.platinum_dust": "Platinum Dust",
+   "item.abracadabra.platinum_gear": "Platinum Gear",
+   "item.abracadabra.platinum_ingot": "Platinum Ingot",
+   "item.abracadabra.platinum_nugget": "Platinum Nugget",
++  "item.abracadabra.platinum_ore_hammer": "Platinum Ore Hammer",
+   "item.abracadabra.platinum_plate": "Platinum Plate",
+   "item.abracadabra.platinum_rod": "Platinum Rod",
+   "item.abracadabra.quartz_dust": "Quartz Dust",
+@@ -361,6 +407,8 @@
+   "item.abracadabra.silver_nugget": "Silver Nugget",
+   "item.abracadabra.silver_plate": "Silver Plate",
+   "item.abracadabra.silver_rod": "Silver Rod",
++  "item.abracadabra.soul_berries": "Soul Berries",
++  "item.abracadabra.soul_lava_bucket": "Soul Lava Bucket",
+   "item.abracadabra.steel_dust": "Steel Dust",
+   "item.abracadabra.steel_gear": "Steel Gear",
+   "item.abracadabra.steel_ingot": "Steel Ingot",
+@@ -374,27 +422,53 @@
+   "item.abracadabra.tin_nugget": "Tin Nugget",
+   "item.abracadabra.tin_plate": "Tin Plate",
+   "item.abracadabra.tin_rod": "Tin Rod",
++  "item.abracadabra.unobtainium_allthemodium_alloy_dust": "Unobtainium Allthemodium Alloy Dust",
++  "item.abracadabra.unobtainium_allthemodium_alloy_ingot": "Unobtainium Allthemodium Alloy Ingot",
++  "item.abracadabra.unobtainium_axe": "Unobtainium Axe",
++  "item.abracadabra.unobtainium_boots": "Unobtainium Boots",
++  "item.abracadabra.unobtainium_chestplate": "Unobtainium Chestplate",
+   "item.abracadabra.unobtainium_dust": "Unobtainium Dust",
+   "item.abracadabra.unobtainium_gear": "Unobtainium Gear",
++  "item.abracadabra.unobtainium_helmet": "Unobtainium Helmet",
++  "item.abracadabra.unobtainium_hoe": "Unobtainium Hoe",
+   "item.abracadabra.unobtainium_ingot": "Unobtainium Ingot",
++  "item.abracadabra.unobtainium_leggings": "Unobtainium Leggings",
++  "item.abracadabra.unobtainium_mace": "Unobtainium Mace",
+   "item.abracadabra.unobtainium_nugget": "Unobtainium Nugget",
+   "item.abracadabra.unobtainium_ore_hammer": "Unobtainium Ore Hammer",
++  "item.abracadabra.unobtainium_pickaxe": "Unobtainium Pickaxe",
+   "item.abracadabra.unobtainium_plate": "Unobtainium Plate",
+   "item.abracadabra.unobtainium_rod": "Unobtainium Rod",
++  "item.abracadabra.unobtainium_shovel": "Unobtainium Shovel",
++  "item.abracadabra.unobtainium_sword": "Unobtainium Sword",
+   "item.abracadabra.unobtainium_upgrade_smithing_template": "Unobtainium Upgrade Smithing Template",
++  "item.abracadabra.unobtainium_vibranium_alloy_dust": "Unobtainium Vibranium Alloy Dust",
++  "item.abracadabra.unobtainium_vibranium_alloy_ingot": "Unobtainium Vibranium Alloy Ingot",
+   "item.abracadabra.uranium_dust": "Uranium Dust",
+   "item.abracadabra.uranium_gear": "Uranium Gear",
+   "item.abracadabra.uranium_ingot": "Uranium Ingot",
+   "item.abracadabra.uranium_nugget": "Uranium Nugget",
+   "item.abracadabra.uranium_plate": "Uranium Plate",
+   "item.abracadabra.uranium_rod": "Uranium Rod",
++  "item.abracadabra.vibranium_allthemodium_alloy_dust": "Vibranium Allthemodium Alloy Dust",
++  "item.abracadabra.vibranium_allthemodium_alloy_ingot": "Vibranium Allthemodium Alloy Ingot",
++  "item.abracadabra.vibranium_axe": "Vibranium Axe",
++  "item.abracadabra.vibranium_boots": "Vibranium Boots",
++  "item.abracadabra.vibranium_chestplate": "Vibranium Chestplate",
+   "item.abracadabra.vibranium_dust": "Vibranium Dust",
+   "item.abracadabra.vibranium_gear": "Vibranium Gear",
++  "item.abracadabra.vibranium_helmet": "Vibranium Helmet",
++  "item.abracadabra.vibranium_hoe": "Vibranium Hoe",
+   "item.abracadabra.vibranium_ingot": "Vibranium Ingot",
++  "item.abracadabra.vibranium_leggings": "Vibranium Leggings",
++  "item.abracadabra.vibranium_mace": "Vibranium Mace",
+   "item.abracadabra.vibranium_nugget": "Vibranium Nugget",
+   "item.abracadabra.vibranium_ore_hammer": "Vibranium Ore Hammer",
++  "item.abracadabra.vibranium_pickaxe": "Vibranium Pickaxe",
+   "item.abracadabra.vibranium_plate": "Vibranium Plate",
+   "item.abracadabra.vibranium_rod": "Vibranium Rod",
++  "item.abracadabra.vibranium_shovel": "Vibranium Shovel",
++  "item.abracadabra.vibranium_sword": "Vibranium Sword",
+   "item.abracadabra.vibranium_upgrade_smithing_template": "Vibranium Upgrade Smithing Template",
+   "item.abracadabra.zinc_dust": "Zinc Dust",
+   "item.abracadabra.zinc_gear": "Zinc Gear",
+@@ -402,86 +476,20 @@
+   "item.abracadabra.zinc_nugget": "Zinc Nugget",
+   "item.abracadabra.zinc_plate": "Zinc Plate",
+   "item.abracadabra.zinc_rod": "Zinc Rod",
+-  "item.abracadabra.alloy_axe": "Alloy Axe",
+-  "item.abracadabra.alloy_mace": "Alloy Mace",
+-  "item.abracadabra.alloy_paxel": "Alloy Paxel",
+-  "item.abracadabra.alloy_pickaxe": "Alloy Pickaxe",
+-  "item.abracadabra.alloy_shovel": "Alloy Shovel",
+-  "item.abracadabra.alloy_sword": "Alloy Sword",
+-  "item.abracadabra.allthemodium_apple": "Allthemodium Apple",
+-  "item.abracadabra.allthemodium_axe": "Allthemodium Axe",
+-  "item.abracadabra.allthemodium_boots": "Allthemodium Boots",
+-  "item.abracadabra.allthemodium_carrot": "Allthemodium Carrot",
+-  "item.abracadabra.allthemodium_chestplate": "Allthemodium Chestplate",
+-  "item.abracadabra.allthemodium_helmet": "Allthemodium Helmet",
+-  "item.abracadabra.allthemodium_hoe": "Allthemodium Hoe",
+-  "item.abracadabra.allthemodium_leggings": "Allthemodium Leggings",
+-  "item.abracadabra.allthemodium_mace": "Allthemodium Mace",
+-  "item.abracadabra.allthemodium_pickaxe": "Allthemodium Pickaxe",
+-  "item.abracadabra.allthemodium_shovel": "Allthemodium Shovel",
+-  "item.abracadabra.allthemodium_sword": "Allthemodium Sword",
+-  "item.abracadabra.bronze_ore_hammer": "Bronze Ore Hammer",
+-  "item.abracadabra.invar_ore_hammer": "Invar Ore Hammer",
+-  "item.abracadabra.piglich_heart": "Piglich Heart",
+-  "item.abracadabra.platinum_ore_hammer": "Platinum Ore Hammer",
+-  "item.abracadabra.soul_berries": "Soul Berries",
+-  "item.abracadabra.unobtainium_allthemodium_alloy_dust": "Unobtainium Allthemodium Alloy Dust",
+-  "item.abracadabra.unobtainium_allthemodium_alloy_ingot": "Unobtainium Allthemodium Alloy Ingot",
+-  "item.abracadabra.unobtainium_axe": "Unobtainium Axe",
+-  "item.abracadabra.unobtainium_boots": "Unobtainium Boots",
+-  "item.abracadabra.unobtainium_chestplate": "Unobtainium Chestplate",
+-  "item.abracadabra.unobtainium_helmet": "Unobtainium Helmet",
+-  "item.abracadabra.unobtainium_hoe": "Unobtainium Hoe",
+-  "item.abracadabra.unobtainium_leggings": "Unobtainium Leggings",
+-  "item.abracadabra.unobtainium_mace": "Unobtainium Mace",
+-  "item.abracadabra.unobtainium_pickaxe": "Unobtainium Pickaxe",
+-  "item.abracadabra.unobtainium_shovel": "Unobtainium Shovel",
+-  "item.abracadabra.unobtainium_sword": "Unobtainium Sword",
+-  "item.abracadabra.unobtainium_vibranium_alloy_dust": "Unobtainium Vibranium Alloy Dust",
+-  "item.abracadabra.unobtainium_vibranium_alloy_ingot": "Unobtainium Vibranium Alloy Ingot",
+-  "item.abracadabra.vibranium_allthemodium_alloy_dust": "Vibranium Allthemodium Alloy Dust",
+-  "item.abracadabra.vibranium_allthemodium_alloy_ingot": "Vibranium Allthemodium Alloy Ingot",
+-  "item.abracadabra.vibranium_axe": "Vibranium Axe",
+-  "item.abracadabra.vibranium_boots": "Vibranium Boots",
+-  "item.abracadabra.vibranium_chestplate": "Vibranium Chestplate",
+-  "item.abracadabra.vibranium_helmet": "Vibranium Helmet",
+-  "item.abracadabra.vibranium_hoe": "Vibranium Hoe",
+-  "item.abracadabra.vibranium_leggings": "Vibranium Leggings",
+-  "item.abracadabra.vibranium_mace": "Vibranium Mace",
+-  "item.abracadabra.vibranium_pickaxe": "Vibranium Pickaxe",
+-  "item.abracadabra.vibranium_shovel": "Vibranium Shovel",
+-  "item.abracadabra.vibranium_sword": "Vibranium Sword",
+-  "itemGroup.abracadabra.equipment": "Abracadabra: Equipment",
+-  "block.abracadabra.ancient_cave_vines": "Ancient Cave Vines",
+-  "block.abracadabra.ancient_cave_vines_plant": "Ancient Cave Vines Plant",
+-  "block.abracadabra.demonic_bookshelf": "Demonic Bookshelf",
+-  "block.abracadabra.demonic_door": "Demonic Door",
+-  "block.abracadabra.demonic_fence": "Demonic Fence",
+-  "block.abracadabra.demonic_fence_gate": "Demonic Fence Gate",
+-  "block.abracadabra.demonic_leaves": "Demonic Leaves",
+-  "block.abracadabra.demonic_leaves_bottom": "Demonic Leaves Bottom",
+-  "block.abracadabra.demonic_log": "Demonic Log",
+-  "block.abracadabra.demonic_planks": "Demonic Planks",
+-  "block.abracadabra.demonic_sapling": "Demonic Sapling",
+-  "block.abracadabra.demonic_slab": "Demonic Slab",
+-  "block.abracadabra.demonic_stairs": "Demonic Stairs",
+-  "block.abracadabra.demonic_trapdoor": "Demonic Trapdoor",
+-  "block.abracadabra.stripped_demonic_log": "Stripped Demonic Log",
+-
+   "itemGroup.abracadabra": "Abracadabra",
+   "itemGroup.abracadabra.components": "Abracadabra: Components",
++  "itemGroup.abracadabra.equipment": "Abracadabra: Equipment",
+   "itemGroup.abracadabra.hammers": "Abracadabra: Hammers",
+   "itemGroup.abracadabra.materials": "Abracadabra: Materials",
+-  "block.abracadabra.teleport_pad": "Teleport Pad",
+-  "message.abracadabra.teleport_pad.instructions": "Sneak and right-click with both hands empty to travel.",
+-  "message.abracadabra.teleport_pad.unsafe_player": "Dismount and leave spectator mode before using a teleport pad.",
++  "message.abracadabra.teleport_pad.arrived_mining": "Arrived in the Mining Dimension. Use the return pad to go back.",
++  "message.abracadabra.teleport_pad.arrived_other": "Arrived in The Other. Use the return pad to go back.",
+   "message.abracadabra.teleport_pad.cooldown": "The teleport pad is recharging.",
+-  "message.abracadabra.teleport_pad.unsupported_dimension": "Teleport pads do not connect to this dimension.",
++  "message.abracadabra.teleport_pad.instructions": "Sneak and right-click with both hands empty to travel.",
+   "message.abracadabra.teleport_pad.missing_dimension": "The destination dimension is unavailable.",
+   "message.abracadabra.teleport_pad.no_safe_landing": "No safe landing was found. No teleport occurred.",
+-  "message.abracadabra.teleport_pad.arrived_mining": "Arrived in the Mining Dimension. Use the return pad to go back.",
+-  "message.abracadabra.teleport_pad.arrived_other": "Arrived in The Other. Use the return pad to go back.",
+   "message.abracadabra.teleport_pad.returned": "Returned to your original departure area.",
+   "message.abracadabra.teleport_pad.returned_spawn": "Return point unavailable. Arrived safely near Overworld spawn.",
+-  "message.abracadabra.teleport_pad.travel_cancelled": "Teleport was cancelled."
++  "message.abracadabra.teleport_pad.travel_cancelled": "Teleport was cancelled.",
++  "message.abracadabra.teleport_pad.unsafe_player": "Dismount and leave spectator mode before using a teleport pad.",
++  "message.abracadabra.teleport_pad.unsupported_dimension": "Teleport pads do not connect to this dimension."
+ }
+diff --git a/src/main/resources/assets/abracadabra/models/block/demonic_herb.json b/src/main/resources/assets/abracadabra/models/block/demonic_herb.json
+new file mode 100644
+index 0000000..40efe97
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/demonic_herb.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:block/cross",
++  "textures": {
++    "cross": "abracadabra:block/demonic_herb"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/molten_allthemodium.json b/src/main/resources/assets/abracadabra/models/block/molten_allthemodium.json
+new file mode 100644
+index 0000000..0fe336f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/molten_allthemodium.json
+@@ -0,0 +1,5 @@
++{
++  "textures": {
++    "particle": "abracadabra:block/molten_allthemodium_still"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/molten_unobtainium.json b/src/main/resources/assets/abracadabra/models/block/molten_unobtainium.json
+new file mode 100644
+index 0000000..fe2613c
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/molten_unobtainium.json
+@@ -0,0 +1,5 @@
++{
++  "textures": {
++    "particle": "abracadabra:block/molten_unobtainium_still"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/molten_vibranium.json b/src/main/resources/assets/abracadabra/models/block/molten_vibranium.json
+new file mode 100644
+index 0000000..a1d4067
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/molten_vibranium.json
+@@ -0,0 +1,5 @@
++{
++  "textures": {
++    "particle": "abracadabra:block/molten_vibranium_still"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/block/soul_lava.json b/src/main/resources/assets/abracadabra/models/block/soul_lava.json
+new file mode 100644
+index 0000000..50e32c6
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/block/soul_lava.json
+@@ -0,0 +1,5 @@
++{
++  "textures": {
++    "particle": "abracadabra:block/soul_lava_still"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/demonic_herb.json b/src/main/resources/assets/abracadabra/models/item/demonic_herb.json
+new file mode 100644
+index 0000000..ff45d39
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/demonic_herb.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:block/demonic_herb"
++  }
++}
+diff --git a/tools/generate_models.py b/tools/generate_models.py
+index 4ae1d91..d37b9d5 100644
+--- a/tools/generate_models.py
++++ b/tools/generate_models.py
+@@ -140,8 +140,8 @@ def special_wood_model(name, family):
+     return False
+ VINES = {'ancient_cave_vines', 'ancient_cave_vines_plant'}
+ for name in blocks:
+-        if name in VINES:
+-            continue
++    if name in VINES:
++        continue
+     if name == 'teleport_pad':
+         for model_name, top_name in ((name, 'wayfinder_pad_top'), (name+'_return', 'wayfinder_pad_return_top')):
+             faces = {direction: {'uv':[0,12,16,16], 'texture':'#side'}
+@@ -205,7 +205,7 @@ for name in blocks:
+             write(f'blockstates/{name}.json', {'multipart':multipart})
+             item_definition(name, model_id('block',name+'_inventory'))
+         continue
+-    if name in {'ancient_fern','ancient_herb','soul_herb'}:
++    if name in {'ancient_fern','ancient_herb','soul_herb','demonic_herb'}:
+         tex = texture('block', name)
+         block_model(name, 'cross', {'cross': tex})
+         flat(name, tex)
+diff --git a/tools/validate_resources.py b/tools/validate_resources.py
+index 980465a..75bc87c 100644
+--- a/tools/validate_resources.py
++++ b/tools/validate_resources.py
+@@ -139,6 +139,8 @@ for path, data in documents.items():
+             if ref.startswith('abracadabra:'):
+                 check((ASSETS/f'textures/{ref.split(":",1)[1]}.png').is_file(),path,f'missing texture {ref}')
+     if '/assets/abracadabra/items/' in location or '/assets/abracadabra/blockstates/' in location:
++        if data.get('model', {}).get('type') == 'neoforge:fluid_container':
++            data = {}
+         for val in values(data):
+             if val.startswith('abracadabra:'):
+                 check((ASSETS/f'models/{val.split(":",1)[1]}.json').is_file(),path,f'missing model {val}')

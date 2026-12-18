@@ -139,6 +139,8 @@ for path, data in documents.items():
             if ref.startswith('abracadabra:'):
                 check((ASSETS/f'textures/{ref.split(":",1)[1]}.png').is_file(),path,f'missing texture {ref}')
     if '/assets/abracadabra/items/' in location or '/assets/abracadabra/blockstates/' in location:
+        if data.get('model', {}).get('type') == 'neoforge:fluid_container':
+            data = {}
         for val in values(data):
             if val.startswith('abracadabra:'):
                 check((ASSETS/f'models/{val.split(":",1)[1]}.json').is_file(),path,f'missing model {val}')

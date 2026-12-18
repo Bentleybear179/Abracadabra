@@ -2,6 +2,7 @@
 package net.bentleybear.abracadabra;
 
 import com.mojang.logging.LogUtils;
+import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.bentleybear.abracadabra.registry.ModItems;
@@ -29,6 +30,7 @@ public class Abracadabra {
 
         ModBlocks.register();
         ModEquipment.register();
+        ModFluids.register(modEventBus);
 
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
@@ -214,6 +216,7 @@ public class Abracadabra {
                             output.accept(ModItems.ALLTHEMODIUM_CARROT.get());
                             output.accept(ModItems.SOUL_BERRIES.get());
                             output.accept(ModItems.PIGLICH_HEART.get());
+                            ModFluids.ALL.forEach(fluid -> output.accept(fluid.bucket().get()));
                         })
                         .build()
         );

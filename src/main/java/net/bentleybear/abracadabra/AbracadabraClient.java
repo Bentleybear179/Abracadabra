@@ -1,6 +1,11 @@
 package net.bentleybear.abracadabra;
 
+import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -27,5 +32,18 @@ public class AbracadabraClient {
         // Some client setup code
         Abracadabra.LOGGER.info("HELLO FROM CLIENT SETUP");
         Abracadabra.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
+    }
+
+    /** Still and flowing textures for the molten fluids and soul lava. */
+    @SubscribeEvent
+    static void onRegisterFluidModels(RegisterFluidModelsEvent event) {
+        for (ModFluids.Definition fluid : ModFluids.ALL) {
+            event.register(new FluidModel.Unbaked(
+                            new Material(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "block/" + fluid.name() + "_still")),
+                            new Material(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "block/" + fluid.name() + "_flow")),
+                            null,
+                            null),
+                    fluid.source(), fluid.flowing());
+        }
     }
 }
