@@ -41,5 +41,8 @@ public final class ModDataEvents {
 
         // Recipes (and their advancements).
         event.createProvider(ModRecipeProvider.Runner::new);
+
+        // Recipes for Ender IO and Energized Power machines (only load with those mods).
+        event.createProvider(ModMachineRecipeProvider::new);
     }
 }

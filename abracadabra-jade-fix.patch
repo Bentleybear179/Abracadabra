@@ -1,0 +1,134 @@
+diff --git a/src/main/java/net/bentleybear/abracadabra/compat/jade/AbracadabraJadePlugin.java b/src/main/java/net/bentleybear/abracadabra/compat/jade/AbracadabraJadePlugin.java
+index f3dad1a..a153109 100644
+--- a/src/main/java/net/bentleybear/abracadabra/compat/jade/AbracadabraJadePlugin.java
++++ b/src/main/java/net/bentleybear/abracadabra/compat/jade/AbracadabraJadePlugin.java
+@@ -7,69 +7,89 @@ import net.bentleybear.abracadabra.block.TeleportPadBlock;
+ import net.bentleybear.abracadabra.registry.ModEquipment;
+ 
+ import net.minecraft.ChatFormatting;
+-import net.minecraft.core.registries.BuiltInRegistries;
++import net.minecraft.core.registries.Registries;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.resources.ResourceKey;
+-import net.minecraft.world.item.Items;
++import net.minecraft.tags.TagKey;
+ import net.minecraft.world.level.Level;
++import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.state.BlockState;
+ 
+ import snownee.jade.api.BlockAccessor;
+ import snownee.jade.api.IBlockComponentProvider;
+ import snownee.jade.api.ITooltip;
+ import snownee.jade.api.IWailaClientRegistration;
+ import snownee.jade.api.IWailaPlugin;
+-import snownee.jade.api.JadeIds;
+ import snownee.jade.api.WailaPlugin;
+ import snownee.jade.api.config.IPluginConfig;
+-import snownee.jade.api.harvest.ToolTier;
+-import snownee.jade.api.harvest.ToolTypeRegistry;
+ 
+ /**
+  * Jade support, from AllTheModium. Jade only loads this class when it is installed.
++ * Both tooltips can be turned off in Jade's settings.
+  *
+- * - The harvest icon knows the modium pickaxes: allthemodium, vibranium,
+- *   unobtainium, then alloy, each above the one before and netherite.
+- * - Looking at a teleport pad shows how to use it and where it goes.
++ * - Blocks that need a modium pickaxe say which one. (Jade 26.1 has no API for adding
++ *   pickaxe tiers to its own harvest icon, which only knows vanilla pickaxes.)
++ * - Teleport pads show how to use them and where they go.
+  */
+ @WailaPlugin
+ public final class AbracadabraJadePlugin implements IWailaPlugin {
+ 
+     @Override
+     public void registerClient(IWailaClientRegistration registration) {
++        registration.registerBlockComponent(PickaxeTooltip.INSTANCE, Block.class);
+         registration.registerBlockComponent(TeleportPadTooltip.INSTANCE, TeleportPadBlock.class);
+-        registration.addHarvestPlugin(AbracadabraJadePlugin::registerPickaxes);
+     }
+ 
+-    private static void registerPickaxes(ToolTypeRegistry tools) {
+-        Identifier previous = BuiltInRegistries.ITEM.getKey(Items.NETHERITE_PICKAXE);
+-        for (String name : List.of("allthemodium", "vibranium", "unobtainium", "alloy")) {
+-            var pickaxe = ModEquipment.EQUIPMENT.get(name + "_pickaxe").get();
+-            tools.insertTierAfter(JadeIds.JADE("pickaxe"), previous, ToolTier.item(pickaxe));
+-            previous = BuiltInRegistries.ITEM.getKey(pickaxe);
++    private static Identifier id(String path) {
++        return Identifier.fromNamespaceAndPath(Abracadabra.MODID, path);
++    }
++
++    private enum PickaxeTooltip implements IBlockComponentProvider {
++        INSTANCE;
++
++        /** The block tags from data/c/tags/block, highest tier first. */
++        private static final List<String> TIERS = List.of("unobtainium", "vibranium", "allthemodium");
++
++        @Override
++        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
++            BlockState state = accessor.getBlockState();
++            for (String tier : TIERS) {
++                TagKey<Block> needs = TagKey.create(Registries.BLOCK,
++                        Identifier.fromNamespaceAndPath("c", "needs_" + tier + "_tool"));
++                if (state.is(needs)) {
++                    Component pickaxe = ModEquipment.EQUIPMENT.get(tier + "_pickaxe").get().getName();
++                    tooltip.add(Component.translatable("jade.abracadabra.needs_pickaxe", pickaxe)
++                            .withStyle(ChatFormatting.GRAY));
++                    return;
++                }
++            }
++        }
++
++        @Override
++        public Identifier getUid() {
++            return id("needs_pickaxe");
+         }
+     }
+ 
+     private enum TeleportPadTooltip implements IBlockComponentProvider {
+         INSTANCE;
+ 
+-        private static final Identifier ID = Identifier.fromNamespaceAndPath(Abracadabra.MODID, "teleport_pad");
+-
+         @Override
+         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+             tooltip.add(Component.translatable("message.abracadabra.teleport_pad.instructions")
+                     .withStyle(ChatFormatting.GRAY));
+             ResourceKey<Level> destination = TeleportPadBlock.destination(accessor.getLevel().dimension());
+             if (destination != null) {
+-                Identifier id = destination.identifier();
++                Identifier dimension = destination.identifier();
+                 tooltip.add(Component.translatable("jade.abracadabra.teleport_pad.destination",
+-                        Component.translatable("dimension." + id.getNamespace() + "." + id.getPath())));
++                        Component.translatable("dimension." + dimension.getNamespace() + "." + dimension.getPath())));
+             }
+         }
+ 
+         @Override
+         public Identifier getUid() {
+-            return ID;
++            return id("teleport_pad");
+         }
+     }
+ }
+diff --git a/src/main/resources/assets/abracadabra/lang/en_us.json b/src/main/resources/assets/abracadabra/lang/en_us.json
+index 9e9d460..6ca0b5e 100644
+--- a/src/main/resources/assets/abracadabra/lang/en_us.json
++++ b/src/main/resources/assets/abracadabra/lang/en_us.json
+@@ -1559,6 +1559,7 @@
+   "block.abracadabra.zinc_block_8x": "Zinc Block 8x",
+   "block.abracadabra.zinc_block_9x": "Zinc Block 9x",
+   "block.abracadabra.zinc_ore": "Zinc Ore",
++  "config.jade.plugin_abracadabra.needs_pickaxe": "Required Modium Pickaxe",
+   "config.jade.plugin_abracadabra.teleport_pad": "Teleport Pad",
+   "creative_tab.abracadabra": "Abracadabra",
+   "dimension.abracadabra.mining": "Mining Dimension",
+@@ -1844,6 +1845,7 @@
+   "itemGroup.abracadabra.hammers": "Abracadabra: Hammers",
+   "itemGroup.abracadabra.materials": "Abracadabra: Materials",
+   "itemGroup.abracadabra.tweaks": "Abracadabra: Tweaks",
++  "jade.abracadabra.needs_pickaxe": "Needs: %s",
+   "jade.abracadabra.teleport_pad.destination": "Destination: %s",
+   "message.abracadabra.teleport_pad.arrived_mining": "Arrived in the Mining Dimension. Use the return pad to go back.",
+   "message.abracadabra.teleport_pad.arrived_other": "Arrived in The Other. Use the return pad to go back.",

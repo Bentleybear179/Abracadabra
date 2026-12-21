@@ -1,0 +1,170 @@
+diff --git a/build.gradle b/build.gradle
+index 313ce4b..a0d850a 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -147,6 +147,10 @@ dependencies {
+     // Abracadabra registers its own materials; no external ore mod is required.
+     // GeckoLib 5.5.2 for NeoForge 26.1.2 (Modrinth version id xfVfPcoC).
+     implementation "maven.modrinth:geckolib:${geckolib_version}"
++
++    // Jade is optional: compiled against, but not needed to run. localRuntime puts it in runClient for testing.
++    compileOnly "maven.modrinth:jade:${jade_version}"
++    localRuntime "maven.modrinth:jade:${jade_version}"
+     // Example optional mod dependency with JEI
+     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
+     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
+diff --git a/gradle.properties b/gradle.properties
+index e6d6406..8a968fd 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -35,3 +35,5 @@ mod_group_id=net.bentleybear.abracadabra
+ ## Dependencies
+ # GeckoLib 5.5.2 for NeoForge 26.1.2, as a Modrinth version id.
+ geckolib_version=xfVfPcoC
++# Jade 26.1.8 for NeoForge 26.1.x (Modrinth version id)
++jade_version=gWlwZzoj
+diff --git a/src/main/java/net/bentleybear/abracadabra/block/TeleportPadBlock.java b/src/main/java/net/bentleybear/abracadabra/block/TeleportPadBlock.java
+index 743b7de..c1fedbd 100644
+--- a/src/main/java/net/bentleybear/abracadabra/block/TeleportPadBlock.java
++++ b/src/main/java/net/bentleybear/abracadabra/block/TeleportPadBlock.java
+@@ -54,6 +54,15 @@ public final class TeleportPadBlock extends Block {
+         return ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(Abracadabra.MODID, name));
+     }
+ 
++    /** Where a pad in this dimension takes you (shown by Jade), or null if pads don't work here. */
++    public static ResourceKey<Level> destination(ResourceKey<Level> from) {
++        if (from.equals(Level.OVERWORLD)) return MINING;
++        if (from.equals(Level.NETHER)) return OTHER;
++        if (from.equals(MINING)) return Level.OVERWORLD;
++        if (from.equals(OTHER)) return Level.NETHER;
++        return null;
++    }
++
+     @Override
+     protected MapCodec<? extends Block> codec() {
+         return CODEC;
+diff --git a/src/main/java/net/bentleybear/abracadabra/compat/jade/AbracadabraJadePlugin.java b/src/main/java/net/bentleybear/abracadabra/compat/jade/AbracadabraJadePlugin.java
+new file mode 100644
+index 0000000..f3dad1a
+--- /dev/null
++++ b/src/main/java/net/bentleybear/abracadabra/compat/jade/AbracadabraJadePlugin.java
+@@ -0,0 +1,75 @@
++package net.bentleybear.abracadabra.compat.jade;
++
++import java.util.List;
++
++import net.bentleybear.abracadabra.Abracadabra;
++import net.bentleybear.abracadabra.block.TeleportPadBlock;
++import net.bentleybear.abracadabra.registry.ModEquipment;
++
++import net.minecraft.ChatFormatting;
++import net.minecraft.core.registries.BuiltInRegistries;
++import net.minecraft.network.chat.Component;
++import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.world.item.Items;
++import net.minecraft.world.level.Level;
++
++import snownee.jade.api.BlockAccessor;
++import snownee.jade.api.IBlockComponentProvider;
++import snownee.jade.api.ITooltip;
++import snownee.jade.api.IWailaClientRegistration;
++import snownee.jade.api.IWailaPlugin;
++import snownee.jade.api.JadeIds;
++import snownee.jade.api.WailaPlugin;
++import snownee.jade.api.config.IPluginConfig;
++import snownee.jade.api.harvest.ToolTier;
++import snownee.jade.api.harvest.ToolTypeRegistry;
++
++/**
++ * Jade support, from AllTheModium. Jade only loads this class when it is installed.
++ *
++ * - The harvest icon knows the modium pickaxes: allthemodium, vibranium,
++ *   unobtainium, then alloy, each above the one before and netherite.
++ * - Looking at a teleport pad shows how to use it and where it goes.
++ */
++@WailaPlugin
++public final class AbracadabraJadePlugin implements IWailaPlugin {
++
++    @Override
++    public void registerClient(IWailaClientRegistration registration) {
++        registration.registerBlockComponent(TeleportPadTooltip.INSTANCE, TeleportPadBlock.class);
++        registration.addHarvestPlugin(AbracadabraJadePlugin::registerPickaxes);
++    }
++
++    private static void registerPickaxes(ToolTypeRegistry tools) {
++        Identifier previous = BuiltInRegistries.ITEM.getKey(Items.NETHERITE_PICKAXE);
++        for (String name : List.of("allthemodium", "vibranium", "unobtainium", "alloy")) {
++            var pickaxe = ModEquipment.EQUIPMENT.get(name + "_pickaxe").get();
++            tools.insertTierAfter(JadeIds.JADE("pickaxe"), previous, ToolTier.item(pickaxe));
++            previous = BuiltInRegistries.ITEM.getKey(pickaxe);
++        }
++    }
++
++    private enum TeleportPadTooltip implements IBlockComponentProvider {
++        INSTANCE;
++
++        private static final Identifier ID = Identifier.fromNamespaceAndPath(Abracadabra.MODID, "teleport_pad");
++
++        @Override
++        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
++            tooltip.add(Component.translatable("message.abracadabra.teleport_pad.instructions")
++                    .withStyle(ChatFormatting.GRAY));
++            ResourceKey<Level> destination = TeleportPadBlock.destination(accessor.getLevel().dimension());
++            if (destination != null) {
++                Identifier id = destination.identifier();
++                tooltip.add(Component.translatable("jade.abracadabra.teleport_pad.destination",
++                        Component.translatable("dimension." + id.getNamespace() + "." + id.getPath())));
++            }
++        }
++
++        @Override
++        public Identifier getUid() {
++            return ID;
++        }
++    }
++}
+diff --git a/src/main/resources/assets/abracadabra/lang/en_us.json b/src/main/resources/assets/abracadabra/lang/en_us.json
+index 9074ae3..9e9d460 100644
+--- a/src/main/resources/assets/abracadabra/lang/en_us.json
++++ b/src/main/resources/assets/abracadabra/lang/en_us.json
+@@ -1559,7 +1559,12 @@
+   "block.abracadabra.zinc_block_8x": "Zinc Block 8x",
+   "block.abracadabra.zinc_block_9x": "Zinc Block 9x",
+   "block.abracadabra.zinc_ore": "Zinc Ore",
++  "config.jade.plugin_abracadabra.teleport_pad": "Teleport Pad",
+   "creative_tab.abracadabra": "Abracadabra",
++  "dimension.abracadabra.mining": "Mining Dimension",
++  "dimension.abracadabra.other": "The Other",
++  "dimension.minecraft.overworld": "Overworld",
++  "dimension.minecraft.the_nether": "The Nether",
+   "entity.abracadabra.alloy_trident": "Alloy Trident",
+   "entity.abracadabra.piglich": "Piglich",
+   "item.abracadabra.alloy_axe": "Alloy Axe",
+@@ -1839,6 +1844,7 @@
+   "itemGroup.abracadabra.hammers": "Abracadabra: Hammers",
+   "itemGroup.abracadabra.materials": "Abracadabra: Materials",
+   "itemGroup.abracadabra.tweaks": "Abracadabra: Tweaks",
++  "jade.abracadabra.teleport_pad.destination": "Destination: %s",
+   "message.abracadabra.teleport_pad.arrived_mining": "Arrived in the Mining Dimension. Use the return pad to go back.",
+   "message.abracadabra.teleport_pad.arrived_other": "Arrived in The Other. Use the return pad to go back.",
+   "message.abracadabra.teleport_pad.cooldown": "The teleport pad is recharging.",
+diff --git a/src/main/templates/META-INF/neoforge.mods.toml b/src/main/templates/META-INF/neoforge.mods.toml
+index 9ad582b..89f620a 100644
+--- a/src/main/templates/META-INF/neoforge.mods.toml
++++ b/src/main/templates/META-INF/neoforge.mods.toml
+@@ -88,6 +88,14 @@ config="${mod_id}.mixins.json"
+     ordering="NONE"
+     side="BOTH"
+ 
++# Jade shows tooltips for Abracadabra blocks when it's installed.
++[[dependencies.${mod_id}]]
++    modId="jade"
++    type="optional"
++    versionRange="[26.1.8,)"
++    ordering="NONE"
++    side="BOTH"
++
+ # Features are specific properties of the game environment, that you may want to declare you require. This example declares
+ # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
+ # stop your mod loading on the server for example.

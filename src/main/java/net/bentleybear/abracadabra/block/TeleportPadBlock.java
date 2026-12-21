@@ -54,6 +54,15 @@ public final class TeleportPadBlock extends Block {
         return ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(Abracadabra.MODID, name));
     }
 
+    /** Where a pad in this dimension takes you (shown by Jade), or null if pads don't work here. */
+    public static ResourceKey<Level> destination(ResourceKey<Level> from) {
+        if (from.equals(Level.OVERWORLD)) return MINING;
+        if (from.equals(Level.NETHER)) return OTHER;
+        if (from.equals(MINING)) return Level.OVERWORLD;
+        if (from.equals(OTHER)) return Level.NETHER;
+        return null;
+    }
+
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;

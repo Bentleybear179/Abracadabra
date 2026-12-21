@@ -147,6 +147,10 @@ dependencies {
     // Abracadabra registers its own materials; no external ore mod is required.
     // GeckoLib 5.5.2 for NeoForge 26.1.2 (Modrinth version id xfVfPcoC).
     implementation "maven.modrinth:geckolib:${geckolib_version}"
+
+    // Jade is optional: compiled against, but not needed to run. localRuntime puts it in runClient for testing.
+    compileOnly "maven.modrinth:jade:${jade_version}"
+    localRuntime "maven.modrinth:jade:${jade_version}"
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
