@@ -7,17 +7,13 @@ All three dimensions are defined to match AllTheModium 4.3.0's settings.
 | Dimension | Generator | Notes |
 | --- | --- | --- |
 | `abracadabra:mining` | `minecraft:flat` | Bedrock 1, end stone 64, netherrack 64, deepslate 64, stone 119, dirt 4, grass 1 (top block at Y=252). Height 384 from Y=-64. |
-| `abracadabra:other` | `minecraft:noise` | Original noise terrain (`tools/generate_dimension_terrain.py`). Dimension type: 512 tall from Y=-64, fixed time, End sky, dark-red fog, `fast_lava`, sky light 4, respawn anchors work, piglins do not zombify. Terrain itself uses 384 of the 512 blocks. |
+| `abracadabra:other` | `minecraft:noise` | AllTheModium's terrain and multi-noise layout of seven biomes: The Other (ancient trees), desert, desert hills, crimson forest (demonic trees), warped forest (soul trees), soul sand valley and basalt deltas (soul lava deltas). Ores and cave vines generate in all but basalt deltas. Dimension type: 512 tall from Y=-64, fixed time, End sky, dark-red fog, `fast_lava`, sky light 4, respawn anchors work, piglins do not zombify. Terrain itself uses 384 of the 512 blocks. |
 | `abracadabra:the_beyond` | `minecraft:noise` (void) | Every noise-router input is 0, so the dimension is empty air. Coordinate scale 50, 512 tall from Y=-128. Reach it with `/execute in abracadabra:the_beyond run tp @s 0 100 0`. |
-
-The Other still uses a single fixed biome and its own terrain shape. AllTheModium's
-Other mixes seven biomes; that is not implemented yet.
 
 ## Regenerating
 
-- `py tools/generate_dimension_terrain.py` rewrites only the Other's noise, density
-  functions, noise settings and dimension JSON. The Mining dimension is hand-authored
-  flat JSON and is not touched.
+- All three dimensions are hand-written JSON. The Other's features are listed directly
+  in its seven biome files (`worldgen/biome/`), not added by biome modifiers.
 - `py tools/validate_resources.py` checks that every dimension, noise setting,
   biome and tag reference resolves. A noise column must fit inside its dimension type.
 

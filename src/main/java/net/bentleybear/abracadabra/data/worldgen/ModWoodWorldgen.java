@@ -25,10 +25,10 @@ import net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStatePr
 import net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.BlockPredicateFilter;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
 import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.minecraft.world.level.levelgen.placement.RarityFilter;
 
 import java.util.List;
 
@@ -80,7 +80,7 @@ public final class ModWoodWorldgen {
         for (String family : ModWoodFamilies.FAMILIES) {
             var sapling = block(context, family + "_sapling").defaultBlockState();
             PlacementUtils.register(context, placedKey(family), features.getOrThrow(configuredKey(family)),
-                    List.of(RarityFilter.onAverageOnceEvery(family.equals("ancient") ? 2 : 5),
+                    List.of(CountPlacement.of(10),
                             InSquarePlacement.spread(),
                             HeightmapPlacement.onHeightmap(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES),
                             BlockPredicateFilter.forPredicate(BlockPredicate.wouldSurvive(sapling, Vec3i.ZERO)),

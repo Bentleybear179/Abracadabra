@@ -79,12 +79,17 @@ for path, data in documents.items():
                 check(val.split(':',1)[1] in items, path, f'unknown local recipe item {val}')
             elif val.startswith('#abracadabra:'):
                 ref_check(path, val[1:], 'tags/item')
-        for val in values(data):
-            if ':' in val:
-                namespace = val.lstrip('#').split(':', 1)[0]
-                check(namespace in ('minecraft', 'abracadabra', 'neoforge', 'c'),
-                      path, f'external recipe reference {val}')
-            check(val != 'neoforge:mod_loaded', path, 'standalone recipes must not require other mods')
+        if '/recipe/compat/' in location:
+            # Recipes for other mods' machines (from ATM Compat) only load when that mod is installed.
+            check(any(c.get('type') == 'neoforge:mod_loaded' for c in data.get('neoforge:conditions', [])),
+                  path, 'compat recipes must require the mod they are for')
+        else:
+            for val in values(data):
+                if ':' in val:
+                    namespace = val.lstrip('#').split(':', 1)[0]
+                    check(namespace in ('minecraft', 'abracadabra', 'neoforge', 'c'),
+                          path, f'external recipe reference {val}')
+                check(val != 'neoforge:mod_loaded', path, 'standalone recipes must not require other mods')
         if path.name == 'dust_from_raw.json' and '/crafting/hammer/' in location:
             tier = path.parts[path.parts.index('hammer') + 1]
             expected = {'standard': 2, 'allthemodium': 4, 'vibranium': 6, 'unobtainium': 8}.get(tier)
@@ -141,8 +146,9 @@ for path, data in documents.items():
     if '/assets/abracadabra/items/' in location or '/assets/abracadabra/blockstates/' in location:
         if data.get('model', {}).get('type') == 'neoforge:fluid_container':
             data = {}
-        for val in values(data):
-            if val.startswith('abracadabra:'):
+        for key, val in keyed_values(data):
+            # Only "model" fields name models; "when" values are trim materials and the like.
+            if key == 'model' and val.startswith('abracadabra:'):
                 check((ASSETS/f'models/{val.split(":",1)[1]}.json').is_file(),path,f'missing model {val}')
     if '/tags/item/' in location or '/tags/block/' in location:
         kind = 'item' if '/tags/item/' in location else 'block'

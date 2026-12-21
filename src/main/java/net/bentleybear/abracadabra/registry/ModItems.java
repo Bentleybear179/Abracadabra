@@ -5,8 +5,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.entity.ModEntities;
 import net.bentleybear.abracadabra.item.ModFoods;
 import net.bentleybear.abracadabra.item.ReusableCraftingItem;
 import net.bentleybear.abracadabra.item.ReusableHammerItem;
@@ -14,12 +16,17 @@ import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -35,6 +42,8 @@ public class ModItems {
 
     public static final Map<String, DeferredItem<Item>> MATERIAL_ITEMS =
             new LinkedHashMap<>();
+
+    private static final Set<String> TRIM_MATERIALS = Set.of("allthemodium", "vibranium", "unobtainium");
 
     private static void registerMaterialItems() {
 
@@ -60,9 +69,17 @@ public class ModItems {
                     continue;
                 }
 
+                // Allthemodium, vibranium and unobtainium ingots are armor trim materials
+                // (data/abracadabra/trim_material).
+                ResourceKey<TrimMaterial> trim = part == MaterialDefinition.Part.INGOT
+                        && TRIM_MATERIALS.contains(material.id())
+                        ? ResourceKey.create(Registries.TRIM_MATERIAL,
+                                Identifier.fromNamespaceAndPath(Abracadabra.MODID, material.id()))
+                        : null;
+
                 DeferredItem<Item> item = ITEMS.registerItem(
                         itemName,
-                        Item::new
+                        properties -> new Item(trim == null ? properties : properties.trimMaterial(trim))
                 );
 
                 MATERIAL_ITEMS.put(itemName, item);
@@ -318,6 +335,10 @@ public class ModItems {
 
     public static final DeferredItem<Item> PIGLICH_HEART =
             ITEMS.registerItem("piglich_heart", Item::new);
+
+    public static final DeferredItem<Item> PIGLICH_SPAWN_EGG = ITEMS.registerItem(
+            "piglich_spawn_egg",
+            properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.PIGLICH.get())));
 
     /*
      * Register all material items.

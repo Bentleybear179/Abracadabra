@@ -1,11 +1,11 @@
 {
   "values": [
-    "abracadabra:ancient_stone_brick_wall",
     "abracadabra:ancient_stone_wall",
+    "abracadabra:smooth_ancient_stone_wall",
+    "abracadabra:mossy_ancient_stone_wall",
+    "abracadabra:ancient_stone_brick_wall",
     "abracadabra:chiseled_ancient_stone_brick_wall",
     "abracadabra:cracked_ancient_stone_brick_wall",
-    "abracadabra:mossy_ancient_stone_wall",
-    "abracadabra:polished_ancient_stone_wall",
-    "abracadabra:smooth_ancient_stone_wall"
+    "abracadabra:polished_ancient_stone_wall"
   ]
 }

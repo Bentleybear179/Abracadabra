@@ -2,28 +2,28 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "rolls": 1.0,
       "bonus_rolls": 0.0,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "abracadabra:soul_door",
-          "conditions": [
-            {
-              "condition": "minecraft:block_state_property",
-              "block": "abracadabra:soul_door",
-              "properties": {
-                "half": "lower"
-              }
-            }
-          ]
-        }
-      ],
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
         }
-      ]
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "block": "abracadabra:soul_door",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "half": "lower"
+              }
+            }
+          ],
+          "name": "abracadabra:soul_door"
+        }
+      ],
+      "rolls": 1.0
     }
   ],
   "random_sequence": "abracadabra:blocks/soul_door"

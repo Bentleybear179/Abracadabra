@@ -1,0 +1,3983 @@
+diff --git a/src/main/java/javac.20261221_121145.args b/src/main/java/javac.20261221_121145.args
+new file mode 100644
+index 0000000..f4dc5d1
+--- /dev/null
++++ b/src/main/java/javac.20261221_121145.args
+@@ -0,0 +1,5 @@
++-d
++/tmp/jout
++-proc:none
++net/bentleybear/abracadabra/command/ModCommands.java
++net/bentleybear/abracadabra/registry/ModItems.java
+diff --git a/src/main/java/net/bentleybear/abracadabra/command/ModCommands.java b/src/main/java/net/bentleybear/abracadabra/command/ModCommands.java
+new file mode 100644
+index 0000000..d0655f9
+--- /dev/null
++++ b/src/main/java/net/bentleybear/abracadabra/command/ModCommands.java
+@@ -0,0 +1,78 @@
++package net.bentleybear.abracadabra.command;
++
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++import com.mojang.brigadier.arguments.IntegerArgumentType;
++import com.mojang.brigadier.context.CommandContext;
++
++import net.bentleybear.abracadabra.Abracadabra;
++
++import net.minecraft.ChatFormatting;
++import net.minecraft.commands.CommandSourceStack;
++import net.minecraft.commands.Commands;
++import net.minecraft.core.BlockPos;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.level.block.state.BlockState;
++
++import net.neoforged.bus.api.SubscribeEvent;
++import net.neoforged.fml.common.EventBusSubscriber;
++import net.neoforged.neoforge.common.Tags;
++import net.neoforged.neoforge.event.RegisterCommandsEvent;
++
++/**
++ * {@code /abracadabra clear [radius]}: removes every block except ores and bedrock
++ * around you, from the bottom of the world up to {@code radius} blocks above you,
++ * then lists the ores it found. For checking ore generation. Needs operator
++ * permissions; the radius defaults to 64, up to 256.
++ */
++@EventBusSubscriber(modid = Abracadabra.MODID)
++public final class ModCommands {
++
++    private ModCommands() {
++    }
++
++    @SubscribeEvent
++    static void register(RegisterCommandsEvent event) {
++        event.getDispatcher().register(Commands.literal(Abracadabra.MODID)
++                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
++                .then(Commands.literal("clear")
++                        .executes(context -> clear(context, 64))
++                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
++                                .executes(context -> clear(context, IntegerArgumentType.getInteger(context, "radius"))))));
++    }
++
++    private static int clear(CommandContext<CommandSourceStack> context, int radius) {
++        CommandSourceStack source = context.getSource();
++        ServerPlayer player = source.getPlayer();
++        if (player == null) {
++            source.sendFailure(Component.literal("Only a player can run this"));
++            return 0;
++        }
++        ServerLevel level = source.getLevel();
++        BlockPos center = player.blockPosition();
++        BlockState air = Blocks.AIR.defaultBlockState();
++        Map<Block, Integer> ores = new LinkedHashMap<>();
++
++        int top = Math.min(center.getY() + radius, level.getMaxY());
++        for (BlockPos pos : BlockPos.betweenClosed(center.getX() - radius, level.getMinY(), center.getZ() - radius,
++                center.getX() + radius, top, center.getZ() + radius)) {
++            BlockState state = level.getBlockState(pos);
++            if (state.is(Tags.Blocks.ORES)) {
++                ores.merge(state.getBlock(), 1, Integer::sum);
++            } else if (!state.isAir() && !state.is(Blocks.BEDROCK)) {
++                level.setBlock(pos, air, Block.UPDATE_CLIENTS);
++            }
++        }
++
++        source.sendSuccess(() -> Component.literal("Cleared a radius of " + radius + " down to y=" + level.getMinY())
++                .withStyle(ChatFormatting.GREEN), false);
++        ores.forEach((ore, count) -> source.sendSuccess(() -> Component.literal(count + " ")
++                .append(ore.getName()).withStyle(ChatFormatting.GRAY), false));
++        return 1;
++    }
++}
+diff --git a/src/main/java/net/bentleybear/abracadabra/registry/ModItems.java b/src/main/java/net/bentleybear/abracadabra/registry/ModItems.java
+index 2affc40..ffc5d47 100644
+--- a/src/main/java/net/bentleybear/abracadabra/registry/ModItems.java
++++ b/src/main/java/net/bentleybear/abracadabra/registry/ModItems.java
+@@ -5,6 +5,7 @@ import java.util.ArrayList;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Set;
+ 
+ import net.bentleybear.abracadabra.Abracadabra;
+ import net.bentleybear.abracadabra.entity.ModEntities;
+@@ -15,6 +16,9 @@ import net.bentleybear.abracadabra.material.MaterialDefinition;
+ import net.bentleybear.abracadabra.material.Materials;
+ 
+ import net.minecraft.core.component.DataComponents;
++import net.minecraft.core.registries.Registries;
++import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceKey;
+ import net.minecraft.tags.BlockTags;
+ import net.minecraft.world.food.FoodProperties;
+ import net.minecraft.world.item.BlockItem;
+@@ -22,6 +26,7 @@ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.SpawnEggItem;
+ import net.minecraft.world.item.component.Consumable;
+ import net.minecraft.world.item.component.Tool;
++import net.minecraft.world.item.equipment.trim.TrimMaterial;
+ 
+ import net.neoforged.neoforge.registries.DeferredItem;
+ import net.neoforged.neoforge.registries.DeferredRegister;
+@@ -38,6 +43,8 @@ public class ModItems {
+     public static final Map<String, DeferredItem<Item>> MATERIAL_ITEMS =
+             new LinkedHashMap<>();
+ 
++    private static final Set<String> TRIM_MATERIALS = Set.of("allthemodium", "vibranium", "unobtainium");
++
+     private static void registerMaterialItems() {
+ 
+         for (MaterialDefinition material : Materials.ITEM_MATERIALS) {
+@@ -62,9 +69,17 @@ public class ModItems {
+                     continue;
+                 }
+ 
++                // Allthemodium, vibranium and unobtainium ingots are armor trim materials
++                // (data/abracadabra/trim_material).
++                ResourceKey<TrimMaterial> trim = part == MaterialDefinition.Part.INGOT
++                        && TRIM_MATERIALS.contains(material.id())
++                        ? ResourceKey.create(Registries.TRIM_MATERIAL,
++                                Identifier.fromNamespaceAndPath(Abracadabra.MODID, material.id()))
++                        : null;
++
+                 DeferredItem<Item> item = ITEMS.registerItem(
+                         itemName,
+-                        Item::new
++                        properties -> new Item(trim == null ? properties : properties.trimMaterial(trim))
+                 );
+ 
+                 MATERIAL_ITEMS.put(itemName, item);
+diff --git a/src/main/resources/assets/abracadabra/items/allthemodium_boots.json b/src/main/resources/assets/abracadabra/items/allthemodium_boots.json
+index def8b6f..6111a30 100644
+--- a/src/main/resources/assets/abracadabra/items/allthemodium_boots.json
++++ b/src/main/resources/assets/abracadabra/items/allthemodium_boots.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/allthemodium_boots"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_boots_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/allthemodium_boots"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/allthemodium_chestplate.json b/src/main/resources/assets/abracadabra/items/allthemodium_chestplate.json
+index 23a9e62..3c4b9f6 100644
+--- a/src/main/resources/assets/abracadabra/items/allthemodium_chestplate.json
++++ b/src/main/resources/assets/abracadabra/items/allthemodium_chestplate.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/allthemodium_chestplate"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_chestplate_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/allthemodium_chestplate"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/allthemodium_helmet.json b/src/main/resources/assets/abracadabra/items/allthemodium_helmet.json
+index aed88e1..ebc0f33 100644
+--- a/src/main/resources/assets/abracadabra/items/allthemodium_helmet.json
++++ b/src/main/resources/assets/abracadabra/items/allthemodium_helmet.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/allthemodium_helmet"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_helmet_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/allthemodium_helmet"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/allthemodium_leggings.json b/src/main/resources/assets/abracadabra/items/allthemodium_leggings.json
+index e052738..e9d0f1e 100644
+--- a/src/main/resources/assets/abracadabra/items/allthemodium_leggings.json
++++ b/src/main/resources/assets/abracadabra/items/allthemodium_leggings.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/allthemodium_leggings"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/allthemodium_leggings_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/allthemodium_leggings"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/unobtainium_boots.json b/src/main/resources/assets/abracadabra/items/unobtainium_boots.json
+index 4bd7ca3..2aa6449 100644
+--- a/src/main/resources/assets/abracadabra/items/unobtainium_boots.json
++++ b/src/main/resources/assets/abracadabra/items/unobtainium_boots.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/unobtainium_boots"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_boots_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/unobtainium_boots"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/unobtainium_chestplate.json b/src/main/resources/assets/abracadabra/items/unobtainium_chestplate.json
+index 037e8c9..28589f4 100644
+--- a/src/main/resources/assets/abracadabra/items/unobtainium_chestplate.json
++++ b/src/main/resources/assets/abracadabra/items/unobtainium_chestplate.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/unobtainium_chestplate"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_chestplate_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/unobtainium_chestplate"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/unobtainium_helmet.json b/src/main/resources/assets/abracadabra/items/unobtainium_helmet.json
+index 41e858a..95853fb 100644
+--- a/src/main/resources/assets/abracadabra/items/unobtainium_helmet.json
++++ b/src/main/resources/assets/abracadabra/items/unobtainium_helmet.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/unobtainium_helmet"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_helmet_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/unobtainium_helmet"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/unobtainium_leggings.json b/src/main/resources/assets/abracadabra/items/unobtainium_leggings.json
+index 146c261..1f89d5c 100644
+--- a/src/main/resources/assets/abracadabra/items/unobtainium_leggings.json
++++ b/src/main/resources/assets/abracadabra/items/unobtainium_leggings.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/unobtainium_leggings"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/unobtainium_leggings_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/unobtainium_leggings"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/vibranium_boots.json b/src/main/resources/assets/abracadabra/items/vibranium_boots.json
+index 54389e8..7bcd278 100644
+--- a/src/main/resources/assets/abracadabra/items/vibranium_boots.json
++++ b/src/main/resources/assets/abracadabra/items/vibranium_boots.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/vibranium_boots"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_boots_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/vibranium_boots"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/vibranium_chestplate.json b/src/main/resources/assets/abracadabra/items/vibranium_chestplate.json
+index 420387e..84043d7 100644
+--- a/src/main/resources/assets/abracadabra/items/vibranium_chestplate.json
++++ b/src/main/resources/assets/abracadabra/items/vibranium_chestplate.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/vibranium_chestplate"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_chestplate_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/vibranium_chestplate"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/vibranium_helmet.json b/src/main/resources/assets/abracadabra/items/vibranium_helmet.json
+index a04c0f7..fcca053 100644
+--- a/src/main/resources/assets/abracadabra/items/vibranium_helmet.json
++++ b/src/main/resources/assets/abracadabra/items/vibranium_helmet.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/vibranium_helmet"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_helmet_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/vibranium_helmet"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/items/vibranium_leggings.json b/src/main/resources/assets/abracadabra/items/vibranium_leggings.json
+index 4da8b14..0448234 100644
+--- a/src/main/resources/assets/abracadabra/items/vibranium_leggings.json
++++ b/src/main/resources/assets/abracadabra/items/vibranium_leggings.json
+@@ -1,6 +1,110 @@
+ {
+   "model": {
+-    "type": "minecraft:model",
+-    "model": "abracadabra:item/vibranium_leggings"
++    "type": "minecraft:select",
++    "cases": [
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_quartz_trim"
++        },
++        "when": "minecraft:quartz"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_iron_trim"
++        },
++        "when": "minecraft:iron"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_netherite_trim"
++        },
++        "when": "minecraft:netherite"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_redstone_trim"
++        },
++        "when": "minecraft:redstone"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_copper_trim"
++        },
++        "when": "minecraft:copper"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_gold_trim"
++        },
++        "when": "minecraft:gold"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_emerald_trim"
++        },
++        "when": "minecraft:emerald"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_diamond_trim"
++        },
++        "when": "minecraft:diamond"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_lapis_trim"
++        },
++        "when": "minecraft:lapis"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_amethyst_trim"
++        },
++        "when": "minecraft:amethyst"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_resin_trim"
++        },
++        "when": "minecraft:resin"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_allthemodium_trim"
++        },
++        "when": "abracadabra:allthemodium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_vibranium_trim"
++        },
++        "when": "abracadabra:vibranium"
++      },
++      {
++        "model": {
++          "type": "minecraft:model",
++          "model": "abracadabra:item/vibranium_leggings_unobtainium_trim"
++        },
++        "when": "abracadabra:unobtainium"
++      }
++    ],
++    "fallback": {
++      "type": "minecraft:model",
++      "model": "abracadabra:item/vibranium_leggings"
++    },
++    "property": "minecraft:trim_material"
+   }
+ }
+diff --git a/src/main/resources/assets/abracadabra/lang/en_us.json b/src/main/resources/assets/abracadabra/lang/en_us.json
+index e91456b..9074ae3 100644
+--- a/src/main/resources/assets/abracadabra/lang/en_us.json
++++ b/src/main/resources/assets/abracadabra/lang/en_us.json
+@@ -1850,5 +1850,8 @@
+   "message.abracadabra.teleport_pad.travel_cancelled": "Teleport was cancelled.",
+   "message.abracadabra.teleport_pad.unsafe_player": "Dismount and leave spectator mode before using a teleport pad.",
+   "message.abracadabra.teleport_pad.unsupported_dimension": "Teleport pads do not connect to this dimension.",
+-  "tooltip.abracadabra.compressed": "Total blocks: %s"
++  "tooltip.abracadabra.compressed": "Total blocks: %s",
++  "trim_material.abracadabra.allthemodium": "Allthemodium",
++  "trim_material.abracadabra.unobtainium": "Unobtainium",
++  "trim_material.abracadabra.vibranium": "Vibranium"
+ }
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_allthemodium_trim.json
+new file mode 100644
+index 0000000..77bc2bf
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_allthemodium_darker"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_amethyst_trim.json
+new file mode 100644
+index 0000000..a8f6cda
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_copper_trim.json
+new file mode 100644
+index 0000000..3c95b54
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_diamond_trim.json
+new file mode 100644
+index 0000000..feb5680
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_emerald_trim.json
+new file mode 100644
+index 0000000..cfa5c77
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_gold_trim.json
+new file mode 100644
+index 0000000..115deca
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_iron_trim.json
+new file mode 100644
+index 0000000..6316930
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_lapis_trim.json
+new file mode 100644
+index 0000000..187e480
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_netherite_trim.json
+new file mode 100644
+index 0000000..9113607
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_quartz_trim.json
+new file mode 100644
+index 0000000..8380573
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_redstone_trim.json
+new file mode 100644
+index 0000000..e1ff602
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_resin_trim.json
+new file mode 100644
+index 0000000..2ec4dda
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_unobtainium_trim.json
+new file mode 100644
+index 0000000..8cf23f9
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_vibranium_trim.json
+new file mode 100644
+index 0000000..3ebef85
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_boots_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_allthemodium_trim.json
+new file mode 100644
+index 0000000..240c185
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_allthemodium_darker"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_amethyst_trim.json
+new file mode 100644
+index 0000000..4c4645e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_copper_trim.json
+new file mode 100644
+index 0000000..ad62084
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_diamond_trim.json
+new file mode 100644
+index 0000000..109288c
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_emerald_trim.json
+new file mode 100644
+index 0000000..5c128e2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_gold_trim.json
+new file mode 100644
+index 0000000..a2992e5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_iron_trim.json
+new file mode 100644
+index 0000000..cd0f86f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_lapis_trim.json
+new file mode 100644
+index 0000000..c8122c6
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_netherite_trim.json
+new file mode 100644
+index 0000000..21ce569
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_quartz_trim.json
+new file mode 100644
+index 0000000..4addaa5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_redstone_trim.json
+new file mode 100644
+index 0000000..12f58e4
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_resin_trim.json
+new file mode 100644
+index 0000000..470e9c8
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_unobtainium_trim.json
+new file mode 100644
+index 0000000..0b686a9
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_vibranium_trim.json
+new file mode 100644
+index 0000000..e2b6bfa
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_chestplate_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_allthemodium_trim.json
+new file mode 100644
+index 0000000..01f5061
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_allthemodium_darker"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_amethyst_trim.json
+new file mode 100644
+index 0000000..8c111a2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_copper_trim.json
+new file mode 100644
+index 0000000..3f4ae09
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_diamond_trim.json
+new file mode 100644
+index 0000000..304299d
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_emerald_trim.json
+new file mode 100644
+index 0000000..3b04b71
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_gold_trim.json
+new file mode 100644
+index 0000000..a09dc4d
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_iron_trim.json
+new file mode 100644
+index 0000000..e784ab3
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_lapis_trim.json
+new file mode 100644
+index 0000000..2e4f2e4
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_netherite_trim.json
+new file mode 100644
+index 0000000..6c2df53
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_quartz_trim.json
+new file mode 100644
+index 0000000..782b62f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_redstone_trim.json
+new file mode 100644
+index 0000000..6b4b17b
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_resin_trim.json
+new file mode 100644
+index 0000000..05677ba
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_unobtainium_trim.json
+new file mode 100644
+index 0000000..020ff77
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_vibranium_trim.json
+new file mode 100644
+index 0000000..4a8bf97
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_helmet_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_allthemodium_trim.json
+new file mode 100644
+index 0000000..70b09d0
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_allthemodium_darker"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_amethyst_trim.json
+new file mode 100644
+index 0000000..11fb4b1
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_copper_trim.json
+new file mode 100644
+index 0000000..0198abf
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_diamond_trim.json
+new file mode 100644
+index 0000000..1c8f2e8
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_emerald_trim.json
+new file mode 100644
+index 0000000..8c9a0a6
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_gold_trim.json
+new file mode 100644
+index 0000000..ee5856d
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_iron_trim.json
+new file mode 100644
+index 0000000..3d60011
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_lapis_trim.json
+new file mode 100644
+index 0000000..047c82a
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_netherite_trim.json
+new file mode 100644
+index 0000000..01e731c
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_quartz_trim.json
+new file mode 100644
+index 0000000..7831e1d
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_redstone_trim.json
+new file mode 100644
+index 0000000..d2401d2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_resin_trim.json
+new file mode 100644
+index 0000000..811079e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_unobtainium_trim.json
+new file mode 100644
+index 0000000..41f0605
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_vibranium_trim.json
+new file mode 100644
+index 0000000..53e62f8
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/allthemodium_leggings_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/allthemodium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_allthemodium_trim.json
+new file mode 100644
+index 0000000..f40d4f9
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_allthemodium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_amethyst_trim.json
+new file mode 100644
+index 0000000..5a07061
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_copper_trim.json
+new file mode 100644
+index 0000000..73fbe34
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_diamond_trim.json
+new file mode 100644
+index 0000000..4c1f8b9
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_emerald_trim.json
+new file mode 100644
+index 0000000..16c105e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_gold_trim.json
+new file mode 100644
+index 0000000..7bea8d5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_iron_trim.json
+new file mode 100644
+index 0000000..e4dce1f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_lapis_trim.json
+new file mode 100644
+index 0000000..709e025
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_netherite_trim.json
+new file mode 100644
+index 0000000..2c97ea2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_quartz_trim.json
+new file mode 100644
+index 0000000..a24a367
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_redstone_trim.json
+new file mode 100644
+index 0000000..51901a5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_resin_trim.json
+new file mode 100644
+index 0000000..4e53368
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_unobtainium_trim.json
+new file mode 100644
+index 0000000..c9071cb
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_vibranium_trim.json
+new file mode 100644
+index 0000000..da271ef
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_boots_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_allthemodium_trim.json
+new file mode 100644
+index 0000000..3c14500
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_allthemodium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_amethyst_trim.json
+new file mode 100644
+index 0000000..071eefb
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_copper_trim.json
+new file mode 100644
+index 0000000..5d73924
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_diamond_trim.json
+new file mode 100644
+index 0000000..7a63469
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_emerald_trim.json
+new file mode 100644
+index 0000000..6593b90
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_gold_trim.json
+new file mode 100644
+index 0000000..525729f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_iron_trim.json
+new file mode 100644
+index 0000000..cc670a2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_lapis_trim.json
+new file mode 100644
+index 0000000..56966c8
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_netherite_trim.json
+new file mode 100644
+index 0000000..c14bdcf
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_quartz_trim.json
+new file mode 100644
+index 0000000..010b0fe
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_redstone_trim.json
+new file mode 100644
+index 0000000..38cb2ff
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_resin_trim.json
+new file mode 100644
+index 0000000..55e9041
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_unobtainium_trim.json
+new file mode 100644
+index 0000000..5d62afa
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_vibranium_trim.json
+new file mode 100644
+index 0000000..9ce4a93
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_chestplate_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_allthemodium_trim.json
+new file mode 100644
+index 0000000..214db8a
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_allthemodium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_amethyst_trim.json
+new file mode 100644
+index 0000000..171f721
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_copper_trim.json
+new file mode 100644
+index 0000000..7434ab8
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_diamond_trim.json
+new file mode 100644
+index 0000000..9bc9c43
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_emerald_trim.json
+new file mode 100644
+index 0000000..e2380d5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_gold_trim.json
+new file mode 100644
+index 0000000..2544213
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_iron_trim.json
+new file mode 100644
+index 0000000..4220689
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_lapis_trim.json
+new file mode 100644
+index 0000000..5a93211
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_netherite_trim.json
+new file mode 100644
+index 0000000..118a0fe
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_quartz_trim.json
+new file mode 100644
+index 0000000..9f4adf3
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_redstone_trim.json
+new file mode 100644
+index 0000000..47bc70a
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_resin_trim.json
+new file mode 100644
+index 0000000..1d26848
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_unobtainium_trim.json
+new file mode 100644
+index 0000000..86fa5a2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_vibranium_trim.json
+new file mode 100644
+index 0000000..52d213e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_helmet_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_allthemodium_trim.json
+new file mode 100644
+index 0000000..2aefcb5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_allthemodium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_amethyst_trim.json
+new file mode 100644
+index 0000000..8cb47d5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_copper_trim.json
+new file mode 100644
+index 0000000..b645d24
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_diamond_trim.json
+new file mode 100644
+index 0000000..5bec53c
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_emerald_trim.json
+new file mode 100644
+index 0000000..e309b4e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_gold_trim.json
+new file mode 100644
+index 0000000..06ac8b7
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_iron_trim.json
+new file mode 100644
+index 0000000..cc5b34e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_lapis_trim.json
+new file mode 100644
+index 0000000..23611bc
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_netherite_trim.json
+new file mode 100644
+index 0000000..bd78c41
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_quartz_trim.json
+new file mode 100644
+index 0000000..4198405
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_redstone_trim.json
+new file mode 100644
+index 0000000..063a3ef
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_resin_trim.json
+new file mode 100644
+index 0000000..fc94e65
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_unobtainium_trim.json
+new file mode 100644
+index 0000000..b1628cf
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_vibranium_trim.json
+new file mode 100644
+index 0000000..4e30250
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/unobtainium_leggings_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/unobtainium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_allthemodium_trim.json
+new file mode 100644
+index 0000000..7555115
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_allthemodium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_amethyst_trim.json
+new file mode 100644
+index 0000000..4d510f1
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_copper_trim.json
+new file mode 100644
+index 0000000..8291070
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_diamond_trim.json
+new file mode 100644
+index 0000000..328ea03
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_emerald_trim.json
+new file mode 100644
+index 0000000..aa3e756
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_gold_trim.json
+new file mode 100644
+index 0000000..549b1e7
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_iron_trim.json
+new file mode 100644
+index 0000000..a1f85ed
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_lapis_trim.json
+new file mode 100644
+index 0000000..341777c
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_netherite_trim.json
+new file mode 100644
+index 0000000..3f86d2b
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_quartz_trim.json
+new file mode 100644
+index 0000000..77f7ebe
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_redstone_trim.json
+new file mode 100644
+index 0000000..f6063c5
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_resin_trim.json
+new file mode 100644
+index 0000000..e9ea9b7
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_unobtainium_trim.json
+new file mode 100644
+index 0000000..e5667cf
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_boots_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_vibranium_trim.json
+new file mode 100644
+index 0000000..9ccd942
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_boots_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_boots",
++    "layer1": "minecraft:trims/items/boots_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_allthemodium_trim.json
+new file mode 100644
+index 0000000..f02ec35
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_allthemodium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_amethyst_trim.json
+new file mode 100644
+index 0000000..8d54c5a
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_copper_trim.json
+new file mode 100644
+index 0000000..945632b
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_diamond_trim.json
+new file mode 100644
+index 0000000..82c4e9f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_emerald_trim.json
+new file mode 100644
+index 0000000..73581e6
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_gold_trim.json
+new file mode 100644
+index 0000000..fa824ee
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_iron_trim.json
+new file mode 100644
+index 0000000..f74c0f4
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_lapis_trim.json
+new file mode 100644
+index 0000000..1b89b57
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_netherite_trim.json
+new file mode 100644
+index 0000000..9616547
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_quartz_trim.json
+new file mode 100644
+index 0000000..8c3e150
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_redstone_trim.json
+new file mode 100644
+index 0000000..2324bb8
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_resin_trim.json
+new file mode 100644
+index 0000000..3cbfbec
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_unobtainium_trim.json
+new file mode 100644
+index 0000000..0644a7d
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_vibranium_trim.json
+new file mode 100644
+index 0000000..cb4d696
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_chestplate_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_chestplate",
++    "layer1": "minecraft:trims/items/chestplate_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_allthemodium_trim.json
+new file mode 100644
+index 0000000..af33359
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_allthemodium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_amethyst_trim.json
+new file mode 100644
+index 0000000..1e1f06e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_copper_trim.json
+new file mode 100644
+index 0000000..ab9a99d
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_diamond_trim.json
+new file mode 100644
+index 0000000..be60339
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_emerald_trim.json
+new file mode 100644
+index 0000000..ac47988
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_gold_trim.json
+new file mode 100644
+index 0000000..5b65880
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_iron_trim.json
+new file mode 100644
+index 0000000..6a7f3bf
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_lapis_trim.json
+new file mode 100644
+index 0000000..23423fe
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_netherite_trim.json
+new file mode 100644
+index 0000000..32d8029
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_quartz_trim.json
+new file mode 100644
+index 0000000..4676a70
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_redstone_trim.json
+new file mode 100644
+index 0000000..aee86e1
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_resin_trim.json
+new file mode 100644
+index 0000000..f3e005a
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_unobtainium_trim.json
+new file mode 100644
+index 0000000..5089e4e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_vibranium_trim.json
+new file mode 100644
+index 0000000..98eaa23
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_helmet_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_helmet",
++    "layer1": "minecraft:trims/items/helmet_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_allthemodium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_allthemodium_trim.json
+new file mode 100644
+index 0000000..fad1f40
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_allthemodium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_allthemodium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_amethyst_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_amethyst_trim.json
+new file mode 100644
+index 0000000..fb9e12e
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_amethyst_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_amethyst"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_copper_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_copper_trim.json
+new file mode 100644
+index 0000000..5bb932d
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_copper_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_copper"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_diamond_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_diamond_trim.json
+new file mode 100644
+index 0000000..7ce7fa2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_diamond_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_diamond"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_emerald_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_emerald_trim.json
+new file mode 100644
+index 0000000..3c023b0
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_emerald_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_emerald"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_gold_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_gold_trim.json
+new file mode 100644
+index 0000000..a97fbbe
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_gold_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_gold"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_iron_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_iron_trim.json
+new file mode 100644
+index 0000000..43d2224
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_iron_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_iron"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_lapis_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_lapis_trim.json
+new file mode 100644
+index 0000000..a5a288f
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_lapis_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_lapis"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_netherite_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_netherite_trim.json
+new file mode 100644
+index 0000000..d834f30
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_netherite_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_netherite"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_quartz_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_quartz_trim.json
+new file mode 100644
+index 0000000..a4cb6a2
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_quartz_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_quartz"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_redstone_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_redstone_trim.json
+new file mode 100644
+index 0000000..5a3f3a9
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_redstone_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_redstone"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_resin_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_resin_trim.json
+new file mode 100644
+index 0000000..276cc81
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_resin_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_resin"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_unobtainium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_unobtainium_trim.json
+new file mode 100644
+index 0000000..e441e84
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_unobtainium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_unobtainium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_vibranium_trim.json b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_vibranium_trim.json
+new file mode 100644
+index 0000000..79500f8
+--- /dev/null
++++ b/src/main/resources/assets/abracadabra/models/item/vibranium_leggings_vibranium_trim.json
+@@ -0,0 +1,7 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "abracadabra:item/vibranium_leggings",
++    "layer1": "minecraft:trims/items/leggings_trim_vibranium"
++  }
++}
+diff --git a/src/main/resources/assets/abracadabra/textures/trims/color_palettes/allthemodium.png b/src/main/resources/assets/abracadabra/textures/trims/color_palettes/allthemodium.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..b4b21d67592f49d1f8908beed6d1e687a0c43d5d
+GIT binary patch
+literal 91
+zcmV-h0HptkP)<h;3K|Lk000e1NJLTq000O8000390ssI2Y+`s60000YNkl<Z2-joy
+x|9{v2|91b6^Zf5-IUgmwQiU~KnSp_U0RX!=3f&_txo7|Y002ovPDHLkV1h!N99{qb
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/abracadabra/textures/trims/color_palettes/allthemodium_darker.png b/src/main/resources/assets/abracadabra/textures/trims/color_palettes/allthemodium_darker.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab86811cc2ace4a45b8b3db50024ae1d87c030c7
+GIT binary patch
+literal 106
+zcmeAS@N?(olHy`uVBq!ia0y~yVBlb2U|{56Vqjp%NvaTGU|?WLcl32+VA$AK^E+@d
+z0|SGir;B3<M|84<iF<bV=3kF0Ci<1nV+(%f6x&vi%4VIJ#!%?N&OOIwj|&3>1B0il
+KpUXO@geCySq#Jes
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/abracadabra/textures/trims/color_palettes/unobtainium.png b/src/main/resources/assets/abracadabra/textures/trims/color_palettes/unobtainium.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d58d025c13b5b6517cd33741677f0019f75c441
+GIT binary patch
+literal 93
+zcmV-j0HXhiP)<h;3K|Lk000e1NJLTq000O8000390ssI2Y+`s60000aNkl<Z2-g7_
+z0OtPz>V);@&hFRR0L1YA*ABA)008Ux=hEGU(>D+TuMli#00000NkvXXu0mjfZ9X0m
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/abracadabra/textures/trims/color_palettes/vibranium.png b/src/main/resources/assets/abracadabra/textures/trims/color_palettes/vibranium.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..561fc72fc928813529351c40cdb1649082639d42
+GIT binary patch
+literal 93
+zcmV-j0HXhiP)<h;3K|Lk000e1NJLTq000O8000390ssI2Y+`s60000aNkl<Z2-g7_
+z0OtPzbN{)s-_P~c0{qYY_}cRT0095s{_@0#*<%p`jPodX00000NkvXXu0mjflWiZ+
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/minecraft/atlases/armor_trims.json b/src/main/resources/assets/minecraft/atlases/armor_trims.json
+new file mode 100644
+index 0000000..d49b107
+--- /dev/null
++++ b/src/main/resources/assets/minecraft/atlases/armor_trims.json
+@@ -0,0 +1,52 @@
++{
++  "sources": [
++    {
++      "type": "minecraft:paletted_permutations",
++      "palette_key": "minecraft:trims/color_palettes/trim_palette",
++      "permutations": {
++        "allthemodium": "abracadabra:trims/color_palettes/allthemodium",
++        "allthemodium_darker": "abracadabra:trims/color_palettes/allthemodium_darker",
++        "vibranium": "abracadabra:trims/color_palettes/vibranium",
++        "unobtainium": "abracadabra:trims/color_palettes/unobtainium"
++      },
++      "textures": [
++        "minecraft:trims/entity/humanoid/sentry",
++        "minecraft:trims/entity/humanoid_leggings/sentry",
++        "minecraft:trims/entity/humanoid/dune",
++        "minecraft:trims/entity/humanoid_leggings/dune",
++        "minecraft:trims/entity/humanoid/coast",
++        "minecraft:trims/entity/humanoid_leggings/coast",
++        "minecraft:trims/entity/humanoid/wild",
++        "minecraft:trims/entity/humanoid_leggings/wild",
++        "minecraft:trims/entity/humanoid/ward",
++        "minecraft:trims/entity/humanoid_leggings/ward",
++        "minecraft:trims/entity/humanoid/eye",
++        "minecraft:trims/entity/humanoid_leggings/eye",
++        "minecraft:trims/entity/humanoid/vex",
++        "minecraft:trims/entity/humanoid_leggings/vex",
++        "minecraft:trims/entity/humanoid/tide",
++        "minecraft:trims/entity/humanoid_leggings/tide",
++        "minecraft:trims/entity/humanoid/snout",
++        "minecraft:trims/entity/humanoid_leggings/snout",
++        "minecraft:trims/entity/humanoid/rib",
++        "minecraft:trims/entity/humanoid_leggings/rib",
++        "minecraft:trims/entity/humanoid/spire",
++        "minecraft:trims/entity/humanoid_leggings/spire",
++        "minecraft:trims/entity/humanoid/wayfinder",
++        "minecraft:trims/entity/humanoid_leggings/wayfinder",
++        "minecraft:trims/entity/humanoid/shaper",
++        "minecraft:trims/entity/humanoid_leggings/shaper",
++        "minecraft:trims/entity/humanoid/silence",
++        "minecraft:trims/entity/humanoid_leggings/silence",
++        "minecraft:trims/entity/humanoid/raiser",
++        "minecraft:trims/entity/humanoid_leggings/raiser",
++        "minecraft:trims/entity/humanoid/host",
++        "minecraft:trims/entity/humanoid_leggings/host",
++        "minecraft:trims/entity/humanoid/flow",
++        "minecraft:trims/entity/humanoid_leggings/flow",
++        "minecraft:trims/entity/humanoid/bolt",
++        "minecraft:trims/entity/humanoid_leggings/bolt"
++      ]
++    }
++  ]
++}
+diff --git a/src/main/resources/assets/minecraft/atlases/items.json b/src/main/resources/assets/minecraft/atlases/items.json
+new file mode 100644
+index 0000000..28363cb
+--- /dev/null
++++ b/src/main/resources/assets/minecraft/atlases/items.json
+@@ -0,0 +1,20 @@
++{
++  "sources": [
++    {
++      "type": "minecraft:paletted_permutations",
++      "palette_key": "minecraft:trims/color_palettes/trim_palette",
++      "permutations": {
++        "allthemodium": "abracadabra:trims/color_palettes/allthemodium",
++        "allthemodium_darker": "abracadabra:trims/color_palettes/allthemodium_darker",
++        "vibranium": "abracadabra:trims/color_palettes/vibranium",
++        "unobtainium": "abracadabra:trims/color_palettes/unobtainium"
++      },
++      "textures": [
++        "minecraft:trims/items/helmet_trim",
++        "minecraft:trims/items/chestplate_trim",
++        "minecraft:trims/items/leggings_trim",
++        "minecraft:trims/items/boots_trim"
++      ]
++    }
++  ]
++}
+diff --git a/src/main/resources/data/abracadabra/trim_material/allthemodium.json b/src/main/resources/data/abracadabra/trim_material/allthemodium.json
+new file mode 100644
+index 0000000..18dc5bd
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/trim_material/allthemodium.json
+@@ -0,0 +1,10 @@
++{
++  "asset_name": "allthemodium",
++  "override_armor_assets": {
++    "abracadabra:allthemodium": "allthemodium_darker"
++  },
++  "description": {
++    "color": "#ffef0e",
++    "translate": "trim_material.abracadabra.allthemodium"
++  }
++}
+diff --git a/src/main/resources/data/abracadabra/trim_material/unobtainium.json b/src/main/resources/data/abracadabra/trim_material/unobtainium.json
+new file mode 100644
+index 0000000..430c19e
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/trim_material/unobtainium.json
+@@ -0,0 +1,7 @@
++{
++  "asset_name": "unobtainium",
++  "description": {
++    "color": "#d152e3",
++    "translate": "trim_material.abracadabra.unobtainium"
++  }
++}
+diff --git a/src/main/resources/data/abracadabra/trim_material/vibranium.json b/src/main/resources/data/abracadabra/trim_material/vibranium.json
+new file mode 100644
+index 0000000..c7018d5
+--- /dev/null
++++ b/src/main/resources/data/abracadabra/trim_material/vibranium.json
+@@ -0,0 +1,7 @@
++{
++  "asset_name": "vibranium",
++  "description": {
++    "color": "#26de88",
++    "translate": "trim_material.abracadabra.vibranium"
++  }
++}
+diff --git a/src/main/resources/data/minecraft/tags/item/trim_materials.json b/src/main/resources/data/minecraft/tags/item/trim_materials.json
+new file mode 100644
+index 0000000..c8520e0
+--- /dev/null
++++ b/src/main/resources/data/minecraft/tags/item/trim_materials.json
+@@ -0,0 +1,7 @@
++{
++  "values": [
++    "abracadabra:allthemodium_ingot",
++    "abracadabra:vibranium_ingot",
++    "abracadabra:unobtainium_ingot"
++  ]
++}
+diff --git a/src/main/resources/data/neoforge/tags/block/needs_netherite_tool.json b/src/main/resources/data/neoforge/tags/block/needs_netherite_tool.json
+new file mode 100644
+index 0000000..dadfcb2
+--- /dev/null
++++ b/src/main/resources/data/neoforge/tags/block/needs_netherite_tool.json
+@@ -0,0 +1,8 @@
++{
++  "values": [
++    "abracadabra:allthemodium_ore",
++    "abracadabra:deepslate_allthemodium_ore",
++    "abracadabra:raw_allthemodium_block",
++    "abracadabra:allthemodium_block"
++  ]
++}
+diff --git a/tools/generate_models.py b/tools/generate_models.py
+index 0e3be14..2e492dd 100644
+--- a/tools/generate_models.py
++++ b/tools/generate_models.py
+@@ -264,7 +264,8 @@ for metal in ('allthemodium', 'vibranium', 'unobtainium'):
+     ids.add(name)
+     for piece in ('helmet', 'chestplate', 'leggings', 'boots'):
+         name = f'{metal}_{piece}'
+-        flat(name, texture('item', name))
++        # The item definition is committed by hand: it picks a trimmed model per trim material.
++        write(f'models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': texture('item', name)}})
+         ids.add(name)
+ for tool, parent in (('sword', 'handheld'), ('pickaxe', 'handheld'), ('axe', 'handheld'),
+                      ('shovel', 'handheld'), ('paxel', 'handheld'), ('mace', 'handheld_mace')):
+diff --git a/tools/validate_resources.py b/tools/validate_resources.py
+index e8c382e..ba7c93c 100644
+--- a/tools/validate_resources.py
++++ b/tools/validate_resources.py
+@@ -146,8 +146,9 @@ for path, data in documents.items():
+     if '/assets/abracadabra/items/' in location or '/assets/abracadabra/blockstates/' in location:
+         if data.get('model', {}).get('type') == 'neoforge:fluid_container':
+             data = {}
+-        for val in values(data):
+-            if val.startswith('abracadabra:'):
++        for key, val in keyed_values(data):
++            # Only "model" fields name models; "when" values are trim materials and the like.
++            if key == 'model' and val.startswith('abracadabra:'):
+                 check((ASSETS/f'models/{val.split(":",1)[1]}.json').is_file(),path,f'missing model {val}')
+     if '/tags/item/' in location or '/tags/block/' in location:
+         kind = 'item' if '/tags/item/' in location else 'block'

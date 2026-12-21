@@ -9,10 +9,12 @@ import net.bentleybear.abracadabra.data.tags.ModItemTags;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.item.crafting.CookingBookCategory;
@@ -72,6 +74,29 @@ public class ModRecipeProvider extends RecipeProvider {
         addPartCraftingRecipes(hammerTiers);
 
         addTeleportPadRecipe();
+
+        addCompressedRecipes();
+    }
+
+    /** Nine of a block make its next compressed level, and each level crafts back into nine. */
+    private void addCompressedRecipes() {
+        for (var entry : ModCompressedBlocks.ALL.entrySet()) {
+            Block block = entry.getValue().block().get();
+            Block previous = BuiltInRegistries.BLOCK.getValue(entry.getValue().previous());
+            ShapedRecipeBuilder.shaped(this.items, RecipeCategory.BUILDING_BLOCKS, block)
+                    .pattern("###")
+                    .pattern("###")
+                    .pattern("###")
+                    .define('#', previous)
+                    .group("compressed")
+                    .unlockedBy("has_block", this.has(previous))
+                    .save(this.output, Abracadabra.MODID + ":compressed/compress/" + entry.getKey());
+            ShapelessRecipeBuilder.shapeless(this.items, RecipeCategory.BUILDING_BLOCKS, previous, 9)
+                    .requires(block)
+                    .group("compressed")
+                    .unlockedBy("has_block", this.has(block))
+                    .save(this.output, Abracadabra.MODID + ":compressed/decompress/" + entry.getKey());
+        }
     }
 
     private void addTeleportPadRecipe() {
@@ -85,7 +110,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .define('E', Items.ENDER_PEARL)
                 .define('A', nugget)
                 .unlockedBy("has_allthemodium_nugget", this.has(nugget))
-                .save(this.output, Abracadabra.MODID + ":teleport_pad");
+                .save(this.output); // id defaults to abracadabra:teleport_pad
     }
 
     // --------------------------------------------------

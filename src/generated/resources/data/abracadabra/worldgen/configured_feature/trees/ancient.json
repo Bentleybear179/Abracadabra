@@ -24,9 +24,9 @@
     "decorators": [],
     "foliage_placer": {
       "type": "minecraft:blob_foliage_placer",
-      "radius": 3,
+      "height": 4,
       "offset": 1,
-      "height": 4
+      "radius": 3
     },
     "foliage_provider": {
       "type": "minecraft:weighted_state_provider",

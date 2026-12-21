@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:archaeology",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "abracadabra:allthemodium_upgrade_smithing_template"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "abracadabra:archaeology/suspicious_clay"
+}

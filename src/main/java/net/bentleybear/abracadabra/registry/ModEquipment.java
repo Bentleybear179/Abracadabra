@@ -4,9 +4,14 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.item.AlloyTridentItem;
+import net.bentleybear.abracadabra.item.ModBowItem;
+import net.bentleybear.abracadabra.item.ModBrushItem;
+import net.bentleybear.abracadabra.item.ModCrossbowItem;
 import net.bentleybear.abracadabra.item.ModiumArmorItem;
 import net.bentleybear.abracadabra.item.PaxelItem;
 
@@ -15,21 +20,27 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Unit;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.BrushItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.component.BlocksAttacks;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.component.Weapon;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -231,14 +242,66 @@ public final class ModEquipment {
                         .component(DataComponents.WEAPON, new Weapon(1)))));
     }
 
+    // --------------------------------------------------
+    // BRUSHES AND RANGED GEAR
+    // --------------------------------------------------
+
+    /** Extra strokes per brush stroke: vanilla needs 10, so 4, 2 and 1 strokes. */
+    private static void addBrush(String metal, int bonus) {
+        add(metal + "_brush", properties -> new ModBrushItem(unbreakable(properties.durability(DURABILITY)), bonus));
+    }
+
+    private static ItemAttributeModifiers tridentAttributes() {
+        return ItemAttributeModifiers.builder()
+                .add(Attributes.ATTACK_DAMAGE,
+                        new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 16.0, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND)
+                .add(Attributes.ATTACK_SPEED,
+                        new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -1.8, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND)
+                .build();
+    }
+
+    private static void registerRangedGear() {
+        addBrush("allthemodium", 2);
+        addBrush("vibranium", 5);
+        addBrush("unobtainium", 10);
+        add("allthemodium_bow", properties ->
+                new ModBowItem(unbreakable(properties.durability(DURABILITY).enchantable(10))));
+        add("vibranium_shield", properties ->
+                new ShieldItem(unbreakable(properties
+                        .durability(DURABILITY)
+                        .equippableUnswappable(EquipmentSlot.OFFHAND)
+                        // Walk at 80% speed while blocking (vanilla 20%).
+                        .component(DataComponents.USE_EFFECTS, new UseEffects(false, false, 0.8F))
+                        // Raises in 0.15s (vanilla 0.25s); an axe disables it for half as long.
+                        .delayedComponent(DataComponents.BLOCKS_ATTACKS, context -> new BlocksAttacks(0.15F, 0.5F,
+                                List.of(new BlocksAttacks.DamageReduction(90.0F, Optional.empty(), 0.0F, 1.0F)),
+                                new BlocksAttacks.ItemDamageFunction(3.0F, 1.0F, 1.0F),
+                                Optional.of(context.getOrThrow(DamageTypeTags.BYPASSES_SHIELD)),
+                                Optional.of(SoundEvents.SHIELD_BLOCK),
+                                Optional.of(SoundEvents.SHIELD_BREAK)))
+                        .component(DataComponents.BREAK_SOUND, SoundEvents.SHIELD_BREAK))));
+        add("unobtainium_crossbow", properties ->
+                new ModCrossbowItem(unbreakable(properties
+                        .durability(DURABILITY)
+                        .component(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY)
+                        .enchantable(15))));
+        add("alloy_trident", properties ->
+                new AlloyTridentItem(unbreakable(properties
+                        .durability(DURABILITY)
+                        .attributes(tridentAttributes())
+                        .component(DataComponents.TOOL, TridentItem.createToolProperties())
+                        .enchantable(1)
+                        .component(DataComponents.WEAPON, new Weapon(1)))));
+    }
+
     /** Called once from the Abracadabra constructor, before the item register is attached. */
     public static void register() {
         registerTier(ALLTHEMODIUM);
         registerTier(VIBRANIUM);
         registerTier(UNOBTAINIUM);
         registerAlloyTools();
-        for (String metal : List.of("allthemodium", "vibranium", "unobtainium")) {
-            add(metal + "_brush", properties -> new BrushItem(unbreakable(properties.durability(DURABILITY))));
-        }
+        registerRangedGear();
     }
 }

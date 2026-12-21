@@ -1,9 +1,9 @@
 {
   "values": [
+    "abracadabra:salt_ore",
     "abracadabra:deepslate_salt_ore",
-    "abracadabra:end_salt_ore",
     "abracadabra:nether_salt_ore",
-    "abracadabra:other_salt_ore",
-    "abracadabra:salt_ore"
+    "abracadabra:end_salt_ore",
+    "abracadabra:other_salt_ore"
   ]
 }

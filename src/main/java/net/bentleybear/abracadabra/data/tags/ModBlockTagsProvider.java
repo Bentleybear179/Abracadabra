@@ -7,6 +7,8 @@ import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
+import net.bentleybear.abracadabra.registry.ModTweaks;
 import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 
 import net.minecraft.core.HolderLookup;
@@ -31,6 +33,9 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider registries) {
+
+        addCompressedTags();
+        ModTweaks.BLOCKS.forEach(block -> tag(BlockTags.MINEABLE_WITH_PICKAXE).add(block.get()));
 
         for (MaterialDefinition material : Materials.ALL) {
 
@@ -132,5 +137,31 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
 
             default -> null;
         };
+    }
+
+    /** Compressed blocks are mined like their base block. */
+    private void addCompressedTags() {
+        for (ModCompressedBlocks.Compressed compressed : ModCompressedBlocks.ALL.values()) {
+            Block block = compressed.block().get();
+            ModCompressedBlocks.Family family = compressed.family();
+            switch (family.tool()) {
+                case PICKAXE -> tag(BlockTags.MINEABLE_WITH_PICKAXE).add(block);
+                case AXE -> tag(BlockTags.MINEABLE_WITH_AXE).add(block);
+                case SHOVEL -> tag(BlockTags.MINEABLE_WITH_SHOVEL).add(block);
+                case HOE -> tag(BlockTags.MINEABLE_WITH_HOE).add(block);
+                case NONE -> {
+                }
+            }
+            switch (family.needs()) {
+                case STONE -> tag(BlockTags.NEEDS_STONE_TOOL).add(block);
+                case IRON -> tag(BlockTags.NEEDS_IRON_TOOL).add(block);
+                case DIAMOND -> tag(BlockTags.NEEDS_DIAMOND_TOOL).add(block);
+                case NONE -> {
+                }
+            }
+            String base = family.base().getPath();
+            if (ModCompressedBlocks.BEACON_BASES.contains(base)) tag(BlockTags.BEACON_BASE_BLOCKS).add(block);
+            if (ModCompressedBlocks.SOUL_FIRE_BASES.contains(base)) tag(BlockTags.SOUL_FIRE_BASE_BLOCKS).add(block);
+        }
     }
 }

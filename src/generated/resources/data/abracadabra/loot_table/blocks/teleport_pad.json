@@ -5,8 +5,8 @@
       "bonus_rolls": 0.0,
       "conditions": [
         {
-          "condition": "minecraft:block_state_property",
           "block": "abracadabra:teleport_pad",
+          "condition": "minecraft:block_state_property",
           "properties": {
             "return_pad": "false"
           }

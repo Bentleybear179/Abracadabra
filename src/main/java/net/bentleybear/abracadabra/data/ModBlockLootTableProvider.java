@@ -5,6 +5,8 @@ import java.util.Set;
 
 import net.bentleybear.abracadabra.block.TeleportPadBlock;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
+import net.bentleybear.abracadabra.registry.ModTweaks;
 import net.bentleybear.abracadabra.registry.ModItems;
 import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
@@ -111,6 +113,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         add(ModBlocks.SUSPICIOUS_CLAY.get(), noDrop());
         add(ModBlocks.SUSPICIOUS_SOUL_SAND.get(), noDrop());
         addTeleportPadLootTable();
+
+        ModTweaks.BLOCKS.forEach(block -> dropSelf(block.get()));
+        ModCompressedBlocks.ALL.values().forEach(compressed -> dropSelf(compressed.block().get()));
     }
 
     private void addTeleportPadLootTable() {
@@ -280,6 +285,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.getMaterialBlock("ancient_fern").get());
         dropSelf(ModBlocks.getMaterialBlock("ancient_herb").get());
         dropSelf(ModBlocks.getMaterialBlock("soul_herb").get());
+        dropSelf(ModBlocks.getMaterialBlock("demonic_herb").get());
 
         // Ancient stone blocks
 

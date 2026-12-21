@@ -1,5 +1,8 @@
 package net.bentleybear.abracadabra;
 
+import net.bentleybear.abracadabra.client.AlloyTridentRenderer;
+import net.bentleybear.abracadabra.client.PiglichRenderer;
+import net.bentleybear.abracadabra.entity.ModEntities;
 import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.minecraft.client.renderer.blockentity.BrushableBlockRenderer;
@@ -54,5 +57,7 @@ public class AbracadabraClient {
     @SubscribeEvent
     static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlocks.BRUSHABLE_BLOCK.get(), BrushableBlockRenderer::new);
+        event.registerEntityRenderer(ModEntities.PIGLICH.get(), PiglichRenderer::new);
+        event.registerEntityRenderer(ModEntities.ALLOY_TRIDENT.get(), AlloyTridentRenderer::new);
     }
 }

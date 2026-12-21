@@ -1,9 +1,9 @@
 {
   "values": [
+    "abracadabra:sulfur_ore",
     "abracadabra:deepslate_sulfur_ore",
-    "abracadabra:end_sulfur_ore",
     "abracadabra:nether_sulfur_ore",
-    "abracadabra:other_sulfur_ore",
-    "abracadabra:sulfur_ore"
+    "abracadabra:end_sulfur_ore",
+    "abracadabra:other_sulfur_ore"
   ]
 }

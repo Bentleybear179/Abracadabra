@@ -139,8 +139,11 @@ def special_wood_model(name, family):
         return True
     return False
 VINES = {'ancient_cave_vines', 'ancient_cave_vines_plant', 'suspicious_clay', 'suspicious_soul_sand'}
+# Compressed blocks and AllTheTweaks' shaped blocks have committed models.
+HAND_MADE_MODELS = {'blaze_rod_block', 'mini_nether', 'mini_end', 'mini_exit', 'trophy_atm'}
+
 for name in blocks:
-    if name in VINES:
+    if name in VINES or name in HAND_MADE_MODELS or re.fullmatch(r'.+_[1-9]x', name):
         continue
     if name == 'teleport_pad':
         for model_name, top_name in ((name, 'wayfinder_pad_top'), (name+'_return', 'wayfinder_pad_return_top')):
@@ -261,7 +264,8 @@ for metal in ('allthemodium', 'vibranium', 'unobtainium'):
     ids.add(name)
     for piece in ('helmet', 'chestplate', 'leggings', 'boots'):
         name = f'{metal}_{piece}'
-        flat(name, texture('item', name))
+        # The item definition is committed by hand: it picks a trimmed model per trim material.
+        write(f'models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': texture('item', name)}})
         ids.add(name)
 for tool, parent in (('sword', 'handheld'), ('pickaxe', 'handheld'), ('axe', 'handheld'),
                      ('shovel', 'handheld'), ('paxel', 'handheld'), ('mace', 'handheld_mace')):
@@ -273,6 +277,8 @@ for metal in ('allthemodium', 'vibranium', 'unobtainium'):
     ids.add(f'{metal}_brush')
 flat('piglich_heart', texture('item', 'piglich_heart'))
 ids.add('piglich_heart')
+flat('piglich_spawn_egg', texture('item', 'piglich_spawn_egg'))
+ids.add('piglich_spawn_egg')
 flat('soul_berries', texture('item', 'soul_berries'))
 ids.add('soul_berries')
 for name in re.findall(r'registerFood\("([a-z_]+)"', item_source):

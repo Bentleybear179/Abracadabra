@@ -33,11 +33,7 @@ public final class ModOtherBiomeProvider {
                 createBiome(miningGeneration.build())
         );
 
-        // OTHER DIMENSION BIOME
-        context.register(
-                ModBiomeModifierProvider.OTHER_BIOME,
-                createBiome(BiomeGenerationSettings.EMPTY)
-        );
+        // The Other's seven biomes are hand-written JSON in src/main/resources.
     }
 
     // --------------------------------------------------
@@ -60,7 +56,6 @@ public final class ModOtherBiomeProvider {
                                 .build()
                 )
 
-                // Mining uses direct features; Other still uses biome modifiers.
                 .generationSettings(generation)
 
                 .mobSpawnSettings(

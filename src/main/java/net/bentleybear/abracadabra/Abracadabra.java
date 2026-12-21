@@ -2,9 +2,12 @@
 package net.bentleybear.abracadabra;
 
 import com.mojang.logging.LogUtils;
+import net.bentleybear.abracadabra.entity.ModEntities;
 import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModEquipment;
+import net.bentleybear.abracadabra.registry.ModTweaks;
 import net.bentleybear.abracadabra.registry.ModItems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -29,8 +32,11 @@ public class Abracadabra {
     public Abracadabra(IEventBus modEventBus) {
 
         ModBlocks.register();
+        ModTweaks.register();
+        ModCompressedBlocks.register();
         ModEquipment.register();
         ModFluids.register(modEventBus);
+        ModEntities.register(modEventBus);
 
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
@@ -217,8 +223,37 @@ public class Abracadabra {
                             output.accept(ModItems.ALLTHEMODIUM_CARROT.get());
                             output.accept(ModItems.SOUL_BERRIES.get());
                             output.accept(ModItems.PIGLICH_HEART.get());
+                            output.accept(ModItems.PIGLICH_SPAWN_EGG.get());
                             ModFluids.ALL.forEach(fluid -> output.accept(fluid.bucket().get()));
                         })
+                        .build()
+        );
+
+        // --------------------------------------------------
+        // TAB 5: TWEAKS (AllTheTweaks items and storage blocks)
+        // --------------------------------------------------
+
+        CREATIVE_MODE_TABS.register(
+                "tweaks",
+                () -> CreativeModeTab.builder()
+                        .title(Component.translatable("itemGroup.abracadabra.tweaks"))
+                        .icon(() -> new ItemStack(ModTweaks.ATM_STAR.get()))
+                        .displayItems((parameters, output) ->
+                                ModTweaks.ITEMS.forEach(item -> output.accept(item.get())))
+                        .build()
+        );
+
+        // --------------------------------------------------
+        // TAB 6: COMPRESSED BLOCKS
+        // --------------------------------------------------
+
+        CREATIVE_MODE_TABS.register(
+                "compressed",
+                () -> CreativeModeTab.builder()
+                        .title(Component.translatable("itemGroup.abracadabra.compressed"))
+                        .icon(() -> new ItemStack(ModCompressedBlocks.ALL.get("cobblestone_9x").block().get()))
+                        .displayItems((parameters, output) ->
+                                ModCompressedBlocks.ALL.values().forEach(block -> output.accept(block.block().get())))
                         .build()
         );
     }

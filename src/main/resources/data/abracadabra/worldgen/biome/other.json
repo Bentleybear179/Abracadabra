@@ -1,29 +1,35 @@
 {
-  "has_precipitation": false,
-  "temperature": 0.8,
-  "downfall": 0.0,
   "attributes": {
-    "minecraft:visual/sky_color": "#c69b70",
-    "minecraft:visual/fog_color": "#8a705d",
-    "minecraft:visual/water_fog_color": "#594638"
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      }
+    },
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:white_ash"
+        },
+        "probability": 0.118093334
+      }
+    ],
+    "minecraft:visual/fog_color": "#330303",
+    "minecraft:visual/sky_color": "#330303",
+    "minecraft:visual/water_fog_color": "#330303"
   },
+  "carvers": [
+    "minecraft:cave_extra_underground",
+    "minecraft:cave"
+  ],
+  "downfall": 0.0,
   "effects": {
-    "water_color": "#799c65",
-    "grass_color": "#78834b",
-    "foliage_color": "#66783c"
+    "foliage_color": "#1b4745",
+    "grass_color": "#1b4745",
+    "water_color": "#330303"
   },
-  "spawners": {
-    "monster": [],
-    "creature": [],
-    "ambient": [],
-    "axolotls": [],
-    "underground_water_creature": [],
-    "water_creature": [],
-    "water_ambient": [],
-    "misc": []
-  },
-  "spawn_costs": {},
-  "carvers": [],
   "features": [
     [],
     [],
@@ -31,10 +37,85 @@
     [],
     [],
     [],
+    [
+      "abracadabra:other/ore_coal",
+      "abracadabra:other/ore_copper",
+      "abracadabra:other/ore_iron",
+      "abracadabra:other/ore_gold",
+      "abracadabra:other/ore_redstone",
+      "abracadabra:other/ore_lapis",
+      "abracadabra:other/ore_diamond",
+      "abracadabra:other/ore_emerald",
+      "abracadabra:other/other_allthemodium",
+      "abracadabra:other/other_vibranium",
+      "abracadabra:other/ore_aluminum",
+      "abracadabra:other/ore_lead",
+      "abracadabra:other/ore_nickel",
+      "abracadabra:other/ore_osmium",
+      "abracadabra:other/ore_platinum",
+      "abracadabra:other/ore_silver",
+      "abracadabra:other/ore_tin",
+      "abracadabra:other/ore_uranium",
+      "abracadabra:other/ore_zinc",
+      "abracadabra:other/ore_iridium",
+      "abracadabra:other/ore_ruby",
+      "abracadabra:other/ore_peridot",
+      "abracadabra:other/ore_sapphire",
+      "abracadabra:other/ore_cinnabar",
+      "abracadabra:other/ore_fluorite",
+      "abracadabra:other/ore_salt",
+      "abracadabra:other/ore_sulfur"
+    ],
     [],
     [],
-    [],
-    [],
+    [
+      "abracadabra:cave_vines",
+      "abracadabra:trees/ancient"
+    ],
     []
-  ]
+  ],
+  "has_precipitation": false,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [],
+    "misc": [],
+    "monster": [
+      {
+        "type": "minecraft:skeleton",
+        "maxCount": 15,
+        "minCount": 5,
+        "weight": 30
+      },
+      {
+        "type": "minecraft:ghast",
+        "maxCount": 4,
+        "minCount": 4,
+        "weight": 50
+      },
+      {
+        "type": "minecraft:wither_skeleton",
+        "maxCount": 4,
+        "minCount": 1,
+        "weight": 140
+      },
+      {
+        "type": "minecraft:blaze",
+        "maxCount": 5,
+        "minCount": 2,
+        "weight": 100
+      },
+      {
+        "type": "minecraft:enderman",
+        "maxCount": 8,
+        "minCount": 4,
+        "weight": 10
+      }
+    ],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "temperature": 1.0
 }

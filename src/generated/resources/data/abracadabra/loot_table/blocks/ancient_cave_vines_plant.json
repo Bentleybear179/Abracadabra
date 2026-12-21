@@ -3,18 +3,18 @@
   "pools": [
     {
       "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "block": "abracadabra:ancient_cave_vines_plant",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "berries": "true"
+          }
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:item",
-          "conditions": [
-            {
-              "block": "abracadabra:ancient_cave_vines_plant",
-              "condition": "minecraft:block_state_property",
-              "properties": {
-                "berries": "true"
-              }
-            }
-          ],
           "name": "abracadabra:soul_berries"
         }
       ],

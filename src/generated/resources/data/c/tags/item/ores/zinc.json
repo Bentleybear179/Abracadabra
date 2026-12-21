@@ -1,9 +1,9 @@
 {
   "values": [
+    "abracadabra:zinc_ore",
     "abracadabra:deepslate_zinc_ore",
-    "abracadabra:end_zinc_ore",
     "abracadabra:nether_zinc_ore",
-    "abracadabra:other_zinc_ore",
-    "abracadabra:zinc_ore"
+    "abracadabra:end_zinc_ore",
+    "abracadabra:other_zinc_ore"
   ]
 }

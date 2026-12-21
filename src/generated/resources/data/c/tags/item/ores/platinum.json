@@ -1,9 +1,9 @@
 {
   "values": [
+    "abracadabra:platinum_ore",
     "abracadabra:deepslate_platinum_ore",
-    "abracadabra:end_platinum_ore",
     "abracadabra:nether_platinum_ore",
-    "abracadabra:other_platinum_ore",
-    "abracadabra:platinum_ore"
+    "abracadabra:end_platinum_ore",
+    "abracadabra:other_platinum_ore"
   ]
 }

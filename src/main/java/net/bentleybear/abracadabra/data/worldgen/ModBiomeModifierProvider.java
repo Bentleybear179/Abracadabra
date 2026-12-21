@@ -1,9 +1,6 @@
 
 package net.bentleybear.abracadabra.data.worldgen;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
@@ -34,9 +31,6 @@ public final class ModBiomeModifierProvider {
 
     public static final ResourceKey<Biome> MINING_BIOME =
             biomeKey("mining");
-
-    public static final ResourceKey<Biome> OTHER_BIOME =
-            biomeKey("other");
 
     private static ResourceKey<Biome> biomeKey(String name) {
         return ResourceKey.create(
@@ -81,42 +75,6 @@ public final class ModBiomeModifierProvider {
         // Mining ores are declared directly in the mining biome, so flat
         // generation can build its decoration settings from the full list.
         // Do not also add them as a modifier (would risk duplicate placement).
-
-        // ==================================================
-        // OTHER DIMENSION
-        // ==================================================
-
-        List<Holder<PlacedFeature>> otherFeatures =
-                new ArrayList<>();
-
-        for (ResourceKey<PlacedFeature> featureKey :
-                ModOtherPlacedFeatureProvider.featureKeys()) {
-
-            otherFeatures.add(
-                    placedFeatures.getOrThrow(featureKey)
-            );
-        }
-
-        context.register(
-                modifierKey("add_other_dimension_ores"),
-                new BiomeModifiers.AddFeaturesBiomeModifier(
-                        HolderSet.direct(
-                                biomes.getOrThrow(OTHER_BIOME)
-                        ),
-                        HolderSet.direct(otherFeatures),
-                        GenerationStep.Decoration.UNDERGROUND_ORES
-                )
-        );
-
-        // Original woodlands grow only in the Other, not in the vanilla biomes.
-        context.register(modifierKey("add_other_trees"),
-                new BiomeModifiers.AddFeaturesBiomeModifier(
-                        HolderSet.direct(biomes.getOrThrow(OTHER_BIOME)),
-                        HolderSet.direct(
-                                placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("ancient")),
-                                placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("soul")),
-                                placedFeatures.getOrThrow(ModWoodWorldgen.placedKey("demonic"))),
-                        GenerationStep.Decoration.VEGETAL_DECORATION));
 
         // ==================================================
         // ALLTHEMODIUM - OVERWORLD
