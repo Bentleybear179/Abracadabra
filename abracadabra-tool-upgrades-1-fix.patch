@@ -1,0 +1,39 @@
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/Ability.java b/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
+index d18e3e1..a6ff333 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
+@@ -79,7 +79,7 @@ public enum Ability implements StringRepresentable {
+         return id;
+     }
+ 
+-    public Component name() {
++    public Component displayName() {
+         return Component.translatable("ability.abracadabra." + id);
+     }
+ 
+diff --git a/src/main/java/net/bentleybear/abracadabra/client/AbilityClient.java b/src/main/java/net/bentleybear/abracadabra/client/AbilityClient.java
+index 793b7c3..b679df6 100644
+--- a/src/main/java/net/bentleybear/abracadabra/client/AbilityClient.java
++++ b/src/main/java/net/bentleybear/abracadabra/client/AbilityClient.java
+@@ -73,7 +73,7 @@ public final class AbilityClient {
+         for (Ability ability : Ability.values()) {
+             if (!abilities.has(ability)) continue;
+             int setting = abilities.setting(ability);
+-            tooltip.add(Component.literal(" ").append(ability.name()).append(": ").append(ability.settingName(setting))
++            tooltip.add(Component.literal(" ").append(ability.displayName()).append(": ").append(ability.settingName(setting))
+                     .withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+         }
+         tooltip.add(Component.translatable("tooltip.abracadabra.abilities_key", TOOL_SETTINGS.getTranslatedKeyMessage())
+diff --git a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+index 0626028..b2e2276 100644
+--- a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
++++ b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+@@ -73,7 +73,7 @@ public class AbilitySettingsScreen extends Screen {
+             y += 14;
+             for (Ability ability : Ability.values()) {
+                 if (!entry.getValue().has(ability)) continue;
+-                Component label = ability.name().copy().append(": ").append(ability.settingName(entry.getValue().setting(ability)));
++                Component label = ability.displayName().copy().append(": ").append(ability.settingName(entry.getValue().setting(ability)));
+                 addRenderableWidget(Button.builder(label,
+                                 button -> ClientPacketDistributor.sendToServer(new ToggleAbilityPayload(slot, ability)))
+                         .bounds(x, y, COLUMN_WIDTH - 10, 20)

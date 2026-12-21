@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
 import net.bentleybear.abracadabra.entity.ModEntities;
 import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.bentleybear.abracadabra.registry.ModTweaks;
@@ -37,6 +38,7 @@ public class Abracadabra {
         ModEquipment.register();
         ModFluids.register(modEventBus);
         ModEntities.register(modEventBus);
+        ModAbilities.register(modEventBus);
 
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
@@ -219,6 +221,8 @@ public class Abracadabra {
                         .displayItems((parameters, output) -> {
                             ModEquipment.EQUIPMENT.values()
                                     .forEach(item -> output.accept(item.get()));
+                            output.accept(ModAbilities.BLANK.get());
+                            ModAbilities.UPGRADES.values().forEach(item -> output.accept(item.get()));
                             output.accept(ModItems.ALLTHEMODIUM_APPLE.get());
                             output.accept(ModItems.ALLTHEMODIUM_CARROT.get());
                             output.accept(ModItems.SOUL_BERRIES.get());

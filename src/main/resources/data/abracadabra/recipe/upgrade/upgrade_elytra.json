@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "ingredients": [
+    "abracadabra:upgrade_blank",
+    "minecraft:elytra"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_elytra"
+  }
+}

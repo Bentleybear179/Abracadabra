@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "b": "abracadabra:upgrade_blank",
+    "e": "minecraft:kelp",
+    "f": "minecraft:prismarine_shard",
+    "g": "#c:ingots/gold",
+    "p": "minecraft:pufferfish"
+  },
+  "pattern": [
+    "fep",
+    "gbg",
+    "pef"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_waterbreathing"
+  }
+}

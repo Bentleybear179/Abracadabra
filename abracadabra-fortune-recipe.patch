@@ -1,0 +1,20 @@
+diff --git a/src/main/resources/data/abracadabra/recipe/upgrade/upgrade_fortune.json b/src/main/resources/data/abracadabra/recipe/upgrade/upgrade_fortune.json
+index 84cb24d..bfe1f6e 100644
+--- a/src/main/resources/data/abracadabra/recipe/upgrade/upgrade_fortune.json
++++ b/src/main/resources/data/abracadabra/recipe/upgrade/upgrade_fortune.json
+@@ -4,13 +4,12 @@
+   "group": "abracadabra_upgrades",
+   "key": {
+     "b": "abracadabra:upgrade_blank",
+-    "e": "#c:gems/emerald",
+     "l": "#c:storage_blocks/lapis"
+   },
+   "pattern": [
+-    " e ",
++    "lll",
+     "lbl",
+-    " e "
++    "lll"
+   ],
+   "result": {
+     "id": "abracadabra:upgrade_fortune"

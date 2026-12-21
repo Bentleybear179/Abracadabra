@@ -1,0 +1,169 @@
+diff --git a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+index b2e2276..c99e4b3 100644
+--- a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
++++ b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+@@ -10,10 +10,14 @@ import net.bentleybear.abracadabra.ability.Ability;
+ import net.bentleybear.abracadabra.ability.ModAbilities;
+ import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
+ 
++import net.minecraft.ChatFormatting;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+-import net.minecraft.client.gui.components.Button;
++import net.minecraft.client.gui.components.AbstractButton;
++import net.minecraft.client.gui.components.Tooltip;
++import net.minecraft.client.gui.narration.NarrationElementOutput;
+ import net.minecraft.client.gui.screens.Screen;
++import net.minecraft.client.input.InputWithModifiers;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.world.entity.EquipmentSlot;
+ import net.minecraft.world.entity.player.Player;
+@@ -22,21 +26,29 @@ import net.minecraft.world.item.ItemStack;
+ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+ 
+ /**
+- * Lists the abilities on your held tool and worn armor, one button each. Clicking a
+- * button steps that ability to its next setting (on/off, or a size for the hammer).
++ * Your held tool and worn armor, one row each, with a tile per ability showing its
++ * upgrade's icon. Click a tile to switch the ability on or off; the hammer steps
++ * through its sizes. Green border = on, red = off.
+  */
+ public class AbilitySettingsScreen extends Screen {
+ 
+     private static final List<EquipmentSlot> SLOTS = List.of(
+             EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+-    private static final int COLUMN_WIDTH = 170;
+-    private static final int ROW = 22;
+ 
+-    private record Heading(Component text, int x, int y) {
++    private static final int TILE = 30;
++    private static final int GAP = 4;
++    private static final int ROW_HEIGHT = TILE + 18;
++    private static final int TILES_LEFT = 30;
++
++    private record Row(ItemStack item, int y) {
+     }
+ 
+-    private final List<Heading> headings = new ArrayList<>();
++    private final List<Row> rows = new ArrayList<>();
+     private Map<EquipmentSlot, Abilities> shown = Map.of();
++    private int panelX;
++    private int panelWidth;
++    private int panelY;
++    private int panelHeight;
+ 
+     public AbilitySettingsScreen() {
+         super(Component.translatable("screen.abracadabra.tool_settings"));
+@@ -57,30 +69,28 @@ public class AbilitySettingsScreen extends Screen {
+ 
+     @Override
+     protected void init() {
+-        headings.clear();
++        rows.clear();
+         Player player = Minecraft.getInstance().player;
+         if (player == null) return;
+         shown = current(player);
+ 
+-        // One column per item, side by side.
+-        int columns = Math.max(1, shown.size());
+-        int x = (width - columns * COLUMN_WIDTH) / 2 + 5;
++        int mostTiles = shown.values().stream().mapToInt(a -> a.settings().size()).max().orElse(0);
++        panelWidth = Math.max(200, TILES_LEFT + mostTiles * (TILE + GAP) + 6);
++        panelHeight = 30 + shown.size() * ROW_HEIGHT;
++        panelX = (width - panelWidth) / 2;
++        panelY = Math.max(10, (height - panelHeight) / 2);
++
++        int y = panelY + 26;
+         for (var entry : shown.entrySet()) {
+             EquipmentSlot slot = entry.getKey();
+-            ItemStack stack = player.getItemBySlot(slot);
+-            int y = 40;
+-            headings.add(new Heading(stack.getHoverName(), x, y));
+-            y += 14;
++            rows.add(new Row(player.getItemBySlot(slot), y));
++            int x = panelX + TILES_LEFT;
+             for (Ability ability : Ability.values()) {
+                 if (!entry.getValue().has(ability)) continue;
+-                Component label = ability.displayName().copy().append(": ").append(ability.settingName(entry.getValue().setting(ability)));
+-                addRenderableWidget(Button.builder(label,
+-                                button -> ClientPacketDistributor.sendToServer(new ToggleAbilityPayload(slot, ability)))
+-                        .bounds(x, y, COLUMN_WIDTH - 10, 20)
+-                        .build());
+-                y += ROW;
++                addRenderableWidget(new AbilityTile(x, y + 12, slot, ability, entry.getValue().setting(ability)));
++                x += TILE + GAP;
+             }
+-            x += COLUMN_WIDTH;
++            y += ROW_HEIGHT;
+         }
+     }
+ 
+@@ -97,15 +107,64 @@ public class AbilitySettingsScreen extends Screen {
+ 
+     @Override
+     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+-        graphics.centeredText(font, title, width / 2, 16, 0xFFFFFFFF);
+-        for (Heading heading : headings) {
+-            graphics.text(font, heading.text(), heading.x(), heading.y(), 0xFFFFD866);
++        graphics.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xD0101018);
++        graphics.outline(panelX, panelY, panelWidth, panelHeight, 0xFF6A5ACD);
++        graphics.centeredText(font, title, width / 2, panelY + 8, 0xFFFFFFFF);
++        for (Row row : rows) {
++            graphics.item(row.item(), panelX + 8, row.y() + 19);
++            graphics.text(font, row.item().getHoverName(), panelX + TILES_LEFT, row.y(), 0xFFFFD866);
+         }
++        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+     }
+ 
+     @Override
+     public boolean isPauseScreen() {
+         return false;
+     }
++
++    /** One ability: its upgrade's icon over its setting, framed green when on and red when off. */
++    private static class AbilityTile extends AbstractButton {
++
++        private final EquipmentSlot slot;
++        private final Ability ability;
++        private final int setting;
++        private final ItemStack icon;
++
++        AbilityTile(int x, int y, EquipmentSlot slot, Ability ability, int setting) {
++            super(x, y, TILE, TILE, ability.displayName());
++            this.slot = slot;
++            this.ability = ability;
++            this.setting = setting;
++            this.icon = new ItemStack(ModAbilities.UPGRADES.get(ability).get());
++            setTooltip(Tooltip.create(ability.displayName().copy().withStyle(ChatFormatting.GOLD)
++                    .append(Component.literal(": ").append(ability.settingName(setting))
++                            .withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.RED))
++                    .append("\n")
++                    .append(Component.translatable("ability.abracadabra." + ability.id() + ".desc").withStyle(ChatFormatting.GRAY))));
++        }
++
++        @Override
++        public void onPress(InputWithModifiers input) {
++            ClientPacketDistributor.sendToServer(new ToggleAbilityPayload(slot, ability));
++        }
++
++        @Override
++        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
++            boolean on = setting > 0;
++            int x = getX();
++            int y = getY();
++            graphics.fill(x, y, x + width, y + height, on ? 0xFF1E3A1E : 0xFF2A1414);
++            if (isHoveredOrFocused()) graphics.fill(x, y, x + width, y + height, 0x30FFFFFF);
++            graphics.outline(x, y, width, height, on ? 0xFF55FF55 : 0xFFCC3333);
++            graphics.item(icon, x + (width - 16) / 2, y + 2);
++            var font = Minecraft.getInstance().font;
++            graphics.centeredText(font, ability.settingName(setting), x + width / 2, y + height - 10,
++                    on ? 0xFF55FF55 : 0xFF999999);
++        }
++
++        @Override
++        protected void updateWidgetNarration(NarrationElementOutput output) {
++            defaultButtonNarrationText(output);
++        }
++    }
+ }

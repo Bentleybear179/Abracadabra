@@ -1,0 +1,84 @@
+package net.bentleybear.abracadabra.ability;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
+import com.mojang.serialization.Codec;
+
+import io.netty.buffer.ByteBuf;
+
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+
+/**
+ * The abilities installed on one item, each with its current setting (0 = off).
+ * Stored on the item as the {@code abracadabra:abilities} component. The
+ * {@code abracadabra:ability_keys} component reuses it to hold each ability's key code, and
+ * {@code abracadabra:ability_levels} to hold how many Fortune upgrades are installed, and
+ * {@code abracadabra:ability_cooldowns} to hold the game time each active ability is ready again.
+ */
+public record Abilities(Map<Ability, Integer> settings) {
+
+    public static final Abilities NONE = new Abilities(Map.of());
+
+    public static final Codec<Abilities> CODEC =
+            Codec.unboundedMap(Ability.CODEC, Codec.INT).xmap(Abilities::new, Abilities::settings);
+    public static final StreamCodec<ByteBuf, Abilities> STREAM_CODEC =
+            ByteBufCodecs.map(HashMap::new, Ability.STREAM_CODEC, ByteBufCodecs.VAR_INT).map(Abilities::new, a -> new HashMap<>(a.settings()));
+
+    public Abilities {
+        settings = Collections.unmodifiableMap(settings.isEmpty() ? Map.of() : new EnumMap<>(settings));
+    }
+
+    public boolean has(Ability ability) {
+        return settings.containsKey(ability);
+    }
+
+    /** The current setting, 0 or less if off (Fortune keeps its level as a negative), 0 if not installed. */
+    public int setting(Ability ability) {
+        return settings.getOrDefault(ability, 0);
+    }
+
+    public boolean isOn(Ability ability) {
+        return setting(ability) > 0;
+    }
+
+    public Abilities with(Ability ability, int setting) {
+        Map<Ability, Integer> copy = new EnumMap<>(Ability.class);
+        copy.putAll(settings);
+        copy.put(ability, setting);
+        return new Abilities(copy);
+    }
+
+    public Abilities without(Ability ability) {
+        Map<Ability, Integer> copy = new EnumMap<>(Ability.class);
+        copy.putAll(settings);
+        copy.remove(ability);
+        return new Abilities(copy);
+    }
+
+    /** Sets an ability, switching off its rival (Fortune or Silk Touch) if it is now on. */
+    public Abilities set(Ability ability, int setting) {
+        Abilities result = with(ability, setting);
+        Ability rival = ability.rival();
+        return setting > 0 && rival != null && has(rival) ? result.with(rival, off(rival, setting(rival))) : result;
+    }
+
+    /**
+     * Steps to the next setting up to {@code max}, wrapping round to off. Fortune instead
+     * switches off and back on at the level picked on its slider.
+     */
+    public Abilities cycle(Ability ability, int max) {
+        if (!has(ability)) return this;
+        int setting = setting(ability);
+        if (ability.maxUpgrades() == 1) return set(ability, (setting + 1) % (max + 1));
+        return set(ability, setting > 0 ? off(ability, setting) : setting < 0 ? Math.min(-setting, max) : max);
+    }
+
+    /** Fortune remembers its level while off by storing it as a negative number. */
+    private static int off(Ability ability, int setting) {
+        return ability.maxUpgrades() > 1 ? -Math.abs(setting) : 0;
+    }
+}

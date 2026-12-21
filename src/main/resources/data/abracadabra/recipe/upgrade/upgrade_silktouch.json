@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "b": "abracadabra:upgrade_blank",
+    "s": "#c:strings",
+    "g": "#c:gems/diamond"
+  },
+  "pattern": [
+    " s ",
+    "gbg",
+    " s "
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_silktouch"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "b": "abracadabra:upgrade_blank",
+    "f": "#minecraft:leaves"
+  },
+  "pattern": [
+    "   ",
+    "fbf",
+    "   "
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_leafbreaker"
+  }
+}

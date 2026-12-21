@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "a": "minecraft:magma_cream",
+    "b": "abracadabra:upgrade_blank",
+    "e": "minecraft:blaze_rod",
+    "f": "minecraft:water_bucket"
+  },
+  "pattern": [
+    "aea",
+    "fbf",
+    "aea"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_extinguish"
+  }
+}

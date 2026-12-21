@@ -1,0 +1,152 @@
+package net.bentleybear.abracadabra.ability;
+
+import java.util.Set;
+
+import com.mojang.serialization.Codec;
+
+import io.netty.buffer.ByteBuf;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.ItemStack;
+
+import static net.bentleybear.abracadabra.ability.GearKind.AXE;
+import static net.bentleybear.abracadabra.ability.GearKind.BOOTS;
+import static net.bentleybear.abracadabra.ability.GearKind.CHESTPLATE;
+import static net.bentleybear.abracadabra.ability.GearKind.HELMET;
+import static net.bentleybear.abracadabra.ability.GearKind.HOE;
+import static net.bentleybear.abracadabra.ability.GearKind.LEGGINGS;
+import static net.bentleybear.abracadabra.ability.GearKind.PICKAXE;
+import static net.bentleybear.abracadabra.ability.GearKind.SHOVEL;
+import static net.bentleybear.abracadabra.ability.GearKind.SWORD;
+
+/**
+ * Abilities that upgrades add to tools and armor, from Just Dire Things.
+ *
+ * Each one fits some kinds of gear from a minimum tier up ({@link GearKind#tier}).
+ * {@code settings} is how many "on" settings it has: 1 for a plain on/off switch,
+ * more for abilities like the hammer whose size can be chosen. A stored setting of
+ * 0 is off.
+ */
+public enum Ability implements StringRepresentable {
+    HAMMER("hammer", 2, 3, PICKAXE, SHOVEL, HOE),
+    ORE_MINER("oreminer", 1, 1, PICKAXE),
+    TREE_FELLER("treefeller", 1, 1, AXE),
+    LEAF_BREAKER("leafbreaker", 1, 1, AXE),
+    LAWNMOWER("lawnmower", 1, 1, SHOVEL),
+    SKY_SWEEPER("skysweeper", 1, 1, SHOVEL),
+    SMELTER("smelter", 2, 1, PICKAXE, AXE, SHOVEL),
+    DROP_TELEPORT("dropteleport", 3, 1, PICKAXE, AXE, SHOVEL, HOE, SWORD),
+    INSTANT_BREAK("instabreak", 4, 1, PICKAXE, AXE, SHOVEL),
+    FORTUNE("fortune", 1, 10, PICKAXE, AXE, SHOVEL, HOE),
+    SILK_TOUCH("silktouch", 1, 1, PICKAXE, AXE, SHOVEL, HOE),
+    // Armor (ArmorAbilities)
+    NIGHT_VISION("nightvision", 3, 1, HELMET),
+    WATER_BREATHING("waterbreathing", 3, 1, HELMET),
+    FLIGHT("flight", 4, 1, CHESTPLATE),
+    ELYTRA("elytra", 3, 1, CHESTPLATE),
+    LAVA_IMMUNITY("lavaimmunity", 4, 1, CHESTPLATE),
+    WALK_SPEED("walkspeed", 1, 3, LEGGINGS),
+    RUN_SPEED("runspeed", 1, 3, LEGGINGS),
+    SWIM_SPEED("swimspeed", 2, 3, LEGGINGS),
+    STEP_HEIGHT("stepheight", 1, 1, BOOTS),
+    JUMP_BOOST("jumpboost", 1, 3, BOOTS),
+    NEGATE_FALL_DAMAGE("negatefalldamage", 3, 1, BOOTS),
+    // Active: used with their key, then on cooldown (ActiveAbilities)
+    DEBUFF_REMOVER("debuffremover", 4, 1, HELMET),
+    INVULNERABILITY("invulnerability", 1, 1, CHESTPLATE),
+    EXTINGUISH("extinguish", 2, 1, CHESTPLATE),
+    DEATH_PROTECTION("deathprotection", 4, 1, CHESTPLATE),
+    DECOY("decoy", 3, 1, LEGGINGS),
+    GROUND_STOMP("groundstomp", 2, 1, BOOTS),
+    EARTHQUAKE("earthquake", 4, 1, BOOTS),
+    CAUTERIZE_WOUNDS("cauterizewounds", 2, 1, SWORD),
+    ORE_SCANNER("orescanner", 1, 1, PICKAXE),
+    ORE_XRAY("orexray", 4, 1, PICKAXE);
+
+    public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
+    public static final StreamCodec<ByteBuf, Ability> STREAM_CODEC =
+            ByteBufCodecs.idMapper(id -> values()[id], Ability::ordinal);
+
+    private final String id;
+    private final int minTier;
+    private final int settings;
+    private final Set<GearKind> kinds;
+
+    Ability(String id, int minTier, int settings, GearKind... kinds) {
+        this.id = id;
+        this.minTier = minTier;
+        this.settings = settings;
+        this.kinds = Set.of(kinds);
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public int settings() {
+        return settings;
+    }
+
+    public Set<GearKind> kinds() {
+        return kinds;
+    }
+
+    public int minTier() {
+        return minTier;
+    }
+
+    /** Whether this ability can be installed on {@code stack}. */
+    public boolean fits(ItemStack stack) {
+        return GearKind.tier(stack) >= minTier && GearKind.of(stack).stream().anyMatch(kinds::contains);
+    }
+
+    @Override
+    public String getSerializedName() {
+        return id;
+    }
+
+    public Component displayName() {
+        return Component.translatable("ability.abracadabra." + id);
+    }
+
+    /** "On", "Off", or a named setting such as "5x5". */
+    /** How many of this upgrade one item can take. Each extra Fortune upgrade adds a level, up to 10. */
+    public int maxUpgrades() {
+        return this == FORTUNE ? settings : 1;
+    }
+
+    /** Seconds before an active ability can be used again; 0 for the others. */
+    public int cooldownSeconds() {
+        return switch (this) {
+            case DEBUFF_REMOVER, INVULNERABILITY, CAUTERIZE_WOUNDS, ORE_XRAY -> 60;
+            case EXTINGUISH, GROUND_STOMP -> 10;
+            case DECOY, EARTHQUAKE -> 30;
+            case ORE_SCANNER -> 20;
+            case DEATH_PROTECTION -> 300;
+            default -> 0;
+        };
+    }
+
+    /** Whether its key uses the ability instead of switching it on and off. Death Protection works by itself. */
+    public boolean usedWithKey() {
+        return cooldownSeconds() > 0 && this != DEATH_PROTECTION;
+    }
+
+    /** The ability that is switched off when this one is switched on. */
+    public Ability rival() {
+        return switch (this) {
+            case FORTUNE -> SILK_TOUCH;
+            case SILK_TOUCH -> FORTUNE;
+            default -> null;
+        };
+    }
+
+    public Component settingName(int setting) {
+        if (setting <= 0) return Component.translatable("ability.abracadabra.off");
+        if (settings == 1) return Component.translatable("ability.abracadabra.on");
+        return Component.translatable("ability.abracadabra." + id + "." + setting);
+    }
+}

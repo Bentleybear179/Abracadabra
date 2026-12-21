@@ -1,0 +1,211 @@
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/Abilities.java b/src/main/java/net/bentleybear/abracadabra/ability/Abilities.java
+index 8d7ce22..d43d082 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/Abilities.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/Abilities.java
+@@ -35,7 +35,7 @@ public record Abilities(Map<Ability, Integer> settings) {
+         return settings.containsKey(ability);
+     }
+ 
+-    /** The current setting, 0 if off or not installed. */
++    /** The current setting, 0 or less if off (Fortune keeps its level as a negative), 0 if not installed. */
+     public int setting(Ability ability) {
+         return settings.getOrDefault(ability, 0);
+     }
+@@ -62,11 +62,22 @@ public record Abilities(Map<Ability, Integer> settings) {
+     public Abilities set(Ability ability, int setting) {
+         Abilities result = with(ability, setting);
+         Ability rival = ability.rival();
+-        return setting > 0 && rival != null && has(rival) ? result.with(rival, 0) : result;
++        return setting > 0 && rival != null && has(rival) ? result.with(rival, off(rival, setting(rival))) : result;
+     }
+ 
+-    /** Steps to the next setting up to {@code max}, wrapping round to off. */
++    /**
++     * Steps to the next setting up to {@code max}, wrapping round to off. Fortune instead
++     * switches off and back on at the level picked on its slider.
++     */
+     public Abilities cycle(Ability ability, int max) {
+-        return has(ability) ? set(ability, (setting(ability) + 1) % (max + 1)) : this;
++        if (!has(ability)) return this;
++        int setting = setting(ability);
++        if (ability.maxUpgrades() == 1) return set(ability, (setting + 1) % (max + 1));
++        return set(ability, setting > 0 ? off(ability, setting) : setting < 0 ? Math.min(-setting, max) : max);
++    }
++
++    /** Fortune remembers its level while off by storing it as a negative number. */
++    private static int off(Ability ability, int setting) {
++        return ability.maxUpgrades() > 1 ? -Math.abs(setting) : 0;
+     }
+ }
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/Ability.java b/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
+index 659274b..5dbf7c3 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
+@@ -101,7 +101,7 @@ public enum Ability implements StringRepresentable {
+     }
+ 
+     public Component settingName(int setting) {
+-        if (setting == 0) return Component.translatable("ability.abracadabra.off");
++        if (setting <= 0) return Component.translatable("ability.abracadabra.off");
+         if (settings == 1) return Component.translatable("ability.abracadabra.on");
+         return Component.translatable("ability.abracadabra." + id + "." + setting);
+     }
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/ToggleAbilityPayload.java b/src/main/java/net/bentleybear/abracadabra/ability/ToggleAbilityPayload.java
+index d83b37c..f7bcabb 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/ToggleAbilityPayload.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/ToggleAbilityPayload.java
+@@ -53,11 +53,39 @@ public record ToggleAbilityPayload(int slot, Ability ability) implements CustomP
+         }
+     }
+ 
++    /** Sent by the Fortune slider: set an ability to a level, 0 for off. */
++    public record SetLevel(int slot, Ability ability, int level) implements CustomPacketPayload {
++
++        public static final Type<SetLevel> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "set_ability_level"));
++
++        public static final StreamCodec<RegistryFriendlyByteBuf, SetLevel> STREAM_CODEC = StreamCodec.composite(
++                ByteBufCodecs.VAR_INT, SetLevel::slot,
++                Ability.STREAM_CODEC, SetLevel::ability,
++                ByteBufCodecs.VAR_INT, SetLevel::level,
++                SetLevel::new);
++
++        @Override
++        public Type<SetLevel> type() {
++            return TYPE;
++        }
++    }
++
+     @SubscribeEvent
+     static void register(RegisterPayloadHandlersEvent event) {
+         var registrar = event.registrar("1");
+         registrar.playToServer(TYPE, STREAM_CODEC, ToggleAbilityPayload::handle);
+         registrar.playToServer(Bind.TYPE, Bind.STREAM_CODEC, ToggleAbilityPayload::handleBind);
++        registrar.playToServer(SetLevel.TYPE, SetLevel.STREAM_CODEC, ToggleAbilityPayload::handleSetLevel);
++    }
++
++    private static void handleSetLevel(SetLevel payload, IPayloadContext context) {
++        context.enqueueWork(() -> {
++            ItemStack stack = stack(context.player(), payload.slot());
++            Abilities abilities = ModAbilities.get(stack);
++            if (!abilities.has(payload.ability())) return;
++            int level = Math.clamp(payload.level(), 0, ModAbilities.maxSetting(stack, payload.ability()));
++            stack.set(ModAbilities.ABILITIES.get(), abilities.set(payload.ability(), level));
++        });
+     }
+ 
+     /** The item in a slot, or empty if the slot number is out of range. */
+diff --git a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+index 6fd0a52..0a20c12 100644
+--- a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
++++ b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+@@ -29,6 +29,7 @@ import net.minecraft.world.entity.player.Inventory;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.item.ItemStack;
+ 
++import net.neoforged.neoforge.client.gui.widget.ExtendedSlider;
+ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+ 
+ /**
+@@ -60,6 +61,9 @@ public class AbilitySettingsScreen extends Screen {
+     private int selectedSlot;
+     private Ability bindingAbility;
+     private boolean listening;
++    /** The Fortune slider, if the selected item has Fortune, and what the screen was built for. */
++    private LevelSlider slider;
++    private String builtFor = "";
+ 
+     public AbilitySettingsScreen(int selectedSlot) {
+         super(Component.translatable("screen.abracadabra.tool_settings"));
+@@ -141,6 +145,60 @@ public class AbilitySettingsScreen extends Screen {
+     protected void init() {
+         left = (width - PANEL_WIDTH) / 2;
+         top = (height - PANEL_HEIGHT) / 2;
++        slider = null;
++        builtFor = buildKey();
++        if (selectedSlot < 0) return;
++        List<Ability> abilities = abilities();
++        for (Ability ability : abilities) {
++            int max = ModAbilities.maxSetting(selected(), ability);
++            if (ability.maxUpgrades() > 1 && max > 1) {
++                int y = iconY(abilities.size() - 1) + 20;
++                slider = addRenderableWidget(new LevelSlider(left + 5, y, ability, max, Math.max(0, ModAbilities.get(selected()).setting(ability))));
++            }
++        }
++    }
++
++    /** Changes when the selected item or its number of Fortune upgrades changes, so the slider is rebuilt. */
++    private String buildKey() {
++        if (selectedSlot < 0 || player() == null) return "";
++        return selectedSlot + ":" + ModAbilities.upgrades(selected(), Ability.FORTUNE) + ":" + abilities().size();
++    }
++
++    /** Fortune from 0 (off) up to the number of Fortune upgrades installed. */
++    private class LevelSlider extends ExtendedSlider {
++
++        private final Ability ability;
++        private int sent;
++
++        LevelSlider(int x, int y, Ability ability, int max, int level) {
++            super(x, y, 166, 16, Component.empty(), Component.empty(), 0, max, level, 1, 0, true);
++            this.ability = ability;
++            this.sent = level;
++            updateMessage();
++        }
++
++        @Override
++        protected void updateMessage() {
++            if (ability != null) {
++                setMessage(ability.displayName().copy().append(": ").append(ability.settingName(getValueInt())));
++            }
++        }
++
++        @Override
++        protected void applyValue() {
++            if (getValueInt() != sent) {
++                sent = getValueInt();
++                ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.SetLevel(selectedSlot, ability, sent));
++            }
++        }
++
++        /** Follow changes made by clicking the icon. */
++        void sync(int level) {
++            if (level != sent) {
++                sent = level;
++                setValue(level);
++            }
++        }
+     }
+ 
+     /** Close if the selected item is gone; pick another if it was swapped for one without upgrades. */
+@@ -148,11 +206,21 @@ public class AbilitySettingsScreen extends Screen {
+     public void tick() {
+         if (player() == null) {
+             onClose();
+-        } else if (!hasAbilities(selected())) {
++            return;
++        }
++        if (!hasAbilities(selected())) {
+             selectedSlot = firstSlot(player());
+             bindingAbility = null;
+             listening = false;
+-            if (selectedSlot < 0) onClose();
++            if (selectedSlot < 0) {
++                onClose();
++                return;
++            }
++        }
++        if (!buildKey().equals(builtFor)) {
++            rebuildWidgets();
++        } else if (slider != null) {
++            slider.sync(Math.max(0, ModAbilities.get(selected()).setting(slider.ability)));
+         }
+     }
+ 
+@@ -273,6 +341,7 @@ public class AbilitySettingsScreen extends Screen {
+                 selectedSlot = slot[0];
+                 bindingAbility = null;
+                 listening = false;
++                rebuildWidgets();
+                 click();
+                 return true;
+             }

@@ -1,0 +1,136 @@
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/MiningAbilities.java b/src/main/java/net/bentleybear/abracadabra/ability/MiningAbilities.java
+index cca2254..483c9fd 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/MiningAbilities.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/MiningAbilities.java
+@@ -71,7 +71,10 @@ public final class MiningAbilities {
+ 
+         int hammer = abilities.setting(Ability.HAMMER);
+         if (hammer > 0 && !player.isShiftKeyDown()) {
+-            extra.addAll(hammerArea(level, player, origin, hammer, tool));
++            HitResult hit = player.pick(player.blockInteractionRange(), 1.0F, false);
++            if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
++                extra.addAll(hammerArea(level, origin, blockHit.getDirection(), hammer, tool));
++            }
+         }
+         if (abilities.isOn(Ability.ORE_MINER) && state.is(Tags.Blocks.ORES)) {
+             extra.addAll(connected(level, origin, s -> s.is(state.getBlock()), VEIN_LIMIT));
+@@ -106,12 +109,10 @@ public final class MiningAbilities {
+         }
+     }
+ 
+-    /** A square of side 3, 5 or 7 facing the side of the block that was hit. */
+-    private static Set<BlockPos> hammerArea(ServerLevel level, Player player, BlockPos origin, int setting, ItemStack tool) {
++    /** A square of side 3, 5 or 7 facing the side of the block that was hit. Also used for the outline overlay. */
++    public static Set<BlockPos> hammerArea(Level level, BlockPos origin, Direction face, int setting, ItemStack tool) {
+         Set<BlockPos> area = new LinkedHashSet<>();
+-        HitResult hit = player.pick(player.blockInteractionRange(), 1.0F, false);
+-        if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK) return area;
+-        Direction.Axis axis = blockHit.getDirection().getAxis();
++        Direction.Axis axis = face.getAxis();
+         int r = setting; // 1, 2, 3 -> 3x3, 5x5, 7x7
+         for (int a = -r; a <= r; a++) {
+             for (int b = -r; b <= r; b++) {
+diff --git a/src/main/java/net/bentleybear/abracadabra/client/AbilityOverlays.java b/src/main/java/net/bentleybear/abracadabra/client/AbilityOverlays.java
+new file mode 100644
+index 0000000..47d72f4
+--- /dev/null
++++ b/src/main/java/net/bentleybear/abracadabra/client/AbilityOverlays.java
+@@ -0,0 +1,98 @@
++package net.bentleybear.abracadabra.client;
++
++import java.util.Set;
++
++import com.mojang.blaze3d.vertex.PoseStack;
++import com.mojang.blaze3d.vertex.VertexConsumer;
++
++import net.bentleybear.abracadabra.Abracadabra;
++import net.bentleybear.abracadabra.ability.Ability;
++import net.bentleybear.abracadabra.ability.MiningAbilities;
++import net.bentleybear.abracadabra.ability.ModAbilities;
++
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.client.renderer.MultiBufferSource;
++import net.minecraft.client.renderer.ShapeRenderer;
++import net.minecraft.client.renderer.rendertype.RenderTypes;
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.GlobalPos;
++import net.minecraft.util.ARGB;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.phys.Vec3;
++import net.minecraft.world.phys.shapes.CollisionContext;
++import net.minecraft.world.phys.shapes.Shapes;
++
++import net.neoforged.api.distmarker.Dist;
++import net.neoforged.bus.api.SubscribeEvent;
++import net.neoforged.fml.common.EventBusSubscriber;
++import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
++import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
++
++/**
++ * World overlays, as in Just Dire Things: the Hammer outlines every block it will
++ * mine, and a Drops Teleport tool outlines the inventory it is bound to.
++ */
++@EventBusSubscriber(modid = Abracadabra.MODID, value = Dist.CLIENT)
++public final class AbilityOverlays {
++
++    private AbilityOverlays() {
++    }
++
++    private static final int TARGET_COLOR = 0xFF33FFCC;
++
++    private static float lineWidth() {
++        return Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth;
++    }
++
++    /** Outline the whole hammer area around the block being looked at. */
++    @SubscribeEvent
++    static void onBlockOutline(ExtractBlockOutlineRenderStateEvent event) {
++        LocalPlayer player = Minecraft.getInstance().player;
++        if (player == null || player.isShiftKeyDown()) return;
++        ItemStack tool = player.getMainHandItem();
++        int hammer = ModAbilities.get(tool).setting(Ability.HAMMER);
++        if (hammer <= 0 || !tool.isCorrectToolForDrops(event.getBlockState())) return;
++
++        Level level = event.getLevel();
++        Set<BlockPos> area = MiningAbilities.hammerArea(level, event.getBlockPos(), event.getHitResult().getDirection(), hammer, tool);
++        area.remove(event.getBlockPos()); // vanilla draws that one
++        if (area.isEmpty()) return;
++
++        CollisionContext context = CollisionContext.of(player);
++        event.addCustomRenderer((state, buffers, poseStack, translucentPass, levelState) -> {
++            if (translucentPass) return false;
++            Vec3 camera = levelState.cameraRenderState.pos;
++            VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
++            for (BlockPos pos : area) {
++                ShapeRenderer.renderShape(poseStack, lines, level.getBlockState(pos).getShape(level, pos, context),
++                        pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z, ARGB.black(102), lineWidth());
++            }
++            return false;
++        });
++    }
++
++    /** Outline the inventory a held Drops Teleport tool sends its drops to. */
++    @SubscribeEvent
++    static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
++        LocalPlayer player = Minecraft.getInstance().player;
++        if (player == null) return;
++        for (InteractionHand hand : InteractionHand.values()) {
++            ItemStack tool = player.getItemInHand(hand);
++            GlobalPos target = tool.get(ModAbilities.DROP_TARGET.get());
++            if (target == null || !ModAbilities.isOn(tool, Ability.DROP_TELEPORT)
++                    || !target.dimension().equals(player.level().dimension())) continue;
++
++            Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
++            BlockPos pos = target.pos();
++            PoseStack poseStack = event.getPoseStack();
++            MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
++            ShapeRenderer.renderShape(poseStack, buffers.getBuffer(RenderTypes.lines()), Shapes.block(),
++                    pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z, TARGET_COLOR, lineWidth() * 2);
++            buffers.endBatch(RenderTypes.lines());
++            return;
++        }
++    }
++}

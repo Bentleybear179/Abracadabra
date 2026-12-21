@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "b": "abracadabra:upgrade_blank",
+    "e": "minecraft:emerald",
+    "f": "minecraft:totem_of_undying",
+    "t": "#c:ingots/unobtainium"
+  },
+  "pattern": [
+    "tet",
+    "fbf",
+    "tet"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_deathprotection"
+  }
+}

@@ -1,0 +1,166 @@
+package net.bentleybear.abracadabra.ability;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import net.bentleybear.abracadabra.Abracadabra;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityEvent;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+
+/** Abilities used with a key, each followed by a cooldown. Ore Scanner and Ore X-ray draw on the client (OreScanner). */
+@EventBusSubscriber(modid = Abracadabra.MODID)
+public final class ActiveAbilities {
+
+    private ActiveAbilities() {
+    }
+
+    /** Uses an active ability on the item in a slot, if it is installed, on and off cooldown. */
+    public static void activate(ServerPlayer player, ItemStack stack, Ability ability) {
+        if (!ability.usedWithKey() || !ModAbilities.isOn(stack, ability)) return;
+        ServerLevel level = player.level();
+        int left = ModAbilities.cooldownLeft(stack, ability, level.getGameTime());
+        if (left > 0) {
+            player.sendOverlayMessage(Component.translatable("message.abracadabra.cooldown", ability.displayName(), (left + 19) / 20)
+                    .withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (use(player, level, ability)) {
+            ModAbilities.startCooldown(stack, ability, level.getGameTime());
+        }
+    }
+
+    /** Does the ability's effect; false if there was nothing to do, so no cooldown starts. */
+    private static boolean use(ServerPlayer player, ServerLevel level, Ability ability) {
+        switch (ability) {
+            case DEBUFF_REMOVER -> {
+                boolean any = false;
+                for (MobEffectInstance effect : new ArrayList<>(player.getActiveEffects())) {
+                    if (effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
+                        any |= player.removeEffect(effect.getEffect());
+                    }
+                }
+                return any;
+            }
+            case INVULNERABILITY -> {
+                player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 4));
+                level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.5F);
+                return true;
+            }
+            case EXTINGUISH -> {
+                player.clearFire();
+                for (BlockPos pos : BlockPos.betweenClosed(player.blockPosition().offset(-5, -3, -5), player.blockPosition().offset(5, 3, 5))) {
+                    if (level.getBlockState(pos).is(BlockTags.FIRE)) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                }
+                level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.0F, 1.0F);
+                return true;
+            }
+            case DECOY -> {
+                // Turn invisible and make nearby mobs forget you; until it ends, mobs can't pick you as a target.
+                player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, DECOY_TICKS, 0, false, false, true));
+                DECOYED.put(player.getUUID(), level.getGameTime() + DECOY_TICKS);
+                for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), mob -> mob.getTarget() == player)) {
+                    mob.setTarget(null);
+                }
+                level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 30, 0.5, 1, 0.5, 0.05);
+                return true;
+            }
+            case GROUND_STOMP -> {
+                pushMobs(player, level, 5, 4.0F, 1.5, 0.3);
+                level.sendParticles(ParticleTypes.EXPLOSION, player.getX(), player.getY(), player.getZ(), 4, 1.5, 0.1, 1.5, 0);
+                level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6F, 1.4F);
+                return true;
+            }
+            case EARTHQUAKE -> {
+                pushMobs(player, level, 8, 10.0F, 0.8, 0.9);
+                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, player.getX(), player.getY(), player.getZ(), 1, 0, 0, 0, 0);
+                level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY(), player.getZ(), 40, 4, 0.2, 4, 0.02);
+                level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.0F, 0.6F);
+                return true;
+            }
+            case CAUTERIZE_WOUNDS -> {
+                if (player.getHealth() >= player.getMaxHealth()) return false;
+                player.setHealth(player.getMaxHealth());
+                level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
+                return true;
+            }
+            case ORE_SCANNER, ORE_XRAY -> {
+                level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.0F);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    private static final int DECOY_TICKS = 200;
+    /** Players using Decoy, and the game time it ends. */
+    private static final Map<UUID, Long> DECOYED = new HashMap<>();
+
+    /** Mobs can't target a player while their Decoy lasts. */
+    @SubscribeEvent
+    static void onChangeTarget(LivingChangeTargetEvent event) {
+        if (DECOYED.isEmpty() || !(event.getNewAboutToBeSetTarget() instanceof Player player)) return;
+        Long until = DECOYED.get(player.getUUID());
+        if (until == null) return;
+        if (player.level().getGameTime() < until) {
+            event.setCanceled(true);
+        } else {
+            DECOYED.remove(player.getUUID());
+        }
+    }
+
+    /** Hurts hostile mobs within {@code radius} and throws them away from (and up off) the ground. */
+    private static void pushMobs(ServerPlayer player, ServerLevel level, double radius, float damage, double push, double lift) {
+        for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),
+                e -> e instanceof Enemy && e.isAlive())) {
+            mob.hurtServer(level, player.damageSources().playerAttack(player), damage);
+            mob.knockback(push, player.getX() - mob.getX(), player.getZ() - mob.getZ());
+            mob.setDeltaMovement(mob.getDeltaMovement().add(0, lift, 0));
+            mob.hurtMarked = true;
+        }
+    }
+
+    /** Death Protection: like a totem of undying, then a 5 minute cooldown. */
+    @SubscribeEvent
+    static void onDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof Player player) || !(player.level() instanceof ServerLevel level)) return;
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (!ModAbilities.isOn(chest, Ability.DEATH_PROTECTION)
+                || ModAbilities.cooldownLeft(chest, Ability.DEATH_PROTECTION, level.getGameTime()) > 0) return;
+        event.setCanceled(true);
+        player.setHealth(player.getMaxHealth() / 2);
+        player.removeAllEffects();
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 900, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
+        level.broadcastEntityEvent(player, EntityEvent.PROTECTED_FROM_DEATH);
+        ModAbilities.startCooldown(chest, Ability.DEATH_PROTECTION, level.getGameTime());
+    }
+}

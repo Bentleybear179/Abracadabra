@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "b": "abracadabra:upgrade_blank",
+    "l": "#c:storage_blocks/lapis"
+  },
+  "pattern": [
+    "lll",
+    "lbl",
+    "lll"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_fortune"
+  }
+}

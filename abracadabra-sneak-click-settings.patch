@@ -1,0 +1,217 @@
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/MiningAbilities.java b/src/main/java/net/bentleybear/abracadabra/ability/MiningAbilities.java
+index 483c9fd..eef35ad 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/MiningAbilities.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/MiningAbilities.java
+@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.tags.BlockTags;
++import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.InteractionResult;
+ import net.minecraft.world.entity.item.ItemEntity;
+ import net.minecraft.world.entity.player.Player;
+@@ -214,6 +215,12 @@ public final class MiningAbilities {
+     static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+         Player player = event.getEntity();
+         ItemStack tool = event.getItemStack();
++        if (opensSettings(player, tool, event.getLevel(), event.getPos())) {
++            openSettings(event.getLevel(), event.getHand());
++            event.setCanceled(true);
++            event.setCancellationResult(InteractionResult.SUCCESS);
++            return;
++        }
+         if (!player.isShiftKeyDown() || !ModAbilities.get(tool).has(Ability.DROP_TELEPORT)) return;
+         if (event.getLevel().getBlockEntity(event.getPos()) == null) return;
+         if (!(event.getLevel() instanceof ServerLevel level)) {
+@@ -230,6 +237,30 @@ public final class MiningAbilities {
+         event.setCancellationResult(InteractionResult.SUCCESS_SERVER);
+     }
+ 
++    /** Sneak-right-clicking upgraded gear in the air opens the settings screen (instead of equipping armor). */
++    @SubscribeEvent
++    static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
++        if (opensSettings(event.getEntity(), event.getItemStack(), event.getLevel(), null)) {
++            openSettings(event.getLevel(), event.getHand());
++            event.setCanceled(true);
++            event.setCancellationResult(InteractionResult.SUCCESS);
++        }
++    }
++
++    /**
++     * Whether a sneak-right-click opens the settings screen. Not when a Drops Teleport tool
++     * is clicked on a block entity, which binds the tool to it instead.
++     */
++    private static boolean opensSettings(Player player, ItemStack stack, Level level, BlockPos pos) {
++        Abilities abilities = ModAbilities.get(stack);
++        if (!player.isShiftKeyDown() || abilities.settings().isEmpty()) return false;
++        return pos == null || !abilities.has(Ability.DROP_TELEPORT) || level.getBlockEntity(pos) == null;
++    }
++
++    private static void openSettings(Level level, InteractionHand hand) {
++        if (level.isClientSide()) ModAbilities.openSettings.accept(hand);
++    }
++
+     /** Fortune and Silk Touch upgrades act as the enchantments while switched on. */
+     @SubscribeEvent
+     static void onEnchantmentLevel(GetEnchantmentLevelEvent event) {
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/ModAbilities.java b/src/main/java/net/bentleybear/abracadabra/ability/ModAbilities.java
+index 5325b51..a7e58b1 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/ModAbilities.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/ModAbilities.java
+@@ -2,6 +2,7 @@ package net.bentleybear.abracadabra.ability;
+ 
+ import java.util.EnumMap;
+ import java.util.Map;
++import java.util.function.Consumer;
+ 
+ import net.bentleybear.abracadabra.Abracadabra;
+ import net.bentleybear.abracadabra.registry.ModItems;
+@@ -9,6 +10,7 @@ import net.bentleybear.abracadabra.registry.ModItems;
+ import net.minecraft.core.GlobalPos;
+ import net.minecraft.core.component.DataComponentType;
+ import net.minecraft.core.registries.Registries;
++import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.crafting.RecipeSerializer;
+@@ -20,8 +22,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
+ 
+ /**
+  * The tool upgrade system, from Just Dire Things. Craft an upgrade, then put the tool
+- * and the upgrade in a smithing table (no template needed) to install it. Press the
+- * tool settings key (V by default) to switch abilities on and off or bind them to keys.
++ * and the upgrade in a smithing table (no template needed) to install it. Sneak-right-click the
++ * tool or armor piece to switch abilities on and off or bind them to keys.
+  */
+ public final class ModAbilities {
+ 
+@@ -67,6 +69,10 @@ public final class ModAbilities {
+         }
+     }
+ 
++    /** Opens the settings screen for the item in a hand. Set by the client; does nothing on a server. */
++    public static Consumer<InteractionHand> openSettings = hand -> {
++    };
++
+     /** Called once from the Abracadabra constructor. */
+     public static void register(IEventBus modEventBus) {
+         COMPONENTS.register(modEventBus);
+diff --git a/src/main/java/net/bentleybear/abracadabra/client/AbilityClient.java b/src/main/java/net/bentleybear/abracadabra/client/AbilityClient.java
+index 928a43a..2983db5 100644
+--- a/src/main/java/net/bentleybear/abracadabra/client/AbilityClient.java
++++ b/src/main/java/net/bentleybear/abracadabra/client/AbilityClient.java
+@@ -2,8 +2,6 @@ package net.bentleybear.abracadabra.client;
+ 
+ import java.util.List;
+ 
+-import com.mojang.blaze3d.platform.InputConstants;
+-
+ import org.lwjgl.glfw.GLFW;
+ 
+ import net.bentleybear.abracadabra.Abracadabra;
+@@ -14,10 +12,9 @@ import net.bentleybear.abracadabra.ability.ModAbilities;
+ import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
+ 
+ import net.minecraft.ChatFormatting;
+-import net.minecraft.client.KeyMapping;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.entity.player.Inventory;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.item.ItemStack;
+@@ -25,39 +22,27 @@ import net.minecraft.world.item.ItemStack;
+ import net.neoforged.api.distmarker.Dist;
+ import net.neoforged.bus.api.SubscribeEvent;
+ import net.neoforged.fml.common.EventBusSubscriber;
+-import net.neoforged.neoforge.client.event.ClientTickEvent;
++import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+ import net.neoforged.neoforge.client.event.InputEvent;
+-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+ 
+-/** The tool settings key, ability keys, and the ability lines in item tooltips. */
++/** Opening the settings screen, ability keys, and the ability lines in item tooltips. */
+ @EventBusSubscriber(modid = Abracadabra.MODID, value = Dist.CLIENT)
+ public final class AbilityClient {
+ 
+     private AbilityClient() {
+     }
+ 
+-    private static final KeyMapping.Category CATEGORY =
+-            new KeyMapping.Category(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "abilities"));
+-
+-    public static final KeyMapping TOOL_SETTINGS = new KeyMapping("key.abracadabra.tool_settings",
+-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
+-
+-    @SubscribeEvent
+-    static void registerKeys(RegisterKeyMappingsEvent event) {
+-        event.registerCategory(CATEGORY);
+-        event.register(TOOL_SETTINGS);
+-    }
+-
++    /** Sneak-right-clicking upgraded gear opens the settings screen on that item. */
+     @SubscribeEvent
+-    static void onClientTick(ClientTickEvent.Post event) {
+-        Minecraft minecraft = Minecraft.getInstance();
+-        while (TOOL_SETTINGS.consumeClick()) {
+-            if (minecraft.player == null || minecraft.screen != null) continue;
+-            int slot = AbilitySettingsScreen.firstSlot(minecraft.player);
+-            if (slot >= 0) minecraft.setScreen(new AbilitySettingsScreen(slot));
+-        }
++    static void onClientSetup(FMLClientSetupEvent event) {
++        ModAbilities.openSettings = hand -> {
++            Minecraft minecraft = Minecraft.getInstance();
++            if (minecraft.player == null || minecraft.screen != null) return;
++            int slot = hand == InteractionHand.MAIN_HAND ? minecraft.player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
++            minecraft.setScreen(new AbilitySettingsScreen(slot));
++        };
+     }
+ 
+     /** Ability keys: toggle every bound ability on the held item and worn armor. */
+@@ -108,7 +93,7 @@ public final class AbilityClient {
+             tooltip.add(Component.literal(" ").append(ability.displayName()).append(": ").append(ability.settingName(setting))
+                     .withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+         }
+-        tooltip.add(Component.translatable("tooltip.abracadabra.abilities_key", TOOL_SETTINGS.getTranslatedKeyMessage())
++        tooltip.add(Component.translatable("tooltip.abracadabra.abilities_key")
+                 .withStyle(ChatFormatting.DARK_GRAY));
+     }
+ 
+diff --git a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+index 1ae2d8c..97a6be7 100644
+--- a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
++++ b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+@@ -369,7 +369,7 @@ public class AbilitySettingsScreen extends Screen {
+             bind(event.key() == GLFW.GLFW_KEY_ESCAPE ? -1 : event.key());
+             return true;
+         }
+-        if (AbilityClient.TOOL_SETTINGS.matches(event)) {
++        if (minecraft.options.keyInventory.matches(event)) {
+             onClose();
+             return true;
+         }
+diff --git a/src/main/resources/assets/abracadabra/lang/en_us.json b/src/main/resources/assets/abracadabra/lang/en_us.json
+index f670c28..8315ab2 100644
+--- a/src/main/resources/assets/abracadabra/lang/en_us.json
++++ b/src/main/resources/assets/abracadabra/lang/en_us.json
+@@ -1948,8 +1948,6 @@
+   "itemGroup.abracadabra.materials": "Abracadabra: Materials",
+   "itemGroup.abracadabra.tweaks": "Abracadabra: Tweaks",
+   "jade.abracadabra.teleport_pad.destination": "Destination: %s",
+-  "key.abracadabra.tool_settings": "Tool Settings",
+-  "key.category.abracadabra.abilities": "Abracadabra Abilities",
+   "message.abracadabra.drop_target_set": "Drops will be sent to %s at %s, %s, %s",
+   "message.abracadabra.teleport_pad.arrived_mining": "Arrived in the Mining Dimension. Use the return pad to go back.",
+   "message.abracadabra.teleport_pad.arrived_other": "Arrived in The Other. Use the return pad to go back.",
+@@ -1970,7 +1968,7 @@
+   "screen.abracadabra.key_none": "None",
+   "screen.abracadabra.key_hint": "Key for %s. Click, then press a key or mouse button (Escape removes it)",
+   "tooltip.abracadabra.abilities": "Abilities:",
+-  "tooltip.abracadabra.abilities_key": "Press %s to change",
++  "tooltip.abracadabra.abilities_key": "Sneak + right-click to change",
+   "tooltip.abracadabra.compressed": "Total blocks: %s",
+   "tooltip.abracadabra.min_tier.1": "(any modium tier)",
+   "tooltip.abracadabra.min_tier.2": "(any modium tier)",

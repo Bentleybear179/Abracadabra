@@ -1,0 +1,13 @@
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/ArmorAbilities.java b/src/main/java/net/bentleybear/abracadabra/ability/ArmorAbilities.java
+index 3563430..fa77703 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/ArmorAbilities.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/ArmorAbilities.java
+@@ -101,7 +101,7 @@ public final class ArmorAbilities {
+     @SubscribeEvent
+     static void onFlyableFall(PlayerFlyableFallEvent event) {
+         Player player = event.getEntity();
+-        if (!(player.level() instanceof ServerLevel level) || player.getAbilities().mayfly
++        if (!(player.level() instanceof ServerLevel level) || player.isCreative() || player.isSpectator()
+                 || !ModAbilities.isOn(player.getItemBySlot(EquipmentSlot.CHEST), Ability.FLIGHT)) return;
+         double power = player.fallDistance + 1.0E-6 - player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+         int damage = Mth.floor(power * event.getMultiplier() * player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER));

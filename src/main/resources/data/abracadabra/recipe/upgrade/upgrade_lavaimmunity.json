@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "a": "minecraft:netherite_scrap",
+    "b": "abracadabra:upgrade_blank",
+    "e": "minecraft:lava_bucket",
+    "f": "minecraft:magma_cream"
+  },
+  "pattern": [
+    "aea",
+    "fbf",
+    "aea"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_lavaimmunity"
+  }
+}

@@ -74,8 +74,9 @@ for name in blocks:
 for path, data in documents.items():
     location = path.as_posix()
     if '/recipe/' in location:
-        for val in values(data):
-            if val.startswith('abracadabra:'):
+        for key, val in keyed_values(data):
+            # "type" names the recipe type (such as abracadabra:ability_upgrade), not an item.
+            if key != 'type' and val.startswith('abracadabra:'):
                 check(val.split(':',1)[1] in items, path, f'unknown local recipe item {val}')
             elif val.startswith('#abracadabra:'):
                 ref_check(path, val[1:], 'tags/item')

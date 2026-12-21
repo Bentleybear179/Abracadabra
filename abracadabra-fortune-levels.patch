@@ -1,0 +1,182 @@
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/Abilities.java b/src/main/java/net/bentleybear/abracadabra/ability/Abilities.java
+index e930fe6..8d7ce22 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/Abilities.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/Abilities.java
+@@ -15,7 +15,8 @@ import net.minecraft.network.codec.StreamCodec;
+ /**
+  * The abilities installed on one item, each with its current setting (0 = off).
+  * Stored on the item as the {@code abracadabra:abilities} component. The
+- * {@code abracadabra:ability_keys} component reuses it to hold each ability's key code.
++ * {@code abracadabra:ability_keys} component reuses it to hold each ability's key code, and
++ * {@code abracadabra:ability_levels} to hold how many Fortune upgrades are installed.
+  */
+ public record Abilities(Map<Ability, Integer> settings) {
+ 
+@@ -64,8 +65,8 @@ public record Abilities(Map<Ability, Integer> settings) {
+         return setting > 0 && rival != null && has(rival) ? result.with(rival, 0) : result;
+     }
+ 
+-    /** Steps to the next setting, wrapping round to off. */
+-    public Abilities cycle(Ability ability) {
+-        return has(ability) ? set(ability, (setting(ability) + 1) % (ability.settings() + 1)) : this;
++    /** Steps to the next setting up to {@code max}, wrapping round to off. */
++    public Abilities cycle(Ability ability, int max) {
++        return has(ability) ? set(ability, (setting(ability) + 1) % (max + 1)) : this;
+     }
+ }
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/Ability.java b/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
+index 3a7e779..659274b 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/Ability.java
+@@ -36,7 +36,7 @@ public enum Ability implements StringRepresentable {
+     SMELTER("smelter", 2, 1, PICKAXE, AXE, SHOVEL),
+     DROP_TELEPORT("dropteleport", 3, 1, PICKAXE, AXE, SHOVEL, HOE, SWORD),
+     INSTANT_BREAK("instabreak", 4, 1, PICKAXE, AXE, SHOVEL),
+-    FORTUNE("fortune", 1, 3, PICKAXE, AXE, SHOVEL, HOE),
++    FORTUNE("fortune", 1, 10, PICKAXE, AXE, SHOVEL, HOE),
+     SILK_TOUCH("silktouch", 1, 1, PICKAXE, AXE, SHOVEL, HOE);
+ 
+     public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
+@@ -86,6 +86,11 @@ public enum Ability implements StringRepresentable {
+     }
+ 
+     /** "On", "Off", or a named setting such as "5x5". */
++    /** How many of this upgrade one item can take. Each extra Fortune upgrade adds a level, up to 10. */
++    public int maxUpgrades() {
++        return this == FORTUNE ? settings : 1;
++    }
++
+     /** The ability that is switched off when this one is switched on. */
+     public Ability rival() {
+         return switch (this) {
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/AbilityUpgradeRecipe.java b/src/main/java/net/bentleybear/abracadabra/ability/AbilityUpgradeRecipe.java
+index 234414c..18b8ac4 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/AbilityUpgradeRecipe.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/AbilityUpgradeRecipe.java
+@@ -50,9 +50,16 @@ public class AbilityUpgradeRecipe extends SimpleSmithingRecipe {
+     public ItemStack assemble(SmithingRecipeInput input) {
+         Ability ability = ModAbilities.abilityOf(input.addition());
+         ItemStack gear = input.base();
+-        if (ability == null || !ability.fits(gear) || ModAbilities.get(gear).has(ability)) return ItemStack.EMPTY;
++        if (ability == null || !ability.fits(gear)) return ItemStack.EMPTY;
++        int upgrades = ModAbilities.upgrades(gear, ability) + 1;
++        if (upgrades > ability.maxUpgrades()) return ItemStack.EMPTY;
+         ItemStack result = gear.copyWithCount(1);
+-        result.set(ModAbilities.ABILITIES.get(), ModAbilities.get(gear).set(ability, 1));
++        // A new upgrade switches the ability on at its new highest setting (Fortune IV, V, ...).
++        result.set(ModAbilities.ABILITIES.get(), ModAbilities.get(gear).set(ability, ability.maxUpgrades() > 1 ? upgrades : 1));
++        if (upgrades > 1) {
++            Abilities levels = gear.getOrDefault(ModAbilities.ABILITY_LEVELS.get(), Abilities.NONE);
++            result.set(ModAbilities.ABILITY_LEVELS.get(), levels.with(ability, upgrades));
++        }
+         return result;
+     }
+ 
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/ModAbilities.java b/src/main/java/net/bentleybear/abracadabra/ability/ModAbilities.java
+index 938e3b2..5325b51 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/ModAbilities.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/ModAbilities.java
+@@ -43,6 +43,11 @@ public final class ModAbilities {
+             COMPONENTS.registerComponentType("ability_keys",
+                     builder -> builder.persistent(Abilities.CODEC).networkSynchronized(Abilities.STREAM_CODEC));
+ 
++    /** How many upgrades of a stacking ability (Fortune) are installed, if more than one. */
++    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Abilities>> ABILITY_LEVELS =
++            COMPONENTS.registerComponentType("ability_levels",
++                    builder -> builder.persistent(Abilities.CODEC).networkSynchronized(Abilities.STREAM_CODEC));
++
+     /** The inventory a Drops Teleport tool sends its drops to. */
+     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> DROP_TARGET =
+             COMPONENTS.registerComponentType("drop_target",
+@@ -80,6 +85,17 @@ public final class ModAbilities {
+         return stack.getOrDefault(ABILITIES.get(), Abilities.NONE);
+     }
+ 
++    /** How many upgrades of an ability are installed: 0, 1, or up to 10 for Fortune. */
++    public static int upgrades(ItemStack stack, Ability ability) {
++        if (!get(stack).has(ability)) return 0;
++        return Math.max(1, stack.getOrDefault(ABILITY_LEVELS.get(), Abilities.NONE).setting(ability));
++    }
++
++    /** The highest setting an ability can be switched to on this item. */
++    public static int maxSetting(ItemStack stack, Ability ability) {
++        return ability.maxUpgrades() > 1 ? upgrades(stack, ability) : ability.settings();
++    }
++
+     /** Mouse buttons are stored as -2, -3, ... so they can't clash with key codes (-1 means unbound). */
+     public static int mouseCode(int button) {
+         return -2 - button;
+diff --git a/src/main/java/net/bentleybear/abracadabra/ability/ToggleAbilityPayload.java b/src/main/java/net/bentleybear/abracadabra/ability/ToggleAbilityPayload.java
+index ada2464..d83b37c 100644
+--- a/src/main/java/net/bentleybear/abracadabra/ability/ToggleAbilityPayload.java
++++ b/src/main/java/net/bentleybear/abracadabra/ability/ToggleAbilityPayload.java
+@@ -71,7 +71,7 @@ public record ToggleAbilityPayload(int slot, Ability ability) implements CustomP
+             ItemStack stack = stack(player, payload.slot());
+             Abilities abilities = ModAbilities.get(stack);
+             if (!abilities.has(payload.ability())) return;
+-            abilities = abilities.cycle(payload.ability());
++            abilities = abilities.cycle(payload.ability(), ModAbilities.maxSetting(stack, payload.ability()));
+             stack.set(ModAbilities.ABILITIES.get(), abilities);
+             int setting = abilities.setting(payload.ability());
+             player.sendOverlayMessage(payload.ability().displayName().copy().append(": ")
+diff --git a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+index f9bea9c..6fd0a52 100644
+--- a/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
++++ b/src/main/java/net/bentleybear/abracadabra/client/AbilitySettingsScreen.java
+@@ -186,15 +186,19 @@ public class AbilitySettingsScreen extends Screen {
+             if (ability == bindingAbility) graphics.outline(x - 1, y - 1, 18, 18, 0xFFFFD700);
+             if (inside(mouseX, mouseY, x, y, 16, 16)) {
+                 graphics.fill(x, y, x + 16, y + 16, 0x40FFFFFF);
+-                graphics.setTooltipForNextFrame(font, List.of(
+-                        ability.displayName().copy().withStyle(ChatFormatting.GOLD).append(Component.literal(": ")
+-                                .append(ability.settingName(setting)).withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.RED)),
+-                        Component.translatable("ability.abracadabra." + ability.id() + ".desc").withStyle(ChatFormatting.GRAY),
+-                        keys.has(ability)
+-                                ? Component.translatable("screen.abracadabra.bound_key", keyName(keys.setting(ability))).withStyle(ChatFormatting.AQUA)
+-                                : Component.translatable("screen.abracadabra.no_key").withStyle(ChatFormatting.DARK_GRAY),
+-                        Component.translatable("screen.abracadabra.ability_hint").withStyle(ChatFormatting.DARK_GRAY)),
+-                        Optional.empty(), mouseX, mouseY);
++                List<Component> lines = new ArrayList<>();
++                lines.add(ability.displayName().copy().withStyle(ChatFormatting.GOLD).append(Component.literal(": ")
++                        .append(ability.settingName(setting)).withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
++                lines.add(Component.translatable("ability.abracadabra." + ability.id() + ".desc").withStyle(ChatFormatting.GRAY));
++                if (ability.maxUpgrades() > 1) {
++                    lines.add(Component.translatable("screen.abracadabra.upgrades", ModAbilities.upgrades(tool, ability), ability.maxUpgrades())
++                            .withStyle(ChatFormatting.GRAY));
++                }
++                lines.add(keys.has(ability)
++                        ? Component.translatable("screen.abracadabra.bound_key", keyName(keys.setting(ability))).withStyle(ChatFormatting.AQUA)
++                        : Component.translatable("screen.abracadabra.no_key").withStyle(ChatFormatting.DARK_GRAY));
++                lines.add(Component.translatable("screen.abracadabra.ability_hint").withStyle(ChatFormatting.DARK_GRAY));
++                graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
+             }
+         }
+ 
+diff --git a/src/main/resources/assets/abracadabra/lang/en_us.json b/src/main/resources/assets/abracadabra/lang/en_us.json
+index 55c2ba2..d4a86db 100644
+--- a/src/main/resources/assets/abracadabra/lang/en_us.json
++++ b/src/main/resources/assets/abracadabra/lang/en_us.json
+@@ -18,7 +18,14 @@
+   "ability.abracadabra.fortune.1": "I",
+   "ability.abracadabra.fortune.2": "II",
+   "ability.abracadabra.fortune.3": "III",
+-  "ability.abracadabra.fortune.desc": "Acts as Fortune I, II or III. Switches off Silk Touch.",
++  "ability.abracadabra.fortune.4": "IV",
++  "ability.abracadabra.fortune.5": "V",
++  "ability.abracadabra.fortune.6": "VI",
++  "ability.abracadabra.fortune.7": "VII",
++  "ability.abracadabra.fortune.8": "VIII",
++  "ability.abracadabra.fortune.9": "IX",
++  "ability.abracadabra.fortune.10": "X",
++  "ability.abracadabra.fortune.desc": "Acts as Fortune. Each extra Fortune upgrade adds a level, up to X. Switches off Silk Touch.",
+   "ability.abracadabra.silktouch": "Silk Touch",
+   "ability.abracadabra.silktouch.desc": "Acts as Silk Touch. Switches off Fortune.",
+   "ability.abracadabra.oreminer": "Ore Miner",
+@@ -1911,6 +1918,7 @@
+   "message.abracadabra.teleport_pad.unsafe_player": "Dismount and leave spectator mode before using a teleport pad.",
+   "message.abracadabra.teleport_pad.unsupported_dimension": "Teleport pads do not connect to this dimension.",
+   "screen.abracadabra.tool_settings": "Tool Settings",
++  "screen.abracadabra.upgrades": "Upgrades installed: %s / %s",
+   "screen.abracadabra.ability_hint": "Left-click: toggle  Right-click: set key",
+   "screen.abracadabra.bound_key": "Key: %s",
+   "screen.abracadabra.no_key": "No key bound",
