@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DSI",
+    "SBS",
+    "NSE"
+  ],
+  "key": {
+    "D": "abracadabra:dragon_soul",
+    "S": "abracadabra:atm_star_shard",
+    "I": "abracadabra:dimensional_seed",
+    "B": "abracadabra:pulsating_black_hole",
+    "N": "abracadabra:nexium_emitter",
+    "E": "abracadabra:improbable_probability_device"
+  },
+  "result": {
+    "id": "abracadabra:atm_star"
+  }
+}

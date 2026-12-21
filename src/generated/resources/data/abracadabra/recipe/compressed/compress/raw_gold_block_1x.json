@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "compressed",
+  "key": {
+    "#": "minecraft:raw_gold_block"
+  },
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "result": {
+    "id": "abracadabra:raw_gold_block_1x"
+  }
+}

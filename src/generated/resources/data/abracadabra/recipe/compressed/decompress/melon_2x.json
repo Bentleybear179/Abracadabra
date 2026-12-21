@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:melon_2x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:melon_1x"
+  }
+}

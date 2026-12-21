@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "railcraft"
+    }
+  ],
+  "type": "railcraft:crusher",
+  "ingredient": "#c:ingots/vibranium",
+  "outputs": [
+    {
+      "probability": 1.0,
+      "result": "abracadabra:vibranium_dust"
+    }
+  ]
+}

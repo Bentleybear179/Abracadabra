@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:calcite_5x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:calcite_4x"
+  }
+}

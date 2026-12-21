@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:raw_tin_block_7x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:raw_tin_block_6x"
+  }
+}

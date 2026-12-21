@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:aluminum_block_7x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:aluminum_block_6x"
+  }
+}

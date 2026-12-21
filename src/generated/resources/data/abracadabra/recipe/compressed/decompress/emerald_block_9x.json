@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:emerald_block_9x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:emerald_block_8x"
+  }
+}

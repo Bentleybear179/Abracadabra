@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "ISI",
+    "III"
+  ],
+  "key": {
+    "I": "#c:ingots/steel",
+    "S": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "abracadabra:greg_star"
+  }
+}

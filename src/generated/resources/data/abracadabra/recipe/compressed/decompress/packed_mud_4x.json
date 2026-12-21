@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:packed_mud_4x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:packed_mud_3x"
+  }
+}

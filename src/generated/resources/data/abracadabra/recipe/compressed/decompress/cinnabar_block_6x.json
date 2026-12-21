@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:cinnabar_block_6x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:cinnabar_block_5x"
+  }
+}

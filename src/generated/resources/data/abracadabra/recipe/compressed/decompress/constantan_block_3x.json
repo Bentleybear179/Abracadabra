@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:constantan_block_3x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:constantan_block_2x"
+  }
+}

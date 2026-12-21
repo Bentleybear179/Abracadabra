@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "abracadabra:block/mini_nether",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "abracadabra:block/mini_nether"
+    },
+    "facing=south": {
+      "model": "abracadabra:block/mini_nether",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "abracadabra:block/mini_nether",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SES",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:end_stone_bricks",
+    "E": "minecraft:ender_eye"
+  },
+  "result": {
+    "id": "abracadabra:mini_end"
+  }
+}

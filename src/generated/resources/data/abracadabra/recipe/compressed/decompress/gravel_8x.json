@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:gravel_8x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:gravel_7x"
+  }
+}

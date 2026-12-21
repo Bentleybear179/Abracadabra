@@ -1,0 +1,5 @@
+-d
+/tmp/jout
+-proc:none
+net/bentleybear/abracadabra/command/ModCommands.java
+net/bentleybear/abracadabra/registry/ModItems.java

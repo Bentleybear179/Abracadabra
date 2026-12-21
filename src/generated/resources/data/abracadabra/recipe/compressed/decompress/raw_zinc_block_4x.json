@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:raw_zinc_block_4x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:raw_zinc_block_3x"
+  }
+}

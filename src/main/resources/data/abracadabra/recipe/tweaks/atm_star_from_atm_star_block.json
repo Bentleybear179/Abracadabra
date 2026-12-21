@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:atm_star_block"
+  ],
+  "result": {
+    "id": "abracadabra:atm_star",
+    "count": 9
+  }
+}

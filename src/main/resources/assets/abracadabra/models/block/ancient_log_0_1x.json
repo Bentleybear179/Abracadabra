@@ -1,0 +1,8 @@
+{
+  "parent": "abracadabra:block/compressed/column",
+  "textures": {
+    "end": "abracadabra:block/ancient_log_0_top",
+    "side": "abracadabra:block/ancient_log_0",
+    "overlay": "abracadabra:block/compressed/layer_1"
+  }
+}

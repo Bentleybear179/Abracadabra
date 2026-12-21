@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oritech"
+    }
+  ],
+  "type": "oritech:pulverizer",
+  "itemInputs": [
+    [
+      "abracadabra:uranium_ore",
+      "abracadabra:deepslate_uranium_ore",
+      "abracadabra:nether_uranium_ore",
+      "abracadabra:end_uranium_ore",
+      "abracadabra:other_uranium_ore"
+    ]
+  ],
+  "itemResults": [
+    {
+      "count": 2,
+      "id": "abracadabra:raw_uranium"
+    }
+  ],
+  "time": 100
+}

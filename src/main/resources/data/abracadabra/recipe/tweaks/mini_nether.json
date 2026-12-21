@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ONO",
+    "OFO",
+    "OOO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "N": "minecraft:netherrack",
+    "F": "minecraft:flint_and_steel"
+  },
+  "result": {
+    "id": "abracadabra:mini_nether"
+  }
+}

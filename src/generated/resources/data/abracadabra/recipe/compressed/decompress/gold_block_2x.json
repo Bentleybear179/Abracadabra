@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:gold_block_2x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:gold_block_1x"
+  }
+}

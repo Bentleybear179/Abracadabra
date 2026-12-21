@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "abracadabra:item/improbable_probability_device"
+  }
+}

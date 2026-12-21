@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AVU",
+    "VHV",
+    "UVA"
+  ],
+  "key": {
+    "A": "#c:ingots/allthemodium",
+    "V": "#c:ingots/vibranium",
+    "U": "#c:ingots/unobtainium",
+    "H": "abracadabra:piglich_heart"
+  },
+  "result": {
+    "id": "abracadabra:allthecatalystium"
+  }
+}

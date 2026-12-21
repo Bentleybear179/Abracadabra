@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OPO",
+    "PSP",
+    "OPO"
+  ],
+  "key": {
+    "O": "abracadabra:oblivion_shard",
+    "P": "abracadabra:ender_pearl_block",
+    "S": "abracadabra:nether_star_block"
+  },
+  "result": {
+    "id": "abracadabra:pulsating_black_hole"
+  }
+}

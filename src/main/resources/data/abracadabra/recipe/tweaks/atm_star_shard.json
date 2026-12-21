@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "VCV",
+    " U "
+  ],
+  "key": {
+    "A": "abracadabra:allthemodium_block",
+    "V": "abracadabra:vibranium_block",
+    "U": "abracadabra:unobtainium_block",
+    "C": "abracadabra:allthecatalystium"
+  },
+  "result": {
+    "id": "abracadabra:atm_star_shard"
+  }
+}

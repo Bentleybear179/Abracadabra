@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:hay_block_4x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:hay_block_3x"
+  }
+}

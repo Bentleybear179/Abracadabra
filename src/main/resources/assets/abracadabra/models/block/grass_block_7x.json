@@ -1,0 +1,9 @@
+{
+  "parent": "abracadabra:block/compressed/bottom_top",
+  "textures": {
+    "bottom": "minecraft:block/dirt",
+    "side": "minecraft:block/grass_block_side",
+    "top": "abracadabra:block/compressed/grass_block_top",
+    "overlay": "abracadabra:block/compressed/layer_7"
+  }
+}

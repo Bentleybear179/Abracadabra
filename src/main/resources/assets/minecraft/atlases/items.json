@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "palette_key": "minecraft:trims/color_palettes/trim_palette",
+      "permutations": {
+        "allthemodium": "abracadabra:trims/color_palettes/allthemodium",
+        "allthemodium_darker": "abracadabra:trims/color_palettes/allthemodium_darker",
+        "vibranium": "abracadabra:trims/color_palettes/vibranium",
+        "unobtainium": "abracadabra:trims/color_palettes/unobtainium"
+      },
+      "textures": [
+        "minecraft:trims/items/helmet_trim",
+        "minecraft:trims/items/chestplate_trim",
+        "minecraft:trims/items/leggings_trim",
+        "minecraft:trims/items/boots_trim"
+      ]
+    }
+  ]
+}

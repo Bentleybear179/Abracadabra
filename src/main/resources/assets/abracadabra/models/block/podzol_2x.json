@@ -1,0 +1,9 @@
+{
+  "parent": "abracadabra:block/compressed/bottom_top",
+  "textures": {
+    "bottom": "minecraft:block/dirt",
+    "side": "minecraft:block/podzol_side",
+    "top": "minecraft:block/podzol_top",
+    "overlay": "abracadabra:block/compressed/layer_2"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "abracadabra:block/compressed/cube_all",
+  "textures": {
+    "all": "minecraft:block/brown_concrete",
+    "overlay": "abracadabra:block/compressed/layer_5"
+  }
+}

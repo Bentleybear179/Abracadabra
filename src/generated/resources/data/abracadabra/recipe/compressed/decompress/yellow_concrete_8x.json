@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:yellow_concrete_8x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:yellow_concrete_7x"
+  }
+}

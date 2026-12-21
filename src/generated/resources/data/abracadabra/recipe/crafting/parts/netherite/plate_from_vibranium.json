@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "abracadabra:vibranium_ore_hammer",
+    "B": "minecraft:netherite_ingot"
+  },
+  "pattern": [
+    "AB ",
+    "B  ",
+    "   "
+  ],
+  "result": {
+    "id": "abracadabra:netherite_plate"
+  }
+}

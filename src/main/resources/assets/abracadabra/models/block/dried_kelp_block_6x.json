@@ -1,0 +1,9 @@
+{
+  "parent": "abracadabra:block/compressed/bottom_top",
+  "textures": {
+    "bottom": "minecraft:block/dried_kelp_bottom",
+    "side": "minecraft:block/dried_kelp_side",
+    "top": "minecraft:block/dried_kelp_top",
+    "overlay": "abracadabra:block/compressed/layer_6"
+  }
+}

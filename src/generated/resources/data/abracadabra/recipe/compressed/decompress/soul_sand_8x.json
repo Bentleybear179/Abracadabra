@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:soul_sand_8x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:soul_sand_7x"
+  }
+}

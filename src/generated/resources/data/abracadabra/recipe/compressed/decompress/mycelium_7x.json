@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:mycelium_7x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:mycelium_6x"
+  }
+}

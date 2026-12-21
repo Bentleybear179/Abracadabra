@@ -1,0 +1,7 @@
+{
+  "parent": "abracadabra:block/compressed/cube_all",
+  "textures": {
+    "all": "abracadabra:block/enderium_block",
+    "overlay": "abracadabra:block/compressed/layer_2"
+  }
+}

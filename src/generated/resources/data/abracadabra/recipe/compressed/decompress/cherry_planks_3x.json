@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:cherry_planks_3x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:cherry_planks_2x"
+  }
+}

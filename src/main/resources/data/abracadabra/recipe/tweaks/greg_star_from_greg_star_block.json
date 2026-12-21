@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:greg_star_block"
+  ],
+  "result": {
+    "id": "abracadabra:greg_star",
+    "count": 9
+  }
+}

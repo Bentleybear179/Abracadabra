@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "railcraft"
+    }
+  ],
+  "type": "railcraft:crusher",
+  "ingredient": "#c:ores/zinc",
+  "outputs": [
+    {
+      "count": 2,
+      "probability": 1.0,
+      "result": "abracadabra:zinc_dust"
+    }
+  ]
+}

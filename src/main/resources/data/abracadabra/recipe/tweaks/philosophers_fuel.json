@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GBG",
+    "BCB",
+    "GBG"
+  ],
+  "key": {
+    "G": "minecraft:glowstone",
+    "B": "minecraft:blaze_powder",
+    "C": "minecraft:coal_block"
+  },
+  "result": {
+    "id": "abracadabra:philosophers_fuel"
+  }
+}

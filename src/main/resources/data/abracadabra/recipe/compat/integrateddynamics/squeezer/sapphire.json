@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "integrateddynamics"
+    }
+  ],
+  "type": "integrateddynamics:squeezer",
+  "duration": 40,
+  "input_item": "#c:ores/sapphire",
+  "output_items": [
+    {
+      "item": {
+        "id": "abracadabra:sapphire"
+      }
+    },
+    {
+      "chance": 0.75,
+      "item": {
+        "id": "abracadabra:sapphire"
+      }
+    }
+  ]
+}

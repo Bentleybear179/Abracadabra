@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OEO",
+    "EAE",
+    "OEO"
+  ],
+  "key": {
+    "O": "minecraft:crying_obsidian",
+    "E": "minecraft:echo_shard",
+    "A": "minecraft:amethyst_block"
+  },
+  "result": {
+    "id": "abracadabra:oblivion_shard"
+  }
+}

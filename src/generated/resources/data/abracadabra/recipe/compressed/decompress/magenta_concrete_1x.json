@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:magenta_concrete_1x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "minecraft:magenta_concrete"
+  }
+}

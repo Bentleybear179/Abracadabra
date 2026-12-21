@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:vibranium_block_7x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:vibranium_block_6x"
+  }
+}

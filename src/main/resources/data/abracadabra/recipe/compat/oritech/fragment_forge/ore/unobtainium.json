@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oritech"
+    }
+  ],
+  "type": "oritech:fragment_forge",
+  "itemInputs": [
+    "#c:ores/unobtainium"
+  ],
+  "itemResults": [
+    {
+      "count": 2,
+      "id": "abracadabra:raw_unobtainium"
+    }
+  ],
+  "time": 40
+}

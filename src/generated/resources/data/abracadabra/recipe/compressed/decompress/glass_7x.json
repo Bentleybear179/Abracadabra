@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:glass_7x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:glass_6x"
+  }
+}

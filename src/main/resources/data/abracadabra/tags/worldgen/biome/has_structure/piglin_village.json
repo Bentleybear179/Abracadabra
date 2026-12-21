@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "abracadabra:crimson_forest",
+      "required": false
+    },
+    {
+      "id": "abracadabra:other",
+      "required": false
+    }
+  ]
+}

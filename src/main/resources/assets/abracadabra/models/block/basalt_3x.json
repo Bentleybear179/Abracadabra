@@ -1,0 +1,8 @@
+{
+  "parent": "abracadabra:block/compressed/column",
+  "textures": {
+    "end": "minecraft:block/basalt_top",
+    "side": "minecraft:block/basalt_side",
+    "overlay": "abracadabra:block/compressed/layer_3"
+  }
+}

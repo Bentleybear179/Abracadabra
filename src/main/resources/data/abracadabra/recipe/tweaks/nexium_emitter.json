@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "VRV",
+    "RSR",
+    "VRV"
+  ],
+  "key": {
+    "V": "#c:ingots/vibranium",
+    "R": "minecraft:redstone_block",
+    "S": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "abracadabra:nexium_emitter"
+  }
+}

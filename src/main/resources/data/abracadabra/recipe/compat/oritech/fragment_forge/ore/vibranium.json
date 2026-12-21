@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oritech"
+    }
+  ],
+  "type": "oritech:fragment_forge",
+  "itemInputs": [
+    "#c:ores/vibranium"
+  ],
+  "itemResults": [
+    {
+      "count": 2,
+      "id": "abracadabra:raw_vibranium"
+    }
+  ],
+  "time": 40
+}

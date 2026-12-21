@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "abracadabra:allthemodium_upgrade_smithing_template",
+  "base": "minecraft:bow",
+  "addition": "abracadabra:allthemodium_ingot",
+  "result": {
+    "id": "abracadabra:allthemodium_bow"
+  }
+}

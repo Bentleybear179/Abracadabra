@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:end_stone_8x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:end_stone_7x"
+  }
+}

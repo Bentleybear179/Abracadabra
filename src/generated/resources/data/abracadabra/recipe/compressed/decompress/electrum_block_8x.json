@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:electrum_block_8x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:electrum_block_7x"
+  }
+}

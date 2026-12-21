@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "railcraft"
+    }
+  ],
+  "type": "railcraft:crusher",
+  "ingredient": "#c:ores/sapphire",
+  "outputs": [
+    {
+      "probability": 1.0,
+      "result": "abracadabra:sapphire"
+    },
+    {
+      "probability": 0.85,
+      "result": "abracadabra:sapphire"
+    },
+    {
+      "probability": 0.25,
+      "result": "abracadabra:sapphire"
+    }
+  ]
+}

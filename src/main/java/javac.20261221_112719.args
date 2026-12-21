@@ -1,0 +1,12 @@
+-d
+/tmp/jout
+-proc:none
+-Xmaxerrs
+10000
+net/bentleybear/abracadabra/item/ModBowItem.java
+net/bentleybear/abracadabra/item/ModCrossbowItem.java
+net/bentleybear/abracadabra/item/ModBrushItem.java
+net/bentleybear/abracadabra/item/AlloyTridentItem.java
+net/bentleybear/abracadabra/entity/AlloyTrident.java
+net/bentleybear/abracadabra/client/AlloyTridentRenderer.java
+net/bentleybear/abracadabra/registry/ModEquipment.java

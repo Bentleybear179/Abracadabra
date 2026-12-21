@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:nether_star",
+    "minecraft:pink_dye",
+    "minecraft:sponge"
+  ],
+  "result": {
+    "id": "abracadabra:patrick_star"
+  }
+}

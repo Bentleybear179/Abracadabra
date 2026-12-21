@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "abracadabra:block/mini_exit",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "abracadabra:block/mini_exit"
+    },
+    "facing=south": {
+      "model": "abracadabra:block/mini_exit",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "abracadabra:block/mini_exit",
+      "y": 270
+    }
+  }
+}

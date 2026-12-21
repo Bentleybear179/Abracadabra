@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "railcraft"
+    }
+  ],
+  "type": "railcraft:crusher",
+  "ingredient": "#c:gems/peridot",
+  "outputs": [
+    {
+      "probability": 1.0,
+      "result": "abracadabra:peridot_dust"
+    }
+  ]
+}

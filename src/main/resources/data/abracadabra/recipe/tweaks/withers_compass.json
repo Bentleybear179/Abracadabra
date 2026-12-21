@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " K ",
+    "RCR",
+    " K "
+  ],
+  "key": {
+    "K": "minecraft:wither_skeleton_skull",
+    "R": "minecraft:wither_rose",
+    "C": "minecraft:compass"
+  },
+  "result": {
+    "id": "abracadabra:withers_compass"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "abracadabra:block/compressed/column",
+  "textures": {
+    "end": "minecraft:block/spruce_log_top",
+    "side": "minecraft:block/spruce_log",
+    "overlay": "abracadabra:block/compressed/layer_7"
+  }
+}

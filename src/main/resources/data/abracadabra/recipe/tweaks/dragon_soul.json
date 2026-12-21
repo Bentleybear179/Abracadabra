@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BEB",
+    "EHE",
+    "BEB"
+  ],
+  "key": {
+    "B": "minecraft:dragon_breath",
+    "E": "minecraft:ender_eye",
+    "H": "minecraft:dragon_head"
+  },
+  "result": {
+    "id": "abracadabra:dragon_soul"
+  }
+}

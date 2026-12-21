@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:mangrove_log_6x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:mangrove_log_5x"
+  }
+}

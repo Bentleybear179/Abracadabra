@@ -1,0 +1,9 @@
+{
+  "parent": "abracadabra:block/compressed/bottom_top",
+  "textures": {
+    "bottom": "minecraft:block/honey_block_bottom",
+    "side": "minecraft:block/honey_block_side",
+    "top": "minecraft:block/honey_block_top",
+    "overlay": "abracadabra:block/compressed/layer_1"
+  }
+}

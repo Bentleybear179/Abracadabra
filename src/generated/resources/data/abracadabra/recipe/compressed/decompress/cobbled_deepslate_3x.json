@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed",
+  "ingredients": [
+    "abracadabra:cobbled_deepslate_3x"
+  ],
+  "result": {
+    "count": 9,
+    "id": "abracadabra:cobbled_deepslate_2x"
+  }
+}
