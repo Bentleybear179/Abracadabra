@@ -1,0 +1,79 @@
+package net.bentleybear.abracadabra.compat.jade;
+
+import java.util.List;
+
+import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.block.TeleportPadBlock;
+import net.bentleybear.abracadabra.registry.ModEquipment;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.JadeIds;
+import snownee.jade.api.WailaPlugin;
+import snownee.jade.api.config.IPluginConfig;
+import snownee.jade.api.harvest.ToolTier;
+import snownee.jade.api.harvest.ToolTypeRegistry;
+
+/**
+ * Jade support, from AllTheModium. Jade only loads this class when it is installed.
+ * Needs Jade 26.1.12 or newer, the first 26.1 build with the pickaxe tier API.
+ *
+ * - Jade's harvest icon knows the modium pickaxes: allthemodium, vibranium,
+ *   unobtainium, then alloy, each above the one before and netherite.
+ * - Teleport pads show how to use them and where they go (can be turned off in Jade's settings).
+ */
+@WailaPlugin
+public final class AbracadabraJadePlugin implements IWailaPlugin {
+
+    @Override
+    public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(TeleportPadTooltip.INSTANCE, TeleportPadBlock.class);
+        registration.addHarvestPlugin(AbracadabraJadePlugin::registerPickaxes);
+    }
+
+    private static void registerPickaxes(ToolTypeRegistry tools) {
+        Identifier previous = BuiltInRegistries.ITEM.getKey(Items.NETHERITE_PICKAXE);
+        for (String name : List.of("allthemodium", "vibranium", "unobtainium", "alloy")) {
+            Item pickaxe = ModEquipment.EQUIPMENT.get(name + "_pickaxe").get();
+            tools.insertTierAfter(JadeIds.JADE("pickaxe"), previous, ToolTier.item(pickaxe));
+            previous = BuiltInRegistries.ITEM.getKey(pickaxe);
+        }
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(Abracadabra.MODID, path);
+    }
+
+    private enum TeleportPadTooltip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            tooltip.add(Component.translatable("message.abracadabra.teleport_pad.instructions")
+                    .withStyle(ChatFormatting.GRAY));
+            ResourceKey<Level> destination = TeleportPadBlock.destination(accessor.getLevel().dimension());
+            if (destination != null) {
+                Identifier dimension = destination.identifier();
+                tooltip.add(Component.translatable("jade.abracadabra.teleport_pad.destination",
+                        Component.translatable("dimension." + dimension.getNamespace() + "." + dimension.getPath())));
+            }
+        }
+
+        @Override
+        public Identifier getUid() {
+            return id("teleport_pad");
+        }
+    }
+}
