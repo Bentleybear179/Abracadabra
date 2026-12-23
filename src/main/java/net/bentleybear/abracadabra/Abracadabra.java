@@ -221,6 +221,7 @@ public class Abracadabra {
                         .displayItems((parameters, output) -> {
                             ModEquipment.EQUIPMENT.values()
                                     .forEach(item -> output.accept(item.get()));
+                            output.accept(ModAbilities.UPGRADE_STATION_ITEM.get());
                             output.accept(ModAbilities.BLANK.get());
                             ModAbilities.UPGRADES.values().forEach(item -> output.accept(item.get()));
                             output.accept(ModItems.ALLTHEMODIUM_APPLE.get());

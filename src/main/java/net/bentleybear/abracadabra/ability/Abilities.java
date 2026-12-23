@@ -59,11 +59,19 @@ public record Abilities(Map<Ability, Integer> settings) {
         return new Abilities(copy);
     }
 
-    /** Sets an ability, switching off its rival (Fortune or Silk Touch) if it is now on. */
+    /**
+     * Sets an ability. Fortune and Silk Touch swap: switching one on switches the other off,
+     * and switching one off switches the other back on (Fortune at the level it had).
+     */
     public Abilities set(Ability ability, int setting) {
+        boolean wasOn = setting(ability) > 0;
         Abilities result = with(ability, setting);
         Ability rival = ability.rival();
-        return setting > 0 && rival != null && has(rival) ? result.with(rival, off(rival, setting(rival))) : result;
+        if (rival == null || !has(rival)) return result;
+        int rivalSetting = setting(rival);
+        if (setting > 0) return result.with(rival, off(rival, rivalSetting));
+        if (wasOn && rivalSetting <= 0) return result.with(rival, rivalSetting < 0 ? -rivalSetting : 1);
+        return result;
     }
 
     /**

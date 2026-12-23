@@ -1,5 +1,0 @@
-{
-  "type": "abracadabra:ability_upgrade",
-  "base": "#abracadabra:upgradeable",
-  "addition": "#abracadabra:ability_upgrades"
-}

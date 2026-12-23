@@ -33,7 +33,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
-/** Abilities used with a key, each followed by a cooldown. Ore Scanner and Ore X-ray draw on the client (OreScanner). */
+/** Abilities used with a key, each followed by a cooldown. Ore Scanner draws on the client (OreScanner). */
 @EventBusSubscriber(modid = Abracadabra.MODID)
 public final class ActiveAbilities {
 
@@ -109,7 +109,7 @@ public final class ActiveAbilities {
                 level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
                 return true;
             }
-            case ORE_SCANNER, ORE_XRAY -> {
+            case ORE_SCANNER -> {
                 level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.0F);
                 return true;
             }

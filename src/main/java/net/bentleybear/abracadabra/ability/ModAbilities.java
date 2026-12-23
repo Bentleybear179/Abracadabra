@@ -5,24 +5,36 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The tool upgrade system, from Just Dire Things. Craft an upgrade, then put the tool
- * and the upgrade in a smithing table (no template needed) to install it. Sneak-right-click the
+ * and the upgrade in an Upgrade Station to install it; click an installed upgrade there to
+ * take it back out. Sneak-right-click the
  * tool or armor piece to switch abilities on and off or bind them to keys.
  */
 public final class ModAbilities {
@@ -32,8 +44,17 @@ public final class ModAbilities {
 
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Abracadabra.MODID);
-    private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
-            DeferredRegister.create(Registries.RECIPE_SERIALIZER, Abracadabra.MODID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Abracadabra.MODID);
+
+    /** Tools and armor that can take upgrades. */
+    public static final TagKey<Item> UPGRADEABLE = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Abracadabra.MODID, "upgradeable"));
+
+    /** Where upgrades are installed and taken back out. */
+    public static final DeferredBlock<Block> UPGRADE_STATION = ModBlocks.BLOCKS.registerBlock("upgrade_station", UpgradeStationBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.5F).sound(SoundType.METAL));
+    public static final DeferredItem<BlockItem> UPGRADE_STATION_ITEM = ModItems.ITEMS.registerSimpleBlockItem("upgrade_station", UPGRADE_STATION);
+    public static final DeferredHolder<MenuType<?>, MenuType<UpgradeStationMenu>> UPGRADE_STATION_MENU =
+            MENUS.register("upgrade_station", () -> new MenuType<>(UpgradeStationMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
     /** The abilities installed on an item and their settings. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Abilities>> ABILITIES =
@@ -60,9 +81,6 @@ public final class ModAbilities {
             COMPONENTS.registerComponentType("drop_target",
                     builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
 
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AbilityUpgradeRecipe>> UPGRADE_RECIPE =
-            SERIALIZERS.register("ability_upgrade", () -> AbilityUpgradeRecipe.SERIALIZER);
-
     /** Crafted into every upgrade. */
     public static final DeferredItem<Item> BLANK = ModItems.ITEMS.registerSimpleItem("upgrade_blank");
 
@@ -81,7 +99,7 @@ public final class ModAbilities {
     /** Called once from the Abracadabra constructor. */
     public static void register(IEventBus modEventBus) {
         COMPONENTS.register(modEventBus);
-        SERIALIZERS.register(modEventBus);
+        MENUS.register(modEventBus);
     }
 
     /** The ability an upgrade item installs, or null. */
@@ -117,6 +135,60 @@ public final class ModAbilities {
     public static void startCooldown(ItemStack stack, Ability ability, long gameTime) {
         Abilities cooldowns = stack.getOrDefault(ABILITY_COOLDOWNS.get(), Abilities.NONE);
         stack.set(ABILITY_COOLDOWNS.get(), cooldowns.with(ability, (int) (gameTime + ability.cooldownSeconds() * 20L)));
+    }
+
+    /** The gear with one more of this upgrade installed, or empty if it can't take it. */
+    public static ItemStack install(ItemStack gear, Ability ability) {
+        if (!ability.fits(gear)) return ItemStack.EMPTY;
+        // No going back to the basic version once the upgraded one is installed.
+        for (Ability other : Ability.values()) {
+            if (other.upgradeOf() == ability && get(gear).has(other)) return ItemStack.EMPTY;
+        }
+        int upgrades = upgrades(gear, ability) + 1;
+        if (upgrades > ability.maxUpgrades()) return ItemStack.EMPTY;
+        ItemStack result = gear.copyWithCount(1);
+        // A new upgrade switches the ability on at its new highest setting (Fortune IV, V, ...).
+        result.set(ABILITIES.get(), get(gear).set(ability, ability.maxUpgrades() > 1 ? upgrades : 1));
+        if (upgrades > 1) {
+            result.set(ABILITY_LEVELS.get(), gear.getOrDefault(ABILITY_LEVELS.get(), Abilities.NONE).with(ability, upgrades));
+        }
+        // An upgraded version replaces the basic one and takes over its key.
+        Ability basic = ability.upgradeOf();
+        if (basic != null && get(gear).has(basic)) {
+            result.set(ABILITIES.get(), get(result).without(basic));
+            Abilities keys = keys(gear);
+            if (keys.has(basic)) result.set(ABILITY_KEYS.get(), keys.without(basic).with(ability, keys.setting(basic)));
+        }
+        return result;
+    }
+
+    /** The gear with one of this upgrade taken out (one Fortune level at a time), and everything that belonged to it. */
+    public static ItemStack remove(ItemStack gear, Ability ability) {
+        ItemStack result = gear.copy();
+        int upgrades = upgrades(gear, ability);
+        if (upgrades > 1) {
+            int setting = get(gear).setting(ability);
+            int max = upgrades - 1;
+            result.set(ABILITIES.get(), get(gear).with(ability, Math.clamp(setting, -max, max)));
+            Abilities levels = gear.getOrDefault(ABILITY_LEVELS.get(), Abilities.NONE);
+            setOrClear(result, ABILITY_LEVELS.get(), max > 1 ? levels.with(ability, max) : levels.without(ability));
+            return result;
+        }
+        setOrClear(result, ABILITIES.get(), get(gear).without(ability));
+        setOrClear(result, ABILITY_KEYS.get(), keys(gear).without(ability));
+        setOrClear(result, ABILITY_COOLDOWNS.get(), gear.getOrDefault(ABILITY_COOLDOWNS.get(), Abilities.NONE).without(ability));
+        if (ability == Ability.ELYTRA) result.remove(DataComponents.GLIDER);
+        if (ability == Ability.DROP_TELEPORT) result.remove(DROP_TARGET.get());
+        return result;
+    }
+
+    /** Stores the map, or removes the component when it is empty so the item is clean again. */
+    private static void setOrClear(ItemStack stack, DataComponentType<Abilities> type, Abilities value) {
+        if (value.settings().isEmpty()) {
+            stack.remove(type);
+        } else {
+            stack.set(type, value);
+        }
     }
 
     /** Mouse buttons are stored as -2, -3, ... so they can't clash with key codes (-1 means unbound). */

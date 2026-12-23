@@ -4,7 +4,7 @@
   "group": "abracadabra_upgrades",
   "key": {
     "a": "minecraft:ender_eye",
-    "b": "abracadabra:upgrade_blank",
+    "b": "abracadabra:upgrade_orescanner",
     "e": "minecraft:calibrated_sculk_sensor",
     "f": "minecraft:sculk_shrieker"
   },

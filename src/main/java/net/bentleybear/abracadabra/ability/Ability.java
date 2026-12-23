@@ -64,7 +64,7 @@ public enum Ability implements StringRepresentable {
     EARTHQUAKE("earthquake", 4, 1, BOOTS),
     CAUTERIZE_WOUNDS("cauterizewounds", 2, 1, SWORD),
     ORE_SCANNER("orescanner", 1, 1, PICKAXE),
-    ORE_XRAY("orexray", 4, 1, PICKAXE);
+    ORE_XRAY("orexray", 4, 1, PICKAXE); // switched on and off, not timed
 
     public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
     public static final StreamCodec<ByteBuf, Ability> STREAM_CODEC =
@@ -121,7 +121,7 @@ public enum Ability implements StringRepresentable {
     /** Seconds before an active ability can be used again; 0 for the others. */
     public int cooldownSeconds() {
         return switch (this) {
-            case DEBUFF_REMOVER, INVULNERABILITY, CAUTERIZE_WOUNDS, ORE_XRAY -> 60;
+            case DEBUFF_REMOVER, INVULNERABILITY, CAUTERIZE_WOUNDS -> 60;
             case EXTINGUISH, GROUND_STOMP -> 10;
             case DECOY, EARTHQUAKE -> 30;
             case ORE_SCANNER -> 20;
@@ -133,6 +133,11 @@ public enum Ability implements StringRepresentable {
     /** Whether its key uses the ability instead of switching it on and off. Death Protection works by itself. */
     public boolean usedWithKey() {
         return cooldownSeconds() > 0 && this != DEATH_PROTECTION;
+    }
+
+    /** The ability this one is an upgraded version of, and replaces when installed (Ore X-ray replaces Ore Scanner). */
+    public Ability upgradeOf() {
+        return this == ORE_XRAY ? ORE_SCANNER : null;
     }
 
     /** The ability that is switched off when this one is switched on. */

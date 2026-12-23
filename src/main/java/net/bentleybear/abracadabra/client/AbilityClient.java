@@ -1,5 +1,6 @@
 package net.bentleybear.abracadabra.client;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.lwjgl.glfw.GLFW;
@@ -24,6 +25,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
@@ -32,6 +34,11 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class AbilityClient {
 
     private AbilityClient() {
+    }
+
+    @SubscribeEvent
+    static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(ModAbilities.UPGRADE_STATION_MENU.get(), UpgradeStationScreen::new);
     }
 
     /** Sneak-right-clicking upgraded gear opens the settings screen on that item. */
@@ -74,7 +81,6 @@ public final class AbilityClient {
                 // Active abilities: the server checks the cooldown; the ore scanners also draw here.
                 if (ModAbilities.isOn(stack, ability) && ModAbilities.cooldownLeft(stack, ability, player.level().getGameTime()) == 0) {
                     if (ability == Ability.ORE_SCANNER) OreScanner.start(player, 12, 200);
-                    if (ability == Ability.ORE_XRAY) OreScanner.start(player, 32, 600);
                 }
                 ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Activate(slot, ability));
             }
@@ -94,16 +100,50 @@ public final class AbilityClient {
         }
 
         Abilities abilities = ModAbilities.get(stack);
-        if (abilities.settings().isEmpty()) return;
-        tooltip.add(Component.translatable("tooltip.abracadabra.abilities").withStyle(ChatFormatting.GOLD));
-        for (Ability ability : Ability.values()) {
-            if (!abilities.has(ability)) continue;
-            int setting = abilities.setting(ability);
-            tooltip.add(Component.literal(" ").append(ability.displayName()).append(": ").append(ability.settingName(setting))
-                    .withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+        if (!abilities.settings().isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.abracadabra.abilities").withStyle(ChatFormatting.GOLD));
+            for (Ability ability : Ability.values()) {
+                if (!abilities.has(ability)) continue;
+                int setting = abilities.setting(ability);
+                tooltip.add(Component.literal(" ").append(ability.displayName()).append(": ").append(ability.settingName(setting))
+                        .withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+            }
         }
-        tooltip.add(Component.translatable("tooltip.abracadabra.abilities_key")
-                .withStyle(ChatFormatting.DARK_GRAY));
+
+        // Upgrades that could still go on: the full list while Shift is held.
+        List<Ability> addable = addable(stack);
+        if (!addable.isEmpty()) {
+            if (Minecraft.getInstance().hasShiftDown()) {
+                tooltip.add(Component.translatable("tooltip.abracadabra.can_add").withStyle(ChatFormatting.AQUA));
+                for (Ability ability : addable) {
+                    Component line = Component.literal(" ").append(ability.displayName());
+                    if (ability.maxUpgrades() > 1) {
+                        line = line.copy().append(" (" + ModAbilities.upgrades(stack, ability) + "/" + ability.maxUpgrades() + ")");
+                    }
+                    tooltip.add(line.copy().withStyle(ChatFormatting.DARK_AQUA));
+                }
+            } else {
+                tooltip.add(Component.translatable("tooltip.abracadabra.can_add_hint", addable.size()).withStyle(ChatFormatting.DARK_AQUA));
+            }
+        }
+        if (!abilities.settings().isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.abracadabra.abilities_key").withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    /** Upgrades the Upgrade Station would still accept for this item (the same checks as ModAbilities.install). */
+    private static List<Ability> addable(ItemStack stack) {
+        Abilities abilities = ModAbilities.get(stack);
+        List<Ability> list = new ArrayList<>();
+        for (Ability ability : Ability.values()) {
+            if (!ability.fits(stack) || ModAbilities.upgrades(stack, ability) >= ability.maxUpgrades()) continue;
+            boolean replaced = false;
+            for (Ability other : Ability.values()) {
+                if (other.upgradeOf() == ability && abilities.has(other)) replaced = true;
+            }
+            if (!replaced) list.add(ability);
+        }
+        return list;
     }
 
     /** For example "Pickaxe, Shovel, Hoe (vibranium and up)". */

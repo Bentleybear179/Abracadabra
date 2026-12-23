@@ -6,6 +6,7 @@ import java.util.concurrent.CompletableFuture;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
+import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModTweaks;
@@ -80,6 +81,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         }
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.getMaterialBlock("teleport_pad").get());
+        tag(BlockTags.MINEABLE_WITH_PICKAXE).add(ModAbilities.UPGRADE_STATION.get());
 
         // The manually registered ores and decorative blocks are outside Materials.ALL.
         ModBlocks.MATERIAL_BLOCKS.forEach((name, entry) -> {

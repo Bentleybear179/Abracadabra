@@ -4,6 +4,7 @@ package net.bentleybear.abracadabra.data;
 import java.util.Set;
 
 import net.bentleybear.abracadabra.block.TeleportPadBlock;
+import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModTweaks;
@@ -115,6 +116,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         addTeleportPadLootTable();
 
         ModTweaks.BLOCKS.forEach(block -> dropSelf(block.get()));
+        dropSelf(ModAbilities.UPGRADE_STATION.get());
         ModCompressedBlocks.ALL.values().forEach(compressed -> dropSelf(compressed.block().get()));
     }
 
