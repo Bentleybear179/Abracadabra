@@ -141,9 +141,9 @@ public final class ActiveAbilities {
         for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),
                 e -> e instanceof Enemy && e.isAlive())) {
             mob.hurtServer(level, player.damageSources().playerAttack(player), damage);
-            mob.knockback(push, player.getX() - mob.getX(), player.getZ() - mob.getZ());
+            mob.knockback(push, player.getX() - mob.getX(), player.getZ() - mob.getZ(), player.damageSources().playerAttack(player), damage);
             mob.setDeltaMovement(mob.getDeltaMovement().add(0, lift, 0));
-            mob.hurtMarked = true;
+            mob.needsSync = true;
         }
     }
 

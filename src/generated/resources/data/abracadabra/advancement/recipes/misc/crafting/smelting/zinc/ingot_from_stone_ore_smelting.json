@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/smelting/zinc/ingot_from_stone_ore_smelting"
+        "recipes": "abracadabra:crafting/smelting/zinc/ingot_from_stone_ore_smelting"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -1,35 +1,30 @@
 package net.bentleybear.abracadabra.item;
 
 import java.util.List;
+import java.util.Set;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.BlockTransformer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
+import net.minecraft.world.item.component.BlockTransformers;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.gameevent.GameEvent;
 
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 
 /**
- * Pickaxe, axe, shovel and hoe in one. Right-click strips, scrapes and
- * un-waxes like an axe, or flattens a path like a shovel.
+ * Pickaxe, axe, shovel and hoe in one. Right-click strips, scrapes and un-waxes like an
+ * axe, or flattens a path like a shovel, using the vanilla block transformers.
  */
 public class PaxelItem extends Item {
 
-    private static final List<ItemAbility> USE_ACTIONS = List.of(
-            ItemAbilities.AXE_STRIP,
-            ItemAbilities.AXE_SCRAPE,
-            ItemAbilities.AXE_WAX_OFF,
-            ItemAbilities.SHOVEL_FLATTEN
-    );
+    private static final List<ResourceKey<BlockTransformer>> TRANSFORMERS = List.of(BlockTransformers.AXE, BlockTransformers.SHOVEL);
+    private static final Set<ItemAbility> ACTIONS = Set.of(
+            ItemAbilities.PICKAXE_DIG, ItemAbilities.AXE_DIG, ItemAbilities.SHOVEL_DIG, ItemAbilities.HOE_DIG);
 
     public PaxelItem(Item.Properties properties) {
         super(properties);
@@ -37,36 +32,18 @@ public class PaxelItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
-        BlockState state = level.getBlockState(pos);
-
-        for (ItemAbility ability : USE_ACTIONS) {
-            if (ability == ItemAbilities.SHOVEL_FLATTEN
-                    && (context.getClickedFace() == Direction.DOWN || !level.getBlockState(pos.above()).isAir())) {
-                continue;
-            }
-            BlockState modified = state.getToolModifiedState(context, ability, false);
-            if (modified == null) {
-                continue;
-            }
-            SoundEvent sound = ability == ItemAbilities.SHOVEL_FLATTEN ? SoundEvents.SHOVEL_FLATTEN
-                    : ability == ItemAbilities.AXE_STRIP ? SoundEvents.AXE_STRIP
-                    : ability == ItemAbilities.AXE_SCRAPE ? SoundEvents.AXE_SCRAPE
-                    : SoundEvents.AXE_WAX_OFF;
-            level.playSound(context.getPlayer(), pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (!level.isClientSide()) {
-                level.setBlock(pos, modified, 11);
-                level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(context.getPlayer(), modified));
-            }
-            return InteractionResult.SUCCESS;
+        var registry = context.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK_TRANSFORMER);
+        for (ResourceKey<BlockTransformer> key : TRANSFORMERS) {
+            Holder<BlockTransformer> transformer = registry.get(key).orElse(null);
+            if (transformer == null) continue;
+            InteractionResult result = transformer.value().transformBlock(context, transformer);
+            if (result != InteractionResult.PASS) return result;
         }
         return InteractionResult.PASS;
     }
 
     @Override
     public boolean canPerformAction(ItemInstance stack, ItemAbility ability) {
-        return ItemAbilities.DEFAULT_AXE_ACTIONS.contains(ability)
-                || ItemAbilities.DEFAULT_SHOVEL_ACTIONS.contains(ability);
+        return ACTIONS.contains(ability);
     }
 }

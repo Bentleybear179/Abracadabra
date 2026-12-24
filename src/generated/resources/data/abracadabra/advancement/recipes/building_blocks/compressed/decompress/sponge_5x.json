@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/sponge_5x"
+        "recipes": "abracadabra:compressed/decompress/sponge_5x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -3,7 +3,7 @@ package net.bentleybear.abracadabra.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.ability.Abilities;
@@ -25,7 +25,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
@@ -36,38 +35,33 @@ public final class AbilityClient {
     private AbilityClient() {
     }
 
-    @SubscribeEvent
-    static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(ModAbilities.UPGRADE_STATION_MENU.get(), UpgradeStationScreen::new);
-    }
-
     /** Sneak-right-clicking upgraded gear opens the settings screen on that item. */
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
         ModAbilities.openSettings = hand -> {
             Minecraft minecraft = Minecraft.getInstance();
-            if (minecraft.player == null || minecraft.screen != null) return;
+            if (minecraft.player == null || minecraft.gui.screen() != null) return;
             int slot = hand == InteractionHand.MAIN_HAND ? minecraft.player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
-            minecraft.setScreen(new AbilitySettingsScreen(slot));
+            minecraft.gui.setScreen(new AbilitySettingsScreen(slot));
         };
     }
 
     /** Ability keys: toggle (or, for active abilities, use) every bound ability on the held item and worn armor. */
     @SubscribeEvent
     static void onKey(InputEvent.Key event) {
-        if (event.getAction() == GLFW.GLFW_PRESS) pressed(event.getKey());
+        if (event.getAction() == InputConstants.PRESS) pressed(event.getKey());
     }
 
     /** The same for mouse buttons bound to abilities. */
     @SubscribeEvent
     static void onMouseButton(InputEvent.MouseButton.Post event) {
-        if (event.getAction() == GLFW.GLFW_PRESS) pressed(ModAbilities.mouseCode(event.getButton()));
+        if (event.getAction() == InputConstants.PRESS) pressed(ModAbilities.mouseCode(event.getButton()));
     }
 
     private static void pressed(int code) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
-        if (player == null || minecraft.screen != null) return;
+        if (player == null || minecraft.gui.screen() != null) return;
         Inventory inventory = player.getInventory();
         for (int slot : new int[] {inventory.getSelectedSlot(), 36, 37, 38, 39, Inventory.SLOT_OFFHAND}) {
             ItemStack stack = inventory.getItem(slot);

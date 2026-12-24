@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -64,8 +65,8 @@ public class PiglichEntity extends Monster implements GeoEntity {
             new AttributeModifier(SPEED_MODIFIER_ID, 0.08, AttributeModifier.Operation.ADD_VALUE);
 
     private static final List<EntityType<? extends Monster>> SUPPORT_TYPES = List.of(
-            EntityType.PIGLIN_BRUTE, EntityType.BLAZE, EntityType.ENDERMAN,
-            EntityType.EVOKER, EntityType.VINDICATOR, EntityType.WITCH);
+            EntityTypes.PIGLIN_BRUTE, EntityTypes.BLAZE, EntityTypes.ENDERMAN,
+            EntityTypes.EVOKER, EntityTypes.VINDICATOR, EntityTypes.WITCH);
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle.piglich.nik");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk.piglich.nik");

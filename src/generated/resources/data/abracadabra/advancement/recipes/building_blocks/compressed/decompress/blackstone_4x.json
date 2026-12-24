@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/blackstone_4x"
+        "recipes": "abracadabra:compressed/decompress/blackstone_4x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/materials/osmium/nuggets_from_ingot"
+        "recipes": "abracadabra:crafting/materials/osmium/nuggets_from_ingot"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

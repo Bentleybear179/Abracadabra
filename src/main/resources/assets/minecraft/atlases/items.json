@@ -2,12 +2,12 @@
   "sources": [
     {
       "type": "minecraft:paletted_permutations",
-      "palette_key": "minecraft:trims/color_palettes/trim_palette",
+      "palette_key": "minecraft:trim_base",
       "permutations": {
-        "allthemodium": "abracadabra:trims/color_palettes/allthemodium",
-        "allthemodium_darker": "abracadabra:trims/color_palettes/allthemodium_darker",
-        "vibranium": "abracadabra:trims/color_palettes/vibranium",
-        "unobtainium": "abracadabra:trims/color_palettes/unobtainium"
+        "allthemodium": "abracadabra:trim/allthemodium",
+        "allthemodium_darker": "abracadabra:trim/allthemodium_darker",
+        "vibranium": "abracadabra:trim/vibranium",
+        "unobtainium": "abracadabra:trim/unobtainium"
       },
       "textures": [
         "minecraft:trims/items/helmet_trim",

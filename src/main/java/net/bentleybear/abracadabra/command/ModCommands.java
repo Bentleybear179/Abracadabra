@@ -3,14 +3,15 @@ package net.bentleybear.abracadabra.command;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 
 import net.bentleybear.abracadabra.Abracadabra;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -39,11 +40,11 @@ public final class ModCommands {
     @SubscribeEvent
     static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal(Abracadabra.MODID)
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("clear")
                         .executes(context -> clear(context, 64))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
-                                .executes(context -> clear(context, IntegerArgumentType.getInteger(context, "radius"))))));
+                        .then(Commands.argument("radius", IntegerArgument.integer(1, 256))
+                                .executes(context -> clear(context, IntegerArgument.getInteger(context, "radius"))))));
     }
 
     private static int clear(CommandContext<CommandSourceStack> context, int radius) {
@@ -62,7 +63,7 @@ public final class ModCommands {
         for (BlockPos pos : BlockPos.betweenClosed(center.getX() - radius, level.getMinY(), center.getZ() - radius,
                 center.getX() + radius, top, center.getZ() + radius)) {
             BlockState state = level.getBlockState(pos);
-            if (state.is(Tags.Blocks.ORES)) {
+            if (state.is(Tags.BlockItems.ORES.block())) {
                 ores.merge(state.getBlock(), 1, Integer::sum);
             } else if (!state.isAir() && !state.is(Blocks.BEDROCK)) {
                 level.setBlock(pos, air, Block.UPDATE_CLIENTS);

@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "A": "abracadabra:unobtainium_ore_hammer",
     "B": "abracadabra:lumium_nugget"

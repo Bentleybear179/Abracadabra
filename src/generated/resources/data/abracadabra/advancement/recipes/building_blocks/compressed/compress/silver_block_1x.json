@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/silver_block_1x"
+        "recipes": "abracadabra:compressed/compress/silver_block_1x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

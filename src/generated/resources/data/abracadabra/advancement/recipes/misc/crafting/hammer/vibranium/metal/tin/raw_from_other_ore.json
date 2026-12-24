@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/vibranium/metal/tin/raw_from_other_ore"
+        "recipes": "abracadabra:crafting/hammer/vibranium/metal/tin/raw_from_other_ore"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -6,8 +6,6 @@ import java.util.Optional;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import org.lwjgl.glfw.GLFW;
-
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.ability.Abilities;
 import net.bentleybear.abracadabra.ability.Ability;
@@ -17,10 +15,10 @@ import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -126,7 +124,7 @@ public class AbilitySettingsScreen extends Screen {
     }
 
     private static Component keyName(int code) {
-        return code >= 0 ? InputConstants.Type.KEYSYM.getOrCreate(code).getDisplayName()
+        return code >= 0 ? InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName()
                 : InputConstants.Type.MOUSE.getOrCreate(-2 - code).getDisplayName();
     }
 
@@ -229,26 +227,30 @@ public class AbilitySettingsScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractBackground(graphics);
         // Top part, a stretched plain strip for the slider room, then the inventory part.
         int split = 63;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, left, top, 0, 0, PANEL_WIDTH, split, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, left, top, 0, 0, PANEL_WIDTH, split, 256, 256);
         if (extra > 0) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, left, top + split, 0, 40, PANEL_WIDTH, extra, PANEL_WIDTH, 1, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, left, top + split, 0, 40, PANEL_WIDTH, extra, PANEL_WIDTH, 1, 256, 256);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, left, top + split + extra, 0, split, PANEL_WIDTH, PANEL_HEIGHT - split, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, left, top + split + extra, 0, split, PANEL_WIDTH, PANEL_HEIGHT - split, 256, 256);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractRenderState(graphics);
         if (selectedSlot < 0) return;
         ItemStack tool = selected();
 
         // The selected item and its name.
         graphics.item(tool, left + 5, top + 5);
-        graphics.text(font, font.substrByWidth(tool.getHoverName(), 92).getString(), left + 25, top + 9, 0xFF404040, false);
+        graphics.text(font, font.plainSubstrByWidth(tool.getHoverName().getString(), 92), left + 25, top + 9, 0xFF404040, false);
 
         // Ability icons, grey when off.
         Abilities settings = ModAbilities.get(tool);
@@ -259,7 +261,7 @@ public class AbilitySettingsScreen extends Screen {
             int setting = settings.setting(ability);
             int x = iconX(i);
             int y = iconY(i);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, icon(ability, setting), x, y, 0, 0, 16, 16, 16, 16,
+            graphics.blit(GuiPipeline.TEXTURED, icon(ability, setting), x, y, 0, 0, 16, 16, 16, 16,
                     setting > 0 ? -1 : OFF_TINT);
             if (ability == selectedAbility) graphics.outline(x - 1, y - 1, 18, 18, 0xFFFFD700);
             if (inside(mouseX, mouseY, x, y, 16, 16)) {
@@ -293,7 +295,7 @@ public class AbilitySettingsScreen extends Screen {
             graphics.outline(x, y, 51, 16, listening ? 0xFFFFD700 : 0xFF000000);
             Component label = listening ? Component.literal("> ? <")
                     : keys.has(selectedAbility) ? keyName(keys.setting(selectedAbility)) : Component.translatable("screen.abracadabra.key_none");
-            graphics.centeredText(font, font.substrByWidth(label, 47).getString(), x + 26, y + 4, listening ? 0xFFFFD700 : 0xFFFFFFFF);
+            graphics.centeredText(font, font.plainSubstrByWidth(label.getString(), 47), x + 26, y + 4, listening ? 0xFFFFD700 : 0xFFFFFFFF);
             if (hovered) {
                 graphics.setTooltipForNextFrame(font, Component.translatable("screen.abracadabra.key_hint", selectedAbility.displayName()), mouseX, mouseY);
             }
@@ -333,7 +335,7 @@ public class AbilitySettingsScreen extends Screen {
         for (int i = 0; i < abilities.size(); i++) {
             if (!inside(mouseX, mouseY, iconX(i), iconY(i), 16, 16)) continue;
             Ability ability = abilities.get(i);
-            if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
                 // Right-click picks the ability (or unpicks it), showing its key box and slider.
                 selectedAbility = selectedAbility == ability ? null : ability;
                 listening = false;
@@ -370,7 +372,7 @@ public class AbilitySettingsScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (listening && selectedAbility != null) {
-            bind(event.key() == GLFW.GLFW_KEY_ESCAPE ? -1 : event.key());
+            bind(event.key() == InputConstants.KEY_ESCAPE ? -1 : event.key());
             return true;
         }
         if (minecraft.options.keyInventory.matches(event)) {
@@ -381,7 +383,7 @@ public class AbilitySettingsScreen extends Screen {
     }
 
     private static void click() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     /** Dim the world like an inventory screen instead of blurring it. */

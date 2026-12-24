@@ -10,15 +10,15 @@ import net.bentleybear.abracadabra.material.Materials;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
-import net.minecraft.data.worldgen.features.FeatureUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.feature.ScatteredOreFeature;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 
@@ -27,7 +27,7 @@ public final class ModConfiguredFeatureProvider {
     private ModConfiguredFeatureProvider() {}
 
     public static void bootstrap(
-            BootstrapContext<ConfiguredFeature<?, ?>> context
+            BootstrapContext<Feature> context
     ) {
         ModWoodWorldgen.bootstrapConfigured(context);
 
@@ -143,34 +143,37 @@ public final class ModConfiguredFeatureProvider {
         Block ancientStone = getBlock(context, "ancient_stone");
 
         registerOtherVanillaOre(context, "ore_coal",
-                ancientStone, Blocks.COAL_ORE, 17);
+                ancientStone, Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE, 17);
 
         registerOtherVanillaOre(context, "ore_copper",
-                ancientStone, Blocks.COPPER_ORE, 20);
+                ancientStone, Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE, 20);
 
         registerOtherVanillaOre(context, "ore_iron",
-                ancientStone, Blocks.IRON_ORE, 9);
+                ancientStone, Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, 9);
 
         registerOtherVanillaOre(context, "ore_gold",
-                ancientStone, Blocks.GOLD_ORE, 9);
+                ancientStone, Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE, 9);
 
         registerOtherVanillaOre(context, "ore_redstone",
-                ancientStone, Blocks.REDSTONE_ORE, 8);
+                ancientStone, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE, 8);
 
         registerOtherVanillaOre(context, "ore_lapis",
-                ancientStone, Blocks.LAPIS_ORE, 7);
+                ancientStone, Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE, 7);
 
         registerOtherVanillaOre(context, "ore_diamond",
-                ancientStone, Blocks.DIAMOND_ORE, 8);
+                ancientStone, Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE, 8);
 
         registerOtherVanillaOre(context, "ore_emerald",
-                ancientStone, Blocks.EMERALD_ORE, 3);
+                ancientStone, Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE, 3);
 
         // Register every ordinary Other ore against this dimension's ancient stone.
         for (MaterialDefinition material : Materials.ALL) {
             if (ModWorldgenKeys.hasOrePart(material, MaterialDefinition.Part.OTHER_ORE)) {
-                registerOtherDimensionOre(context, "ore_" + material.id(), ancientStone,
-                        getBlock(context, "other_" + material.id() + "_ore"), material.worldgen().veinSize());
+                Block ore = getBlock(context, "other_" + material.id() + "_ore");
+                Block deepslateOre = ModWorldgenKeys.hasOrePart(material, MaterialDefinition.Part.DEEPSLATE_ORE)
+                        ? getBlock(context, "deepslate_" + material.id() + "_ore") : ore;
+                registerOtherDimensionOre(context, "ore_" + material.id(), ancientStone, ore, deepslateOre,
+                        material.worldgen().veinSize());
             }
         }
 
@@ -181,6 +184,7 @@ public final class ModConfiguredFeatureProvider {
                 "other_allthemodium",
                 ancientStone,
                 getBlock(context, "other_allthemodium_ore"),
+                getBlock(context, "deepslate_allthemodium_ore"),
                 4
         );
 
@@ -189,6 +193,7 @@ public final class ModConfiguredFeatureProvider {
                 "other_vibranium",
                 ancientStone,
                 getBlock(context, "other_vibranium_ore"),
+                getBlock(context, "other_vibranium_ore"), // no deepslate vibranium ore
                 4
         );
     }
@@ -197,9 +202,9 @@ public final class ModConfiguredFeatureProvider {
     // CONFIGURED FEATURE KEYS
     // --------------------------------------------------
 
-    public static ResourceKey<ConfiguredFeature<?, ?>> key(String name) {
+    public static ResourceKey<Feature> key(String name) {
         return ResourceKey.create(
-                Registries.CONFIGURED_FEATURE,
+                Registries.FEATURE,
                 Identifier.fromNamespaceAndPath(
                         Abracadabra.MODID,
                         "mining/" + name
@@ -207,9 +212,9 @@ public final class ModConfiguredFeatureProvider {
         );
     }
 
-    public static ResourceKey<ConfiguredFeature<?, ?>> otherKey(String name) {
+    public static ResourceKey<Feature> otherKey(String name) {
         return ResourceKey.create(
-                Registries.CONFIGURED_FEATURE,
+                Registries.FEATURE,
                 Identifier.fromNamespaceAndPath(
                         Abracadabra.MODID,
                         "other/" + name
@@ -222,7 +227,7 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static void registerOverworldOre(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
+            BootstrapContext<Feature> context,
             String name,
             Block stoneOre,
             Block deepslateOre,
@@ -230,14 +235,14 @@ public final class ModConfiguredFeatureProvider {
             float discardChance
     ) {
 
-        List<OreConfiguration.TargetBlockState> targets = List.of(
+        List<BlockReplacement> targets = List.of(
 
-                OreConfiguration.target(
+                BlockReplacement.replace(
                         new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
                         stoneOre.defaultBlockState()
                 ),
 
-                OreConfiguration.target(
+                BlockReplacement.replace(
                         new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES),
                         deepslateOre.defaultBlockState()
                 )
@@ -251,7 +256,7 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static void registerNetherOre(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
+            BootstrapContext<Feature> context,
             String name,
             Block ore,
             int size,
@@ -273,21 +278,25 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static void registerOtherVanillaOre(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
+            BootstrapContext<Feature> context,
             String name,
             Block replacement,
             Block ore,
+            Block deepslateOre,
             int size
     ) {
 
-        registerSingleBlockOre(
-                context,
-                otherKey(name),
-                replacement,
-                ore,
-                size,
-                0.0F
-        );
+        registerOre(context, otherKey(name), otherTargets(replacement, ore, deepslateOre), size, 0.0F);
+    }
+
+    /**
+     * The Other's ores sit low (y -63 to 8), where its ground turns to deepslate, so they
+     * replace both ancient stone and deepslate.
+     */
+    private static List<BlockReplacement> otherTargets(Block replacement, Block ore, Block deepslateOre) {
+        return List.of(
+                BlockReplacement.replace(new BlockMatchTest(replacement), ore.defaultBlockState()),
+                BlockReplacement.replace(new BlockMatchTest(Blocks.DEEPSLATE), deepslateOre.defaultBlockState()));
     }
 
     // --------------------------------------------------
@@ -295,16 +304,16 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static void registerSingleBlockOre(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
-            ResourceKey<ConfiguredFeature<?, ?>> featureKey,
+            BootstrapContext<Feature> context,
+            ResourceKey<Feature> featureKey,
             Block replacement,
             Block ore,
             int size,
             float discardChance
     ) {
 
-        List<OreConfiguration.TargetBlockState> targets = List.of(
-                OreConfiguration.target(
+        List<BlockReplacement> targets = List.of(
+                BlockReplacement.replace(
                         new BlockMatchTest(replacement),
                         ore.defaultBlockState()
                 )
@@ -318,24 +327,19 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static void registerAncientDebris(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
+            BootstrapContext<Feature> context,
             String name,
             int size
     ) {
 
-        List<OreConfiguration.TargetBlockState> targets = List.of(
-                OreConfiguration.target(
+        List<BlockReplacement> targets = List.of(
+                BlockReplacement.replace(
                         new TagMatchTest(BlockTags.BASE_STONE_NETHER),
                         Blocks.ANCIENT_DEBRIS.defaultBlockState()
                 )
         );
 
-        FeatureUtils.register(
-                context,
-                key(name),
-                Feature.SCATTERED_ORE,
-                new OreConfiguration(targets, size, 1.0F)
-        );
+        context.register(key(name), new ScatteredOreFeature(targets, size, 1.0F));
     }
 
     // --------------------------------------------------
@@ -343,17 +347,17 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static void registerMaterialOre(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
+            BootstrapContext<Feature> context,
             MaterialDefinition material
     ) {
 
-        List<OreConfiguration.TargetBlockState> targets = new ArrayList<>();
+        List<BlockReplacement> targets = new ArrayList<>();
 
         if (ModWorldgenKeys.hasOrePart(
                 material,
                 MaterialDefinition.Part.STONE_ORE
         )) {
-            targets.add(OreConfiguration.target(
+            targets.add(BlockReplacement.replace(
                     new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
                     getBlock(
                             context,
@@ -369,7 +373,7 @@ public final class ModConfiguredFeatureProvider {
                 material,
                 MaterialDefinition.Part.DEEPSLATE_ORE
         )) {
-            targets.add(OreConfiguration.target(
+            targets.add(BlockReplacement.replace(
                     new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES),
                     getBlock(
                             context,
@@ -385,7 +389,7 @@ public final class ModConfiguredFeatureProvider {
                 material,
                 MaterialDefinition.Part.NETHER_ORE
         )) {
-            targets.add(OreConfiguration.target(
+            targets.add(BlockReplacement.replace(
                     new BlockMatchTest(Blocks.NETHERRACK),
                     getBlock(
                             context,
@@ -401,7 +405,7 @@ public final class ModConfiguredFeatureProvider {
                 material,
                 MaterialDefinition.Part.END_ORE
         )) {
-            targets.add(OreConfiguration.target(
+            targets.add(BlockReplacement.replace(
                     new BlockMatchTest(Blocks.END_STONE),
                     getBlock(
                             context,
@@ -417,11 +421,8 @@ public final class ModConfiguredFeatureProvider {
             return;
         }
 
-        FeatureUtils.register(
-                context,
-                key("ore_" + material.id()),
-                Feature.ORE,
-                new OreConfiguration(
+        context.register(
+                key("ore_" + material.id()), new OreFeature(
                         targets,
                         materialVeinSize(material.id()),
                         0.0F
@@ -449,21 +450,15 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static void registerOtherDimensionOre(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
+            BootstrapContext<Feature> context,
             String name,
             Block replacement,
             Block ore,
+            Block deepslateOre,
             int size
     ) {
 
-        registerSingleBlockOre(
-                context,
-                otherKey(name),
-                replacement,
-                ore,
-                size,
-                0.0F
-        );
+        registerOre(context, otherKey(name), otherTargets(replacement, ore, deepslateOre), size, 0.0F);
     }
 
     // --------------------------------------------------
@@ -471,18 +466,14 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static void registerOre(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
-            ResourceKey<ConfiguredFeature<?, ?>> featureKey,
-            List<OreConfiguration.TargetBlockState> targets,
+            BootstrapContext<Feature> context,
+            ResourceKey<Feature> featureKey,
+            List<BlockReplacement> targets,
             int size,
             float discardChance
     ) {
 
-        FeatureUtils.register(
-                context,
-                featureKey,
-                Feature.ORE,
-                new OreConfiguration(targets, size, discardChance)
+        context.register(featureKey, new OreFeature(targets, size, discardChance)
         );
     }
 
@@ -491,7 +482,7 @@ public final class ModConfiguredFeatureProvider {
     // --------------------------------------------------
 
     private static Block getBlock(
-            BootstrapContext<ConfiguredFeature<?, ?>> context,
+            BootstrapContext<Feature> context,
             String name
     ) {
 

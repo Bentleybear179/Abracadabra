@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/invar/gear"
+        "recipes": "abracadabra:crafting/parts/invar/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

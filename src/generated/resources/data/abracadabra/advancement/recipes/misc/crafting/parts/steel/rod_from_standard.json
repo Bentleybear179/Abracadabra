@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/steel/rod_from_standard"
+        "recipes": "abracadabra:crafting/parts/steel/rod_from_standard"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

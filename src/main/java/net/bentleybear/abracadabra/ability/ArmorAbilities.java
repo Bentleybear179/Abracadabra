@@ -73,7 +73,7 @@ public final class ArmorAbilities {
             player.removeEffect(MobEffects.NIGHT_VISION); // ours, from before it was switched off
         }
 
-        if (helmet.isOn(Ability.WATER_BREATHING) && player.isEyeInFluid(NeoForgeMod.WATER_TYPE.value())) {
+        if (helmet.isOn(Ability.WATER_BREATHING) && player.isUnderWater()) {
             player.setAirSupply(player.getMaxAirSupply());
         }
         if (chest.isOn(Ability.LAVA_IMMUNITY) && player.isOnFire()) {

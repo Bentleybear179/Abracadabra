@@ -77,7 +77,7 @@ public final class MiningAbilities {
                 extra.addAll(hammerArea(level, origin, blockHit.getDirection(), hammer, tool));
             }
         }
-        if (abilities.isOn(Ability.ORE_MINER) && state.is(Tags.Blocks.ORES)) {
+        if (abilities.isOn(Ability.ORE_MINER) && state.is(Tags.BlockItems.ORES.block())) {
             extra.addAll(connected(level, origin, s -> s.is(state.getBlock()), VEIN_LIMIT));
         }
         if (abilities.isOn(Ability.TREE_FELLER) && state.is(BlockTags.LOGS)) {

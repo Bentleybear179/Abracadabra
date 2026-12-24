@@ -84,7 +84,7 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="geckolib"
     type="required"
-    versionRange="[5.5.2,)"
+    versionRange="[5.6,)"
     ordering="NONE"
     side="BOTH"
 
@@ -92,7 +92,7 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="jade"
     type="optional"
-    versionRange="[26.1.12,)"
+    versionRange="[26.4.3,)"
     ordering="NONE"
     side="BOTH"
 

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/white_concrete_5x"
+        "recipes": "abracadabra:compressed/decompress/white_concrete_5x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

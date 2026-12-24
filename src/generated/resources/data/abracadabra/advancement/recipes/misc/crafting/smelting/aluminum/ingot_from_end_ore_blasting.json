@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/smelting/aluminum/ingot_from_end_ore_blasting"
+        "recipes": "abracadabra:crafting/smelting/aluminum/ingot_from_end_ore_blasting"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

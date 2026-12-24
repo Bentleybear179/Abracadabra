@@ -21,7 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -51,10 +51,12 @@ public final class ModAbilities {
 
     /** Where upgrades are installed and taken back out. */
     public static final DeferredBlock<Block> UPGRADE_STATION = ModBlocks.BLOCKS.registerBlock("upgrade_station", UpgradeStationBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.5F).sound(SoundType.METAL));
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.5F).sound(BlockSoundSets.METAL));
     public static final DeferredItem<BlockItem> UPGRADE_STATION_ITEM = ModItems.ITEMS.registerSimpleBlockItem("upgrade_station", UPGRADE_STATION);
     public static final DeferredHolder<MenuType<?>, MenuType<UpgradeStationMenu>> UPGRADE_STATION_MENU =
             MENUS.register("upgrade_station", () -> new MenuType<>(UpgradeStationMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    public static final DeferredHolder<MenuType<?>, MenuType<net.bentleybear.abracadabra.block.PlantPotMenu>> PLANT_POT_MENU =
+            MENUS.register("plant_pot", () -> new MenuType<>(net.bentleybear.abracadabra.block.PlantPotMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
     /** The abilities installed on an item and their settings. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Abilities>> ABILITIES =

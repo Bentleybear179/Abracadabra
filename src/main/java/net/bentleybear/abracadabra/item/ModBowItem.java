@@ -39,7 +39,7 @@ public class ModBowItem extends BowItem {
         ItemStack projectile = player.getProjectile(stack);
         if (projectile.isEmpty()) return false;
 
-        int timeHeld = EventHooks.onArrowLoose(stack, level, player, getUseDuration(stack, entity) - remainingTime, true);
+        int timeHeld = EventHooks.onArrowLoose(stack, level, player, getUseDuration(stack, entity) - remainingTime);
         float pow = power(timeHeld);
         if (timeHeld < 0 || pow < 0.1F) return false;
 

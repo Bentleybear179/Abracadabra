@@ -11,6 +11,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
@@ -58,7 +59,7 @@ public class AlloyTrident extends ThrownTrident {
 
     private byte loyalty(ItemStack stack) {
         return level() instanceof ServerLevel level
-                ? (byte) Mth.clamp(EnchantmentHelper.getTridentReturnToOwnerAcceleration(level, stack, this), 0, 127)
+                ? (byte) Math.clamp(EnchantmentHelper.getTridentReturnToOwnerAcceleration(level, stack, this), 0, 127)
                 : 0;
     }
 
@@ -76,7 +77,7 @@ public class AlloyTrident extends ThrownTrident {
 
         // A real bolt would also strike the dropped items and destroy them, so the bolt is
         // only for show and the lightning hits the target alone.
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
+        LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
         if (bolt != null) {
             bolt.setVisualOnly(true);
             bolt.snapTo(target.position());

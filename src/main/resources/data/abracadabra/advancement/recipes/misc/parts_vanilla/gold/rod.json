@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:parts_vanilla/gold/rod"
+        "recipes": "abracadabra:parts_vanilla/gold/rod"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

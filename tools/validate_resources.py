@@ -97,7 +97,7 @@ for path, data in documents.items():
             check(expected is not None and data.get('result', {}).get('count', 1) == expected,
                   path, f'incorrect raw material hammer output for {tier}: expected {expected}')
     if '/worldgen/placed_feature/' in location:
-        ref_check(path, data.get('feature'), 'worldgen/configured_feature')
+        ref_check(path, data.get('feature'), 'worldgen/feature')
     if '/worldgen/biome/' in location:
         for ref in values(data.get('features', [])):
             ref_check(path, ref, 'worldgen/placed_feature')
@@ -125,8 +125,10 @@ for path, data in documents.items():
                 continue
             if key == 'noise':
                 ref_check(path, ref, 'worldgen/noise')
-            elif key == 'Name':
+            elif key in ('result_state', 'id', 'default_fluid'):
                 check(ref.split(':', 1)[1] in blocks, path, f'unknown terrain state {ref}')
+            elif key == 'biome_is':
+                ref_check(path, ref, 'worldgen/biome')
             elif key not in ('random_name', 'type'):
                 ref_check(path, ref, 'worldgen/density_function')
         if '/worldgen/noise_settings/' in location:
@@ -167,12 +169,13 @@ for path, data in documents.items():
         for value in values(data):
             if value.startswith('abracadabra:') and not value.startswith('abracadabra:blocks/'):
                 check(value.split(':',1)[1] in items or value.split(':',1)[1] in blocks, path, f'unknown local loot item {value}')
-    if '/data_maps/block/strippables.json' in location:
+    if '/data_maps/block/transformables.json' in location:
         for raw, mapped in data.get('values', {}).items():
-            for ref in (raw, mapped.get('stripped_block', '')):
+            rules = mapped['transform_data']['block_state_provider']['rules']
+            for ref in (raw, *(rule['then']['source'] for rule in rules)):
                 if ref.startswith('abracadabra:'):
                     check(ref.split(':',1)[1] in blocks, path, f'unknown stripping block {ref}')
-    if '/worldgen/configured_feature/trees/' in location:
+    if '/worldgen/feature/trees/' in location:
         for value in values(data):
             if value.startswith('abracadabra:'):
                 check(value.split(':',1)[1] in blocks, path, f'unknown local tree block {value}')
@@ -181,9 +184,10 @@ for path, data in documents.items():
             for value in values(modifier):
                 if value.startswith('abracadabra:'):
                     check(value.split(':',1)[1] in blocks, path, f'unknown local placement block {value}')
-    if '/worldgen/configured_feature/' in location:
-        for value in data.get('config',{}).get('targets',[]):
-            state = value.get('state',{}).get('Name','')
+    if '/worldgen/feature/' in location:
+        for value in data.get('targets', []):
+            state = value.get('state', '')
+            state = state.get('id', '') if isinstance(state, dict) else state
             if state.startswith('abracadabra:'):
                 check(state.split(':',1)[1] in blocks,path,f'unknown ore block {state}')
 

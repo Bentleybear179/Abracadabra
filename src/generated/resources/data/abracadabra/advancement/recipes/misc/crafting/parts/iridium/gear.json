@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/iridium/gear"
+        "recipes": "abracadabra:crafting/parts/iridium/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -2,23 +2,20 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
-      "conditions": [
-        {
-          "block": "abracadabra:ancient_cave_vines_plant",
-          "condition": "minecraft:block_state_property",
-          "properties": {
-            "berries": "true"
-          }
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "abracadabra:ancient_cave_vines_plant",
+        "state": {
+          "berries": "true"
         }
-      ],
+      },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "abracadabra:soul_berries"
         }
       ],
-      "rolls": 1.0
+      "rolls": 1
     }
   ],
   "random_sequence": "abracadabra:blocks/ancient_cave_vines_plant"

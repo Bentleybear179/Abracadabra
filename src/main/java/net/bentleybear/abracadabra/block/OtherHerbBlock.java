@@ -1,7 +1,6 @@
 
 package net.bentleybear.abracadabra.block;
 
-import com.mojang.serialization.MapCodec;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.registry.ModBlocks;
@@ -22,8 +21,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class OtherHerbBlock extends VegetationBlock {
 
-    private static final MapCodec<OtherHerbBlock> CODEC =
-            BlockBehaviour.simpleCodec(OtherHerbBlock::new);
 
     private static final VoxelShape SHAPE =
             Block.column(12.0D, 0.0D, 13.0D);
@@ -41,10 +38,6 @@ public class OtherHerbBlock extends VegetationBlock {
         super(properties);
     }
 
-    @Override
-    public MapCodec<OtherHerbBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected VoxelShape getShape(

@@ -27,13 +27,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ShieldItem;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.component.BlocksAttacks;
@@ -183,11 +180,11 @@ public final class ModEquipment {
         add(metal + "_pickaxe", properties ->
                 new Item(unbreakable(properties.pickaxe(tool, tier.pickaxeDamage(), tier.pickaxeSpeed()))));
         add(metal + "_axe", properties ->
-                new AxeItem(tool, tier.axeDamage(), tier.axeSpeed(), unbreakable(properties)));
+                new Item(unbreakable(properties.axe(tool, tier.axeDamage(), tier.axeSpeed()))));
         add(metal + "_shovel", properties ->
-                new ShovelItem(tool, tier.shovelDamage(), tier.shovelSpeed(), unbreakable(properties)));
+                new Item(unbreakable(properties.shovel(tool, tier.shovelDamage(), tier.shovelSpeed()))));
         add(metal + "_hoe", properties ->
-                new HoeItem(tool, tier.hoeDamage(), tier.hoeSpeed(), unbreakable(properties)));
+                new Item(unbreakable(properties.hoe(tool, tier.hoeDamage(), tier.hoeSpeed()))));
         add(metal + "_mace", properties ->
                 new MaceItem(unbreakable(properties
                         .durability(DURABILITY)
@@ -227,9 +224,9 @@ public final class ModEquipment {
         add("alloy_pickaxe", properties ->
                 new Item(unbreakable(properties.pickaxe(ALLOY, 8.0F, -0.4F))));
         add("alloy_axe", properties ->
-                new AxeItem(ALLOY, 18.0F, -2.6F, unbreakable(properties)));
+                new Item(unbreakable(properties.axe(ALLOY, 18.0F, -2.6F))));
         add("alloy_shovel", properties ->
-                new ShovelItem(ALLOY, 8.0F, -0.4F, unbreakable(properties)));
+                new Item(unbreakable(properties.shovel(ALLOY, 8.0F, -0.4F))));
         add("alloy_paxel", properties ->
                 new PaxelItem(unbreakable(properties.tool(ALLOY, MINEABLE_WITH_PAXEL, 12.0F, -0.6F, 2.0F))));
         add("alloy_mace", properties ->

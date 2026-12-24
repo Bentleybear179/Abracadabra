@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/raw_zinc_block_3x"
+        "recipes": "abracadabra:compressed/compress/raw_zinc_block_3x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

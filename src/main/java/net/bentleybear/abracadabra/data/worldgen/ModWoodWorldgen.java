@@ -2,10 +2,10 @@ package net.bentleybear.abracadabra.data.worldgen;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.registry.ModWoodFamilies;
-import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
-import net.minecraft.data.worldgen.features.FeatureUtils;
+import net.minecraft.core.Holder;
+import net.minecraft.data.worldgen.BlockStateProviders;
 import net.minecraft.data.worldgen.placement.PlacementUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -15,9 +15,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+import net.minecraft.world.level.levelgen.feature.TreeFeature;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.feature.featuresize.TwoLayersFeatureSize;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.BlobFoliagePlacer;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.SpruceFoliagePlacer;
@@ -36,8 +36,8 @@ import java.util.List;
 public final class ModWoodWorldgen {
     private ModWoodWorldgen() {}
 
-    public static ResourceKey<ConfiguredFeature<?, ?>> configuredKey(String family) {
-        return ResourceKey.create(Registries.CONFIGURED_FEATURE,
+    public static ResourceKey<Feature> configuredKey(String family) {
+        return ResourceKey.create(Registries.FEATURE,
                 Identifier.fromNamespaceAndPath(Abracadabra.MODID, "trees/" + family));
     }
 
@@ -46,7 +46,8 @@ public final class ModWoodWorldgen {
                 Identifier.fromNamespaceAndPath(Abracadabra.MODID, "trees/" + family));
     }
 
-    public static void bootstrapConfigured(BootstrapContext<ConfiguredFeature<?, ?>> context) {
+    public static void bootstrapConfigured(BootstrapContext<Feature> context) {
+        Holder<BlockStateProvider> soil = context.lookup(Registries.BLOCK_STATE_PROVIDER).getOrThrow(BlockStateProviders.SOIL_BENEATH_TREE);
         for (String family : ModWoodFamilies.FAMILIES) {
             boolean soul = ModWoodFamilies.nether(family);
             var trunk = WeightedList.<BlockState>builder();
@@ -64,26 +65,27 @@ public final class ModWoodWorldgen {
                     ? new SpruceFoliagePlacer(ConstantInt.of(2), ConstantInt.of(1), ConstantInt.of(4))
                     : new BlobFoliagePlacer(ConstantInt.of(3), ConstantInt.of(1), 4);
 
-            var tree = new TreeConfiguration.TreeConfigurationBuilder(
+            var tree = new TreeFeature.Builder(
                     new WeightedStateProvider(trunk),
                     new StraightTrunkPlacer(soul ? 10 : 6, soul ? 3 : 2, 1),
                     new WeightedStateProvider(foliage),
                     foliagePlacer,
-                    new TwoLayersFeatureSize(2, 0, soul ? 2 : 3)
+                    new TwoLayersFeatureSize(2, 0, soul ? 2 : 3),
+                    soil
             ).ignoreVines().build();
-            FeatureUtils.register(context, configuredKey(family), Feature.TREE, tree);
+            context.register(configuredKey(family), tree);
         }
     }
 
     public static void bootstrapPlaced(BootstrapContext<PlacedFeature> context) {
-        var features = context.lookup(Registries.CONFIGURED_FEATURE);
+        var features = context.lookup(Registries.FEATURE);
         for (String family : ModWoodFamilies.FAMILIES) {
-            var sapling = block(context, family + "_sapling").defaultBlockState();
+            var sapling = block(context, family + "_sapling");
             PlacementUtils.register(context, placedKey(family), features.getOrThrow(configuredKey(family)),
                     List.of(CountPlacement.of(10),
                             InSquarePlacement.spread(),
                             HeightmapPlacement.onHeightmap(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES),
-                            BlockPredicateFilter.forPredicate(BlockPredicate.wouldSurvive(sapling, Vec3i.ZERO)),
+                            BlockPredicateFilter.forPredicate(BlockPredicate.wouldSurvive(sapling)),
                             BiomeFilter.biome()));
         }
     }

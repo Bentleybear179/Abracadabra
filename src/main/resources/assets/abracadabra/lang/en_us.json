@@ -2019,5 +2019,13 @@
   "tooltip.abracadabra.upgrade_fits": "Install on: %s",
   "trim_material.abracadabra.allthemodium": "Allthemodium",
   "trim_material.abracadabra.unobtainium": "Unobtainium",
-  "trim_material.abracadabra.vibranium": "Vibranium"
+  "trim_material.abracadabra.vibranium": "Vibranium",
+  "block.abracadabra.plant_pot": "Plant Pot",
+  "item.abracadabra.upgrade_growth": "Growth Upgrade",
+  "screen.abracadabra.pot_plant_slot": "Seed, sapling or other plant",
+  "screen.abracadabra.pot_soil_slot": "Soil: dirt, farmland, sand, soul sand, nylium...",
+  "screen.abracadabra.pot_upgrade_slot": "Growth Upgrades, up to 4 of one kind: +1x speed each, Allthemodium +2x, Vibranium +4x, Unobtainium +8x",
+  "item.abracadabra.upgrade_growth_allthemodium": "Allthemodium Growth Upgrade",
+  "item.abracadabra.upgrade_growth_vibranium": "Vibranium Growth Upgrade",
+  "item.abracadabra.upgrade_growth_unobtainium": "Unobtainium Growth Upgrade"
 }

@@ -2,8 +2,6 @@ package net.bentleybear.abracadabra.client;
 
 import java.util.Set;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
-
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.MiningAbilities;
@@ -11,8 +9,6 @@ import net.bentleybear.abracadabra.ability.ModAbilities;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -30,7 +26,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 /**
  * World overlays, as in Just Dire Things: the Hammer outlines every block it will
@@ -43,10 +39,6 @@ public final class AbilityOverlays {
     }
 
     private static final int TARGET_COLOR = 0xFF33FFCC;
-
-    private static float lineWidth() {
-        return Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth;
-    }
 
     /** Outline the whole hammer area around the block being looked at. */
     @SubscribeEvent
@@ -63,13 +55,14 @@ public final class AbilityOverlays {
         if (area.isEmpty()) return;
 
         CollisionContext context = CollisionContext.of(player);
-        event.addCustomRenderer((state, buffers, poseStack, translucentPass, levelState) -> {
-            if (translucentPass) return false;
+        event.addCustomRenderer((state, submits, poseStack, levelState) -> {
             Vec3 camera = levelState.cameraRenderState.pos;
-            VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
             for (BlockPos pos : area) {
-                ShapeRenderer.renderShape(poseStack, lines, level.getBlockState(pos).getShape(level, pos, context),
-                        pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z, ARGB.black(102), lineWidth());
+                poseStack.pushPose();
+                poseStack.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+                submits.submitShapeOutline(poseStack, level.getBlockState(pos).getShape(level, pos, context),
+                        RenderTypes.linesTranslucent(), ARGB.black(102), OreScanner.lineWidth(), state.isTranslucent());
+                poseStack.popPose();
             }
             return false;
         });
@@ -111,7 +104,7 @@ public final class AbilityOverlays {
 
     /** Outline the inventory a Drops Teleport tool was just bound to, fading out over the last second. */
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
+    static void onSubmitGeometry(SubmitCustomGeometryEvent event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || showTicks <= 0 || shownTarget == null
                 || !shownTarget.dimension().equals(player.level().dimension())) return;
@@ -119,10 +112,10 @@ public final class AbilityOverlays {
         Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         BlockPos pos = shownTarget.pos();
         int alpha = Math.min(255, showTicks * 255 / 20);
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        float width = OreScanner.lineWidth() * 2;
         // Drawn through walls, so the target can be found from anywhere.
-        ShapeRenderer.renderShape(event.getPoseStack(), buffers.getBuffer(OreScanner.XRAY_LINES), TARGET_BOX,
-                pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z, ARGB.color(alpha, TARGET_COLOR), lineWidth() * 2);
-        buffers.endBatch(OreScanner.XRAY_LINES);
+        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), OreScanner.XRAY_LINES, (pose, lines) ->
+                OreScanner.lines(lines, pose, TARGET_BOX, pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z,
+                        ARGB.color(alpha, TARGET_COLOR), width));
     }
 }

@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "I": "abracadabra:platinum_ingot",
     "N": "abracadabra:platinum_nugget"

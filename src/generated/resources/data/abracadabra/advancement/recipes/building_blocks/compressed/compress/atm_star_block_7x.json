@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/atm_star_block_7x"
+        "recipes": "abracadabra:compressed/compress/atm_star_block_7x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

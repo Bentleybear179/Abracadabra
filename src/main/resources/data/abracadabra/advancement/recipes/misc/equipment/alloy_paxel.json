@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:equipment/alloy_paxel"
+        "recipes": "abracadabra:equipment/alloy_paxel"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

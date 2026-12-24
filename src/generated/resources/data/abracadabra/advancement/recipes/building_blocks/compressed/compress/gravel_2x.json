@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/gravel_2x"
+        "recipes": "abracadabra:compressed/compress/gravel_2x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

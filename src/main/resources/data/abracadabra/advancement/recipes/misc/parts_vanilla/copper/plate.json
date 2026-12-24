@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:parts_vanilla/copper/plate"
+        "recipes": "abracadabra:parts_vanilla/copper/plate"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

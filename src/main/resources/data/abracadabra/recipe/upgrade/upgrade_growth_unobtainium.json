@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "i": "#c:ingots/unobtainium",
+    "u": "abracadabra:upgrade_growth_vibranium"
+  },
+  "pattern": [
+    "iii",
+    "iui",
+    "iii"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_growth_unobtainium"
+  }
+}

@@ -13,7 +13,9 @@ import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
@@ -32,16 +34,11 @@ import net.minecraft.world.level.block.Blocks;
 
 public class ModRecipeProvider extends RecipeProvider {
 
-    private final HolderGetter<Item> items;
-    private final RecipeOutput output;
-
     public ModRecipeProvider(
-            HolderLookup.Provider registries,
-            RecipeOutput output
+            BootstrapContext<Recipe<?>> recipes,
+            BootstrapContext<Advancement> advancements
     ) {
-        super(registries, output);
-        this.items = registries.lookupOrThrow(Registries.ITEM);
-        this.output = output;
+        super(recipes, advancements);
     }
 
     @Override
@@ -97,6 +94,26 @@ public class ModRecipeProvider extends RecipeProvider {
                     .unlockedBy("has_block", this.has(block))
                     .save(this.output, Abracadabra.MODID + ":compressed/decompress/" + entry.getKey());
         }
+
+        // Crush compressed stone and cobblestone into compressed gravel, and that into compressed
+        // sand, with any ore hammer, keeping the level.
+        Ingredient hammer = Ingredient.of(this.items.getOrThrow(ModItemTags.ORE_HAMMERS));
+        for (int level = 1; level <= ModCompressedBlocks.LEVELS; level++) {
+            crush(hammer, "stone", "gravel", level);
+            crush(hammer, "cobblestone", "gravel", level);
+            crush(hammer, "gravel", "sand", level);
+        }
+    }
+
+    private void crush(Ingredient hammer, String from, String to, int level) {
+        Block input = ModCompressedBlocks.ALL.get(from + "_" + level + "x").block().get();
+        Block result = ModCompressedBlocks.ALL.get(to + "_" + level + "x").block().get();
+        ShapelessRecipeBuilder.shapeless(this.items, RecipeCategory.BUILDING_BLOCKS, result)
+                .requires(hammer)
+                .requires(input)
+                .group("compressed_crushing")
+                .unlockedBy("has_block", this.has(input))
+                .save(this.output, Abracadabra.MODID + ":compressed/crush/" + from + "_" + level + "x_to_" + to);
     }
 
     private void addTeleportPadRecipe() {
@@ -998,32 +1015,5 @@ public class ModRecipeProvider extends RecipeProvider {
                 + material.id()
                 + "/"
                 + recipeName;
-    }
-
-    // --------------------------------------------------
-    // DATA GENERATOR RUNNER
-    // --------------------------------------------------
-
-    public static class Runner extends RecipeProvider.Runner {
-
-        public Runner(
-                PackOutput output,
-                CompletableFuture<HolderLookup.Provider> registries
-        ) {
-            super(output, registries);
-        }
-
-        @Override
-        protected RecipeProvider createRecipeProvider(
-                HolderLookup.Provider registries,
-                RecipeOutput output
-        ) {
-            return new ModRecipeProvider(registries, output);
-        }
-
-        @Override
-        public String getName() {
-            return "Abracadabra Recipes";
-        }
     }
 }

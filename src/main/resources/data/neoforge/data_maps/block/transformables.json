@@ -1,0 +1,158 @@
+{
+  "values": {
+    "abracadabra:ancient_log_0": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": {
+                "type": "minecraft:matching_blocks",
+                "blocks": "abracadabra:ancient_log_0"
+              },
+              "then": {
+                "type": "minecraft:copy_properties",
+                "source": "abracadabra:stripped_ancient_log"
+              }
+            }
+          ]
+        },
+        "item_damage_per_use": 1,
+        "sound": "minecraft:item.axe.strip"
+      }
+    },
+    "abracadabra:ancient_log_1": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": {
+                "type": "minecraft:matching_blocks",
+                "blocks": "abracadabra:ancient_log_1"
+              },
+              "then": {
+                "type": "minecraft:copy_properties",
+                "source": "abracadabra:stripped_ancient_log"
+              }
+            }
+          ]
+        },
+        "item_damage_per_use": 1,
+        "sound": "minecraft:item.axe.strip"
+      }
+    },
+    "abracadabra:ancient_log_2": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": {
+                "type": "minecraft:matching_blocks",
+                "blocks": "abracadabra:ancient_log_2"
+              },
+              "then": {
+                "type": "minecraft:copy_properties",
+                "source": "abracadabra:stripped_ancient_log"
+              }
+            }
+          ]
+        },
+        "item_damage_per_use": 1,
+        "sound": "minecraft:item.axe.strip"
+      }
+    },
+    "abracadabra:soul_log_0": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": {
+                "type": "minecraft:matching_blocks",
+                "blocks": "abracadabra:soul_log_0"
+              },
+              "then": {
+                "type": "minecraft:copy_properties",
+                "source": "abracadabra:stripped_soul_log"
+              }
+            }
+          ]
+        },
+        "item_damage_per_use": 1,
+        "sound": "minecraft:item.axe.strip"
+      }
+    },
+    "abracadabra:soul_log_1": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": {
+                "type": "minecraft:matching_blocks",
+                "blocks": "abracadabra:soul_log_1"
+              },
+              "then": {
+                "type": "minecraft:copy_properties",
+                "source": "abracadabra:stripped_soul_log"
+              }
+            }
+          ]
+        },
+        "item_damage_per_use": 1,
+        "sound": "minecraft:item.axe.strip"
+      }
+    },
+    "abracadabra:soul_log_2": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": {
+                "type": "minecraft:matching_blocks",
+                "blocks": "abracadabra:soul_log_2"
+              },
+              "then": {
+                "type": "minecraft:copy_properties",
+                "source": "abracadabra:stripped_soul_log"
+              }
+            }
+          ]
+        },
+        "item_damage_per_use": 1,
+        "sound": "minecraft:item.axe.strip"
+      }
+    },
+    "abracadabra:demonic_log": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": {
+                "type": "minecraft:matching_blocks",
+                "blocks": "abracadabra:demonic_log"
+              },
+              "then": {
+                "type": "minecraft:copy_properties",
+                "source": "abracadabra:stripped_demonic_log"
+              }
+            }
+          ]
+        },
+        "item_damage_per_use": 1,
+        "sound": "minecraft:item.axe.strip"
+      }
+    }
+  }
+}

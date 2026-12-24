@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/packed_mud_5x"
+        "recipes": "abracadabra:compressed/decompress/packed_mud_5x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

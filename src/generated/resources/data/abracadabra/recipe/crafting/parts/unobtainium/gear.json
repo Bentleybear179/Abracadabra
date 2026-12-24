@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "I": "abracadabra:unobtainium_ingot",
     "N": "abracadabra:unobtainium_nugget"

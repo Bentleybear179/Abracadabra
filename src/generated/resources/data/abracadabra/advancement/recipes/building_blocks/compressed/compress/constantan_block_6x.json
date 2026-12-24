@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/constantan_block_6x"
+        "recipes": "abracadabra:compressed/compress/constantan_block_6x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

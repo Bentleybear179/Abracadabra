@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/allthemodium/gem/peridot/gem_from_nether_ore"
+        "recipes": "abracadabra:crafting/hammer/allthemodium/gem/peridot/gem_from_nether_ore"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -1,6 +1,7 @@
 
 package net.bentleybear.abracadabra.data.tags;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import net.bentleybear.abracadabra.registry.ModItems;
@@ -9,9 +10,11 @@ import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 import net.bentleybear.abracadabra.material.Materials;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.data.PackOutput;
@@ -24,7 +27,7 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             PackOutput output,
             CompletableFuture<HolderLookup.Provider> lookupProvider
     ) {
-        super(output, lookupProvider, "abracadabra");
+        super(output, lookupProvider);
     }
 
     @Override
@@ -32,7 +35,7 @@ public class ModItemTagsProvider extends ItemTagsProvider {
 
         // All nine ore hammers.
         tag(ModItemTags.ORE_HAMMERS)
-                .add(
+                .addAll(keys(
                         ModItems.NETHERITE_ORE_HAMMER.get(),
                         ModItems.DIAMOND_ORE_HAMMER.get(),
                         ModItems.EMERALD_ORE_HAMMER.get(),
@@ -45,11 +48,11 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                         ModItems.ALLTHEMODIUM_ORE_HAMMER.get(),
                         ModItems.VIBRANIUM_ORE_HAMMER.get(),
                         ModItems.UNOBTAINIUM_ORE_HAMMER.get()
-                );
+                ));
 
         // Six standard ore hammers.
         tag(ModItemTags.STANDARD_ORE_HAMMERS)
-                .add(
+                .addAll(keys(
                         ModItems.NETHERITE_ORE_HAMMER.get(),
                         ModItems.DIAMOND_ORE_HAMMER.get(),
                         ModItems.EMERALD_ORE_HAMMER.get(),
@@ -59,7 +62,7 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                         ModItems.BRONZE_ORE_HAMMER.get(),
                         ModItems.INVAR_ORE_HAMMER.get(),
                         ModItems.PLATINUM_ORE_HAMMER.get()
-                );
+                ));
         // Publish local material parts under common interoperability tags.
         ModItems.MATERIAL_ITEMS.forEach((name, entry) -> {
             String group = null;
@@ -84,9 +87,7 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             // The three original extra dust tags already live in main resources.
             if (group == null || name.equals("coal_dust") || name.equals("quartz_dust")
                     || name.equals("ender_pearl_dust")) return;
-            TagKey<Item> key = TagKey.create(Registries.ITEM,
-                    Identifier.fromNamespaceAndPath("c", group + "/" + material));
-            tag(key).add(entry.get());
+            tag(common(group, material)).add(key(entry.get()));
         });
         // Publish ore and storage block items using the standard common tags
         // understood by Minecraft modpacks; no external mod is required.
@@ -105,23 +106,36 @@ public class ModItemTagsProvider extends ItemTagsProvider {
         for (String family : ModWoodFamilies.FAMILIES) {
             ModWoodFamilies.vanillaTags(family).forEach((name, blocks) -> {
                 var key = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", name));
-                for (String blockName : blocks) tag(key).add(ModBlocks.getMaterialBlockItem(blockName).get());
+                for (String blockName : blocks) tag(key).add(key(ModBlocks.getMaterialBlockItem(blockName).get()));
             });
             var logs = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("abracadabra", family + "_logs"));
-            for (String name : ModWoodFamilies.logs(family)) tag(logs).add(ModBlocks.getMaterialBlockItem(name).get());
+            for (String name : ModWoodFamilies.logs(family)) tag(logs).add(key(ModBlocks.getMaterialBlockItem(name).get()));
             if (ModWoodFamilies.nether(family)) {
                 var nonFlammable = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", "non_flammable_wood"));
                 for (String name : ModWoodFamilies.blocks(family)) {
                     if (!ModWoodFamilies.leaves(family).contains(name) && !name.endsWith("_sapling")) {
-                        tag(nonFlammable).add(ModBlocks.getMaterialBlockItem(name).get());
+                        tag(nonFlammable).add(key(ModBlocks.getMaterialBlockItem(name).get()));
                     }
                 }
             }
         }
     }
     private void addCommon(String group, String material, Item item) {
-        var key = TagKey.create(Registries.ITEM,
-                Identifier.fromNamespaceAndPath("c", group + "/" + material));
-        tag(key).add(item);
+        tag(common(group, material)).add(key(item));
+    }
+
+    /** The tag c:<group>/<material>, also added to c:<group> so "any ingot" style recipes and mods see it. */
+    private TagKey<Item> common(String group, String material) {
+        TagKey<Item> key = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", group + "/" + material));
+        tag(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", group))).addTag(key);
+        return key;
+    }
+
+    private static ResourceKey<Item> key(Item value) {
+        return BuiltInRegistries.ITEM.getResourceKey(value).orElseThrow();
+    }
+
+    private static List<ResourceKey<Item>> keys(Item... values) {
+        return java.util.Arrays.stream(values).map(ModItemTagsProvider::key).toList();
     }
 }

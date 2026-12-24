@@ -50,8 +50,8 @@ public class AlloyTridentRenderer extends EntityRenderer<AlloyTrident, AlloyTrid
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.yRot + 90.0F));
-        poseStack.mulPose(Axis.ZN.rotationDegrees(state.xRot - 90.0F));
+        poseStack.rotate(Axis.YP.rotationDegrees(state.yRot + 90.0F));
+        poseStack.rotate(Axis.ZN.rotationDegrees(state.xRot - 90.0F));
         poseStack.translate(0.0, -0.75, 0.0);
         state.item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         poseStack.popPose();

@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/standard/gem/peridot/dust_from_gem"
+        "recipes": "abracadabra:crafting/hammer/standard/gem/peridot/dust_from_gem"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

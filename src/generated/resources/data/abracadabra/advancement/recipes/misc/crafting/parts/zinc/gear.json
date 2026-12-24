@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/zinc/gear"
+        "recipes": "abracadabra:crafting/parts/zinc/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

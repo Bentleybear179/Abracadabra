@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:alloys/unobtainium_allthemodium_alloy_ingot_from_dust_smelting"
+        "recipes": "abracadabra:alloys/unobtainium_allthemodium_alloy_ingot_from_dust_smelting"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

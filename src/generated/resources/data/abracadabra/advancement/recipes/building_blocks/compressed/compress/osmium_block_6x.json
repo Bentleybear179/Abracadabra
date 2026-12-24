@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/osmium_block_6x"
+        "recipes": "abracadabra:compressed/compress/osmium_block_6x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

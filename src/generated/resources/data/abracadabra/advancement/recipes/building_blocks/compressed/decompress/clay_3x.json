@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/clay_3x"
+        "recipes": "abracadabra:compressed/decompress/clay_3x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

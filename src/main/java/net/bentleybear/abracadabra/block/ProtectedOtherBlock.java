@@ -6,7 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class ProtectedOtherBlock extends Block {
@@ -16,7 +16,7 @@ public class ProtectedOtherBlock extends Block {
                 properties
                         .requiresCorrectToolForDrops()
                         .isRedstoneConductor((state, level, pos) -> false)
-                        .sound(SoundType.ANCIENT_DEBRIS)
+                        .sound(BlockSoundSets.ANCIENT_DEBRIS)
                         .strength(-1.0F, 1500.0F)
         );
     }

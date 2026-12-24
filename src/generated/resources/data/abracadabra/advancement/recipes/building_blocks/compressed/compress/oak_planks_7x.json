@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/oak_planks_7x"
+        "recipes": "abracadabra:compressed/compress/oak_planks_7x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

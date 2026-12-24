@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/yellow_concrete_7x"
+        "recipes": "abracadabra:compressed/decompress/yellow_concrete_7x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

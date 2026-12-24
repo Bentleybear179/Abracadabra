@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:equipment/unobtainium_brush"
+        "recipes": "abracadabra:equipment/unobtainium_brush"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

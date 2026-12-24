@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "compressed_crushing",
+  "ingredients": [
+    "#abracadabra:ore_hammers",
+    "abracadabra:gravel_9x"
+  ],
+  "result": {
+    "id": "abracadabra:sand_9x"
+  }
+}

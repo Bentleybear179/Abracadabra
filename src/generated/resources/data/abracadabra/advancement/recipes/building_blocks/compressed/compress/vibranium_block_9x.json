@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/vibranium_block_9x"
+        "recipes": "abracadabra:compressed/compress/vibranium_block_9x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

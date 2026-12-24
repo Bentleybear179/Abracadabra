@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/copper_block_8x"
+        "recipes": "abracadabra:compressed/compress/copper_block_8x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

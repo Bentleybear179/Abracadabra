@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/allthemodium/gem/ruby/gem_from_deepslate_ore"
+        "recipes": "abracadabra:crafting/hammer/allthemodium/gem/ruby/gem_from_deepslate_ore"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

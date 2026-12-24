@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/mycelium_6x"
+        "recipes": "abracadabra:compressed/compress/mycelium_6x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

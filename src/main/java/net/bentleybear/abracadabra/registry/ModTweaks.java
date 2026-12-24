@@ -12,7 +12,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -55,31 +57,31 @@ public final class ModTweaks {
         return properties.rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
     }
 
-    private static BlockBehaviour.Properties storage(SoundType sound) {
+    private static BlockBehaviour.Properties storage(ResourceKey<BlockSoundSet> sound) {
         return BlockBehaviour.Properties.of().strength(0.85F, 1.0F).sound(sound);
     }
 
-    private static BlockBehaviour.Properties decoration(SoundType sound) {
+    private static BlockBehaviour.Properties decoration(ResourceKey<BlockSoundSet> sound) {
         return BlockBehaviour.Properties.of().strength(0.75F).sound(sound).noOcclusion();
     }
 
     /** Called once from the Abracadabra constructor, before ModCompressedBlocks (which compresses some of these). */
     public static void register() {
         // Storage blocks
-        block("ender_pearl_block", Block::new, storage(SoundType.GLASS).mapColor(MapColor.COLOR_CYAN));
-        block("nether_star_block", Block::new, storage(SoundType.GLASS).mapColor(MapColor.SNOW));
-        block("atm_star_block", Block::new, storage(SoundType.METAL).mapColor(MapColor.COLOR_PURPLE));
-        block("greg_star_block", Block::new, storage(SoundType.METAL).mapColor(MapColor.COLOR_LIGHT_BLUE));
+        block("ender_pearl_block", Block::new, storage(BlockSoundSets.GLASS).mapColor(MapColor.COLOR_CYAN));
+        block("nether_star_block", Block::new, storage(BlockSoundSets.GLASS).mapColor(MapColor.SNOW));
+        block("atm_star_block", Block::new, storage(BlockSoundSets.METAL).mapColor(MapColor.COLOR_PURPLE));
+        block("greg_star_block", Block::new, storage(BlockSoundSets.METAL).mapColor(MapColor.COLOR_LIGHT_BLUE));
         block("flint_block", Block::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
+                .mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(BlockSoundSets.STONE));
         block("blaze_rod_block", Block::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.GOLD).strength(1.5F, 6.0F).sound(SoundType.METAL).lightLevel(state -> 8));
+                .mapColor(MapColor.GOLD).strength(1.5F, 6.0F).sound(BlockSoundSets.METAL).lightLevel(state -> 8));
 
         // Decorations
-        block("mini_nether", MiniPortalBlock::new, decoration(SoundType.NETHERRACK));
-        block("mini_end", MiniPortalBlock::new, decoration(SoundType.STONE));
-        block("mini_exit", MiniPortalBlock::new, decoration(SoundType.STONE));
-        block("trophy_atm", Block::new, decoration(SoundType.NETHERRACK));
+        block("mini_nether", MiniPortalBlock::new, decoration(BlockSoundSets.NETHERRACK));
+        block("mini_end", MiniPortalBlock::new, decoration(BlockSoundSets.STONE));
+        block("mini_exit", MiniPortalBlock::new, decoration(BlockSoundSets.STONE));
+        block("trophy_atm", Block::new, decoration(BlockSoundSets.NETHERRACK));
 
         // Crafting components
         ATM_STAR = item("atm_star", Item::new, ModTweaks::shiny);

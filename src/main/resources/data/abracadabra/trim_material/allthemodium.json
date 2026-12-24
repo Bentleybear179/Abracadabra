@@ -1,10 +1,7 @@
 {
-  "asset_name": "allthemodium",
-  "override_armor_assets": {
-    "abracadabra:allthemodium": "allthemodium_darker"
-  },
   "description": {
     "color": "#ffef0e",
     "translate": "trim_material.abracadabra.allthemodium"
-  }
+  },
+  "palette_id": "abracadabra:trim/allthemodium"
 }

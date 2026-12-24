@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     "#abracadabra:ore_hammers",
-    "minecraft:enderpearl"
+    "minecraft:ender_pearl"
   ],
   "result": {
     "id": "abracadabra:ender_pearl_dust",

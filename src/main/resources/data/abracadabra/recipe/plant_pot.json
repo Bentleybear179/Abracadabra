@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "t": "#minecraft:terracotta",
+    "d": "#minecraft:dirt"
+  },
+  "pattern": [
+    "tdt",
+    " t "
+  ],
+  "result": {
+    "id": "abracadabra:plant_pot"
+  }
+}

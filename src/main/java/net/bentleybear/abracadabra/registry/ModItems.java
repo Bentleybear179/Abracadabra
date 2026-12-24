@@ -338,7 +338,7 @@ public class ModItems {
 
     public static final DeferredItem<Item> PIGLICH_SPAWN_EGG = ITEMS.registerItem(
             "piglich_spawn_egg",
-            properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.PIGLICH.get())));
+            properties -> new SpawnEggItem(properties.spawns(ModEntities.PIGLICH.get())));
 
     /*
      * Register all material items.

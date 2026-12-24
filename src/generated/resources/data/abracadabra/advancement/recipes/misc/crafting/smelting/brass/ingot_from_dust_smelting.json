@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/smelting/brass/ingot_from_dust_smelting"
+        "recipes": "abracadabra:crafting/smelting/brass/ingot_from_dust_smelting"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

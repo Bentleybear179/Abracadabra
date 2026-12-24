@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "A": "#abracadabra:standard_ore_hammers",
     "B": "abracadabra:uranium_nugget"

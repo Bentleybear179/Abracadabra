@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:equipment/vibranium_boots_smithing"
+        "recipes": "abracadabra:equipment/vibranium_boots_smithing"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

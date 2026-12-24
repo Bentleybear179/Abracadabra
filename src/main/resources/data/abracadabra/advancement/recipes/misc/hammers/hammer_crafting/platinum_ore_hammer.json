@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:hammers/hammer_crafting/platinum_ore_hammer"
+        "recipes": "abracadabra:hammers/hammer_crafting/platinum_ore_hammer"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -24,6 +24,7 @@ public class SpecialOreBlock extends RedStoneOreBlock {
     ) {
 
         super(
+                xp,
                 properties
                         .requiresCorrectToolForDrops()
                         .lightLevel(state -> 15)

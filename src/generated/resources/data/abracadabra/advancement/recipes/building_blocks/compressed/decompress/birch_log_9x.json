@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/birch_log_9x"
+        "recipes": "abracadabra:compressed/decompress/birch_log_9x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

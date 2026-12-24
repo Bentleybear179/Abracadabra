@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/tin/plate_from_allthemodium"
+        "recipes": "abracadabra:crafting/parts/tin/plate_from_allthemodium"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

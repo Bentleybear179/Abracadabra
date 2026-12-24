@@ -1,0 +1,31 @@
+{
+  "values": [
+    "#c:rods/aluminum",
+    "#c:rods/lead",
+    "#c:rods/nickel",
+    "#c:rods/osmium",
+    "#c:rods/platinum",
+    "#c:rods/silver",
+    "#c:rods/tin",
+    "#c:rods/uranium",
+    "#c:rods/zinc",
+    "#c:rods/iridium",
+    "#c:rods/steel",
+    "#c:rods/invar",
+    "#c:rods/electrum",
+    "#c:rods/bronze",
+    "#c:rods/brass",
+    "#c:rods/enderium",
+    "#c:rods/lumium",
+    "#c:rods/signalum",
+    "#c:rods/constantan",
+    "#c:rods/copper",
+    "#c:rods/iron",
+    "#c:rods/gold",
+    "#c:rods/diamond",
+    "#c:rods/netherite",
+    "#c:rods/allthemodium",
+    "#c:rods/vibranium",
+    "#c:rods/unobtainium"
+  ]
+}
