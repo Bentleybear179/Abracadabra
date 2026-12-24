@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/netherrack_4x"
+        "recipes": "abracadabra:compressed/compress/netherrack_4x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -21,5 +21,13 @@
         "texture": "abracadabra:allthemodium"
       }
     ]
-  }
+  },
+  "trim_overrides": [
+    {
+      "palette": "abracadabra:trim/allthemodium_darker",
+      "when": {
+        "material": "abracadabra:allthemodium"
+      }
+    }
+  ]
 }

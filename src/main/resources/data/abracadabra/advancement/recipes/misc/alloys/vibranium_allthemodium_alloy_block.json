@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:alloys/vibranium_allthemodium_alloy_block"
+        "recipes": "abracadabra:alloys/vibranium_allthemodium_alloy_block"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

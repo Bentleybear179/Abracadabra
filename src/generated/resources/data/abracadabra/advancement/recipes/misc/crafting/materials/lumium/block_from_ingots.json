@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/materials/lumium/block_from_ingots"
+        "recipes": "abracadabra:crafting/materials/lumium/block_from_ingots"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

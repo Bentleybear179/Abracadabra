@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/brass/plate_from_unobtainium"
+        "recipes": "abracadabra:crafting/parts/brass/plate_from_unobtainium"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

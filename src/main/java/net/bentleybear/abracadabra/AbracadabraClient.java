@@ -2,17 +2,29 @@ package net.bentleybear.abracadabra;
 
 import net.bentleybear.abracadabra.client.AlloyTridentRenderer;
 import net.bentleybear.abracadabra.client.PiglichRenderer;
-import net.bentleybear.abracadabra.entity.ModEntities;
+import net.bentleybear.abracadabra.ability.UpgradeStationMenu;
+import net.bentleybear.abracadabra.client.UpgradeStationScreen;
+import net.bentleybear.abracadabra.entity.AlloyTrident;
+import net.bentleybear.abracadabra.entity.PiglichEntity;
 import net.bentleybear.abracadabra.fluid.ModFluids;
-import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BrushableBlockRenderer;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.bentleybear.abracadabra.block.entity.PlantPotBlockEntity;
+import net.bentleybear.abracadabra.client.PlantPotRenderer;
+import net.bentleybear.abracadabra.client.PlantPotScreen;
+import net.bentleybear.abracadabra.block.PlantPotMenu;
+import net.minecraft.client.renderer.blockentity.state.BrushableBlockRenderState;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,13 +32,39 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
 @Mod(value = Abracadabra.MODID, dist = Dist.CLIENT)
 // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
 @EventBusSubscriber(modid = Abracadabra.MODID, value = Dist.CLIENT)
 public class AbracadabraClient {
-    public AbracadabraClient(ModContainer container) {
+    /** Since 26.4, renderers and menu screens live in client registries keyed by the type's id. */
+    private static final DeferredRegister<EntityRendererProvider<?>> ENTITY_RENDERERS =
+            DeferredRegister.create(ClientRegistries.ENTITY_RENDERER, Abracadabra.MODID);
+    private static final DeferredRegister<BlockEntityRendererProvider<?, ?>> BLOCK_ENTITY_RENDERERS =
+            DeferredRegister.create(ClientRegistries.BLOCK_ENTITY_RENDERER, Abracadabra.MODID);
+    private static final DeferredRegister<MenuScreens.ScreenConstructor<?, ?>> MENU_SCREENS =
+            DeferredRegister.create(ClientRegistries.MENU_SCREEN, Abracadabra.MODID);
+
+    static {
+        ENTITY_RENDERERS.register("piglich", () -> (EntityRendererProvider<PiglichEntity>) PiglichRenderer::new);
+        ENTITY_RENDERERS.register("alloy_trident", () -> (EntityRendererProvider<AlloyTrident>) AlloyTridentRenderer::new);
+        // Suspicious clay and soul sand show the buried item while being brushed.
+        BLOCK_ENTITY_RENDERERS.register("brushable_block",
+                () -> (BlockEntityRendererProvider<BrushableBlockEntity, BrushableBlockRenderState>) BrushableBlockRenderer::new);
+        BLOCK_ENTITY_RENDERERS.register("plant_pot",
+                () -> (BlockEntityRendererProvider<PlantPotBlockEntity, PlantPotRenderer.State>) PlantPotRenderer::new);
+        MENU_SCREENS.register("upgrade_station",
+                () -> (MenuScreens.ScreenConstructor<UpgradeStationMenu, UpgradeStationScreen>) UpgradeStationScreen::new);
+        MENU_SCREENS.register("plant_pot",
+                () -> (MenuScreens.ScreenConstructor<PlantPotMenu, PlantPotScreen>) PlantPotScreen::new);
+    }
+
+    public AbracadabraClient(IEventBus modEventBus, ModContainer container) {
+        ENTITY_RENDERERS.register(modEventBus);
+        BLOCK_ENTITY_RENDERERS.register(modEventBus);
+        MENU_SCREENS.register(modEventBus);
         // Allows NeoForge to create a config screen for this mod's configs.
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
         // Do not forget to add translations for your config options to the en_us.json file.
@@ -44,20 +82,12 @@ public class AbracadabraClient {
     @SubscribeEvent
     static void onRegisterFluidModels(RegisterFluidModelsEvent event) {
         for (ModFluids.Definition fluid : ModFluids.ALL) {
-            event.register(new FluidModel.Unbaked(
+            event.register(fluid.fluid(), new FluidModel.Unbaked(
                             new Material(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "block/" + fluid.name() + "_still")),
                             new Material(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "block/" + fluid.name() + "_flow")),
                             null,
-                            null),
-                    fluid.source(), fluid.flowing());
+                            null));
         }
     }
 
-    /** Suspicious clay and soul sand show the buried item while being brushed. */
-    @SubscribeEvent
-    static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(ModBlocks.BRUSHABLE_BLOCK.get(), BrushableBlockRenderer::new);
-        event.registerEntityRenderer(ModEntities.PIGLICH.get(), PiglichRenderer::new);
-        event.registerEntityRenderer(ModEntities.ALLOY_TRIDENT.get(), AlloyTridentRenderer::new);
-    }
 }

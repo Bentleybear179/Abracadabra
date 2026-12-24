@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/invar_block_5x"
+        "recipes": "abracadabra:compressed/decompress/invar_block_5x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

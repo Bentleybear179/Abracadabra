@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/oak_log_2x"
+        "recipes": "abracadabra:compressed/decompress/oak_log_2x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

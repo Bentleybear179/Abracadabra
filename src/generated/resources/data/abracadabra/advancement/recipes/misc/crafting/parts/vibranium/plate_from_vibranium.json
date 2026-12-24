@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/vibranium/plate_from_vibranium"
+        "recipes": "abracadabra:crafting/parts/vibranium/plate_from_vibranium"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

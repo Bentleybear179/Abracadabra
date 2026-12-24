@@ -3,46 +3,47 @@ package net.bentleybear.abracadabra.data;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.data.tags.ModBlockTagsProvider;
 import net.bentleybear.abracadabra.data.tags.ModItemTagsProvider;
+import net.bentleybear.abracadabra.data.worldgen.ModBiomeModifierProvider;
+import net.bentleybear.abracadabra.data.worldgen.ModConfiguredFeatureProvider;
+import net.bentleybear.abracadabra.data.worldgen.ModOtherBiomeProvider;
+import net.bentleybear.abracadabra.data.worldgen.ModPlacedFeatureProvider;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.loot.LootTableProvider;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
- * Registers server-side data providers with NeoForge's data generator.
- * The model JSON is committed independently so a fresh checkout is renderable.
+ * Registers Abracadabra's generated data. Since 26.4, worldgen, loot tables and recipes
+ * are datapack registry entries gathered in one event; tags and the machine recipes are
+ * still ordinary data providers. Client model JSON is tracked in src/main/resources/assets.
  */
 @EventBusSubscriber(modid = Abracadabra.MODID)
 public final class ModDataEvents {
 
     private ModDataEvents() {}
 
-    // Client model JSON is tracked in src/main/resources/assets and regenerated
-    // with tools/generate_models.py. This keeps fresh clones renderable without
-    // an additional client run and avoids the old cube-only model provider.
+    /** Biomes, features, placed features, biome modifiers, block loot tables and recipes. */
+    @SubscribeEvent
+    public static void gatherRegistryEntries(GatherDataRegistryEntriesEvent event) {
+        event.add(Registries.BIOME, ModOtherBiomeProvider::bootstrap)
+                .add(Registries.FEATURE, ModConfiguredFeatureProvider::bootstrap)
+                .add(Registries.PLACED_FEATURE, ModPlacedFeatureProvider::bootstrap)
+                .add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, ModBiomeModifierProvider::bootstrap)
+                .lootTable(new LootTableProvider.SubProviderEntry(ModBlockLootTableProvider::new, LootContextParamSets.BLOCK))
+                .recipe(ModRecipeProvider::new);
+    }
 
-    // --------------------------------------------------
-    // SERVER DATA (data pack)
-    // --------------------------------------------------
-
+    /** Tags, and the Ender IO / Energized Power machine recipes (which only load with those mods). */
     @SubscribeEvent
     public static void gatherServerData(GatherDataEvent.Server event) {
-
-        // Biomes (lookup stubs), configured features, placed features and
-        // biome modifiers. See ModDataGenerators.BUILDER.
-        event.createDatapackRegistryObjects(ModDataGenerators.BUILDER);
-
-        // Block loot tables.
-        event.createProvider(ModLootProvider::create);
-
-        // Tags.
-        event.createProvider(ModBlockTagsProvider::new);
-        event.createProvider(ModItemTagsProvider::new);
-
-        // Recipes (and their advancements).
-        event.createProvider(ModRecipeProvider.Runner::new);
-
-        // Recipes for Ender IO and Energized Power machines (only load with those mods).
-        event.createProvider(ModMachineRecipeProvider::new);
+        event.addProvider(ModBlockTagsProvider::new);
+        event.addProvider(ModItemTagsProvider::new);
+        event.addProvider(ModMachineRecipeProvider::new);
     }
 }

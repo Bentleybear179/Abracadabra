@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/vibranium/vanilla/copper/dust_from_raw"
+        "recipes": "abracadabra:crafting/hammer/vibranium/vanilla/copper/dust_from_raw"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

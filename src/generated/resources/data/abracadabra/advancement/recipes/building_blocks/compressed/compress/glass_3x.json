@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/glass_3x"
+        "recipes": "abracadabra:compressed/compress/glass_3x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

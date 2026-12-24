@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
     "abracadabra:unobtainium_ore_hammer",
     "minecraft:iron_ingot"

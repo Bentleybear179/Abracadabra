@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:equipment/allthemodium_carrot"
+        "recipes": "abracadabra:equipment/allthemodium_carrot"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

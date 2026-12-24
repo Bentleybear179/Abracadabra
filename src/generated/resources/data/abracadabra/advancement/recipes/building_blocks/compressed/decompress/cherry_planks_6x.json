@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/cherry_planks_6x"
+        "recipes": "abracadabra:compressed/decompress/cherry_planks_6x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/red_concrete_8x"
+        "recipes": "abracadabra:compressed/decompress/red_concrete_8x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

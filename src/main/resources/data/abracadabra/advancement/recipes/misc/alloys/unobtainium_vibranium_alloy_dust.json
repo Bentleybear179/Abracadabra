@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:alloys/unobtainium_vibranium_alloy_dust"
+        "recipes": "abracadabra:alloys/unobtainium_vibranium_alloy_dust"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

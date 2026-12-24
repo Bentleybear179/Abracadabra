@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/materials/uranium/raw_from_raw_block"
+        "recipes": "abracadabra:crafting/materials/uranium/raw_from_raw_block"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

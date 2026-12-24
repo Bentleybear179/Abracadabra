@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/smelting/allthemodium/ingot_from_deepslate_ore_smelting"
+        "recipes": "abracadabra:crafting/smelting/allthemodium/ingot_from_deepslate_ore_smelting"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

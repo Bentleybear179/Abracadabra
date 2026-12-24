@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/soul_sand_6x"
+        "recipes": "abracadabra:compressed/decompress/soul_sand_6x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

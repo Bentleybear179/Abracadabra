@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/blue_ice_2x"
+        "recipes": "abracadabra:compressed/compress/blue_ice_2x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -28,10 +28,12 @@ import net.bentleybear.abracadabra.material.Materials;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -48,6 +50,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.bentleybear.abracadabra.block.PlantPotBlock;
+import net.bentleybear.abracadabra.block.entity.PlantPotBlockEntity;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -312,7 +316,7 @@ public class ModBlocks {
                 "allthemodium_ore",
                 UniformInt.of(10, 30),
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.ANCIENT_DEBRIS)
+                        .sound(BlockSoundSets.ANCIENT_DEBRIS)
                         .strength(-1.0F, 1500.0F)
         );
 
@@ -320,7 +324,7 @@ public class ModBlocks {
                 "deepslate_allthemodium_ore",
                 UniformInt.of(15, 35),
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.ANCIENT_DEBRIS)
+                        .sound(BlockSoundSets.ANCIENT_DEBRIS)
                         .strength(-1.0F, 1500.0F)
         );
 
@@ -328,7 +332,7 @@ public class ModBlocks {
                 "other_allthemodium_ore",
                 UniformInt.of(15, 35),
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.ANCIENT_DEBRIS)
+                        .sound(BlockSoundSets.ANCIENT_DEBRIS)
                         .strength(-1.0F, 1500.0F)
         );
 
@@ -336,7 +340,7 @@ public class ModBlocks {
                 "vibranium_ore",
                 UniformInt.of(20, 40),
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.NETHER_ORE)
+                        .sound(BlockSoundSets.NETHER_ORE)
                         .strength(-1.0F, 2500.0F)
         );
 
@@ -344,7 +348,7 @@ public class ModBlocks {
                 "other_vibranium_ore",
                 UniformInt.of(25, 45),
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.NETHER_ORE)
+                        .sound(BlockSoundSets.NETHER_ORE)
                         .strength(-1.0F, 2500.0F)
         );
 
@@ -352,7 +356,7 @@ public class ModBlocks {
                 "unobtainium_ore",
                 UniformInt.of(30, 50),
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.NETHER_GOLD_ORE)
+                        .sound(BlockSoundSets.NETHER_GOLD_ORE)
                         .strength(-1.0F, 5000.0F)
         );
 
@@ -364,21 +368,21 @@ public class ModBlocks {
                 "raw_allthemodium_block",
                 BlockBehaviour.Properties.of()
                         .strength(3.0F)
-                        .sound(SoundType.STONE)
+                        .sound(BlockSoundSets.STONE)
         );
 
         registerMaterialBlock(
                 "raw_vibranium_block",
                 BlockBehaviour.Properties.of()
                         .strength(3.0F)
-                        .sound(SoundType.STONE)
+                        .sound(BlockSoundSets.STONE)
         );
 
         registerMaterialBlock(
                 "raw_unobtainium_block",
                 BlockBehaviour.Properties.of()
                         .strength(3.0F)
-                        .sound(SoundType.STONE)
+                        .sound(BlockSoundSets.STONE)
         );
 
         // --------------------------------------------------
@@ -389,21 +393,21 @@ public class ModBlocks {
                 "allthemodium_block",
                 BlockBehaviour.Properties.of()
                         .strength(7.0F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
         );
 
         registerMaterialBlock(
                 "vibranium_block",
                 BlockBehaviour.Properties.of()
                         .strength(7.0F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
         );
 
         registerMaterialBlock(
                 "unobtainium_block",
                 BlockBehaviour.Properties.of()
                         .strength(7.0F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
         );
 
         // --------------------------------------------------
@@ -414,21 +418,21 @@ public class ModBlocks {
                 "unobtainium_allthemodium_block",
                 BlockBehaviour.Properties.of()
                         .strength(7.0F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
         );
 
         registerMaterialBlock(
                 "unobtainium_vibranium_block",
                 BlockBehaviour.Properties.of()
                         .strength(7.0F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
         );
 
         registerMaterialBlock(
                 "vibranium_allthemodium_block",
                 BlockBehaviour.Properties.of()
                         .strength(7.0F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
         );
 
         // --------------------------------------------------
@@ -438,7 +442,7 @@ public class ModBlocks {
         registerMaterialBlock(
                 "piglich_heart_block",
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.AMETHYST)
+                        .sound(BlockSoundSets.AMETHYST_BLOCK)
         );
 
         // --------------------------------------------------
@@ -449,7 +453,7 @@ public class ModBlocks {
                 "ancient_dirt",
                 Block::new,
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.WET_GRASS)
+                        .sound(BlockSoundSets.WET_GRASS)
                         .strength(0.6F)
         );
 
@@ -458,7 +462,7 @@ public class ModBlocks {
                 AncientGrassBlock::new,
                 BlockBehaviour.Properties.of()
                         .randomTicks()
-                        .sound(SoundType.MOSS)
+                        .sound(BlockSoundSets.MOSS)
                         .strength(0.6F)
         );
 
@@ -482,7 +486,7 @@ public class ModBlocks {
                 "ancient_herb",
                 OtherHerbBlock::new,
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.WET_GRASS)
+                        .sound(BlockSoundSets.WET_GRASS)
                         .instabreak()
                         .noCollision()
         );
@@ -491,7 +495,7 @@ public class ModBlocks {
                 "soul_herb",
                 OtherHerbBlock::new,
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.WET_GRASS)
+                        .sound(BlockSoundSets.WET_GRASS)
                         .instabreak()
                         .noCollision()
         );
@@ -500,7 +504,7 @@ public class ModBlocks {
                 "demonic_herb",
                 OtherHerbBlock::new,
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.WET_GRASS)
+                        .sound(BlockSoundSets.WET_GRASS)
                         .instabreak()
                         .noCollision()
         );
@@ -520,7 +524,7 @@ public class ModBlocks {
                 "ancient_stone",
                 Block::new,
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.STONE)
+                        .sound(BlockSoundSets.STONE)
                         .isRedstoneConductor((state, level, pos) -> false)
                         .strength(1.5F)
         );
@@ -530,7 +534,7 @@ public class ModBlocks {
                 Block::new,
                 BlockBehaviour.Properties.of()
                         .requiresCorrectToolForDrops()
-                        .sound(SoundType.STONE)
+                        .sound(BlockSoundSets.STONE)
                         .isRedstoneConductor((state, level, pos) -> false)
                         .strength(2.25F)
         );
@@ -539,7 +543,7 @@ public class ModBlocks {
                 "mossy_ancient_stone",
                 Block::new,
                 BlockBehaviour.Properties.of()
-                        .sound(SoundType.MOSS_CARPET)
+                        .sound(BlockSoundSets.MOSS_CARPET)
                         .isRedstoneConductor((state, level, pos) -> false)
                         .strength(1.5F)
         );
@@ -781,7 +785,7 @@ public class ModBlocks {
     private static void registerWoodFamilies() {
         for (String family : ModWoodFamilies.FAMILIES) {
             boolean soul = ModWoodFamilies.nether(family);
-            BlockSetType blockSet = soul ? BlockSetType.CRIMSON : BlockSetType.OAK;
+            BlockSetType blockSet = soul ? BlockSetType.CRIMSON : BlockSetType.DEFAULT_WOOD;
             WoodType woodType = soul ? WoodType.CRIMSON : WoodType.OAK;
             Block log = soul ? Blocks.CRIMSON_STEM : Blocks.OAK_LOG;
             Block planks = soul ? Blocks.CRIMSON_PLANKS : Blocks.OAK_PLANKS;
@@ -800,11 +804,11 @@ public class ModBlocks {
                 registerCustomBlock(name,
                         properties -> new UntintedParticleLeavesBlock(0.015F,
                                 family.equals("demonic") ? ParticleTypes.CRIMSON_SPORE
-                                        : soul ? ParticleTypes.SOUL : ParticleTypes.PALE_OAK_LEAVES, properties),
+                                        : soul ? ParticleTypes.SOUL : ParticleTypes.PALE_OAK_LEAVES, Optional.empty(), properties),
                         BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
             }
-            TreeGrower grower = new TreeGrower(Abracadabra.MODID + ":" + family,
-                    Optional.empty(), Optional.of(ModWoodWorldgen.configuredKey(family)), Optional.empty());
+            TreeGrower grower = new TreeGrower(WeightedList.of(ModWoodWorldgen.configuredKey(family)),
+                    WeightedList.of(), WeightedList.of(), null);
             registerCustomBlock(family + "_sapling", properties -> new SaplingBlock(grower, properties),
                     BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
             registerMaterialBlock(family + "_planks", BlockBehaviour.Properties.ofFullCopy(planks));
@@ -844,7 +848,7 @@ public class ModBlocks {
                 BlockBehaviour.Properties.of()
                         .mapColor(MapColor.COLOR_PURPLE)
                         .strength(4.0F, 12.0F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
                         .requiresCorrectToolForDrops()
                         .noOcclusion()
                         .lightLevel(state -> 7));
@@ -867,8 +871,8 @@ public class ModBlocks {
                 .mapColor(MapColor.SAND)
                 .instrument(NoteBlockInstrument.SNARE)
                 .strength(0.25F)
-                .sound(SoundType.SUSPICIOUS_SAND)
-                .pushReaction(PushReaction.DESTROY);
+                .sound(BlockSoundSets.SUSPICIOUS_SAND)
+                .pushReaction(PushReaction.POPPED);
     }
 
     public static final DeferredBlock<Block> SUSPICIOUS_CLAY = registerCustomBlock(
@@ -889,6 +893,19 @@ public class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModBrushableBlockEntity>> BRUSHABLE_BLOCK =
             BLOCK_ENTITIES.register("brushable_block", () -> new BlockEntityType<>(
                     ModBrushableBlockEntity::new, SUSPICIOUS_CLAY.get(), SUSPICIOUS_SOUL_SAND.get()));
+
+    /** A Botany Pots style pot that grows crops, saplings, cactus, sugar cane and more. */
+    public static final DeferredBlock<Block> PLANT_POT = BLOCKS.registerBlock("plant_pot", PlantPotBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(1.25F)
+                    .sound(BlockSoundSets.DECORATED_POT).noOcclusion());
+    public static final DeferredItem<BlockItem> PLANT_POT_ITEM = ModItems.ITEMS.registerSimpleBlockItem("plant_pot", PLANT_POT);
+    /** Plant pot growth upgrades, up to four of one kind; see PlantPotBlockEntity.growthBonus. */
+    public static final DeferredItem<Item> GROWTH_UPGRADE = ModItems.ITEMS.registerSimpleItem("upgrade_growth");
+    public static final DeferredItem<Item> ALLTHEMODIUM_GROWTH_UPGRADE = ModItems.ITEMS.registerSimpleItem("upgrade_growth_allthemodium");
+    public static final DeferredItem<Item> VIBRANIUM_GROWTH_UPGRADE = ModItems.ITEMS.registerSimpleItem("upgrade_growth_vibranium");
+    public static final DeferredItem<Item> UNOBTAINIUM_GROWTH_UPGRADE = ModItems.ITEMS.registerSimpleItem("upgrade_growth_unobtainium");
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PlantPotBlockEntity>> PLANT_POT_ENTITY =
+            BLOCK_ENTITIES.register("plant_pot", () -> new BlockEntityType<>(PlantPotBlockEntity::new, PLANT_POT.get()));
 
     public static DeferredItem<BlockItem> getMaterialBlockItem(String name) {
         return MATERIAL_BLOCK_ITEMS.get(name);

@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
     "abracadabra:allthemodium_ore_hammer",
     "abracadabra:end_silver_ore"

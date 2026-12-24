@@ -17,9 +17,7 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": {
-            "Name": "minecraft:cracked_deepslate_bricks"
-          }
+          "output_state": "minecraft:cracked_deepslate_bricks"
         },
         {
           "input_predicate": {
@@ -30,9 +28,7 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": {
-            "Name": "minecraft:cracked_deepslate_tiles"
-          }
+          "output_state": "minecraft:cracked_deepslate_tiles"
         },
         {
           "input_predicate": {
@@ -43,9 +39,7 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": {
-            "Name": "minecraft:air"
-          }
+          "output_state": "minecraft:air"
         },
         {
           "block_entity_modifier": {
@@ -61,8 +55,8 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "abracadabra:suspicious_clay",
-            "Properties": {
+            "id": "abracadabra:suspicious_clay",
+            "properties": {
               "dusted": "0"
             }
           }

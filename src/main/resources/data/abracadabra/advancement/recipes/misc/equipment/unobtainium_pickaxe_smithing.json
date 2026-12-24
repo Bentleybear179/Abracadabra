@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:equipment/unobtainium_pickaxe_smithing"
+        "recipes": "abracadabra:equipment/unobtainium_pickaxe_smithing"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

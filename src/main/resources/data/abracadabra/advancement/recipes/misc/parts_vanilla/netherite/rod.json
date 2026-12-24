@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:parts_vanilla/netherite/rod"
+        "recipes": "abracadabra:parts_vanilla/netherite/rod"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

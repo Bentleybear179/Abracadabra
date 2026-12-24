@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
     "abracadabra:vibranium_ore_hammer",
     "abracadabra:other_aluminum_ore"

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/materials/osmium/raw_block_from_raw"
+        "recipes": "abracadabra:crafting/materials/osmium/raw_block_from_raw"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

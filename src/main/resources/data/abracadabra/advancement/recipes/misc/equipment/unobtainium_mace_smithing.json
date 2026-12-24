@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:equipment/unobtainium_mace_smithing"
+        "recipes": "abracadabra:equipment/unobtainium_mace_smithing"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

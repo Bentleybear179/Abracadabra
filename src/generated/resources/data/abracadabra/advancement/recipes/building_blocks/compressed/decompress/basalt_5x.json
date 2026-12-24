@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/basalt_5x"
+        "recipes": "abracadabra:compressed/decompress/basalt_5x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

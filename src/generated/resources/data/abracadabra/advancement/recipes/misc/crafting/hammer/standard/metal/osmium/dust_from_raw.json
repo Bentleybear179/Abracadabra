@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/standard/metal/osmium/dust_from_raw"
+        "recipes": "abracadabra:crafting/hammer/standard/metal/osmium/dust_from_raw"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

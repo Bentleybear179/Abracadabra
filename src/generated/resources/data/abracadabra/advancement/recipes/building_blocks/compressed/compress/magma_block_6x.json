@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/magma_block_6x"
+        "recipes": "abracadabra:compressed/compress/magma_block_6x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

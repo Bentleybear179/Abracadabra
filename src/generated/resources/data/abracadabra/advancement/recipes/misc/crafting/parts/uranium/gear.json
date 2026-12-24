@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/uranium/gear"
+        "recipes": "abracadabra:crafting/parts/uranium/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/platinum/gear"
+        "recipes": "abracadabra:crafting/parts/platinum/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

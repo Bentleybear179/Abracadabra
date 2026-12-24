@@ -20,7 +20,7 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.heightproviders.BiasedToBottomHeight;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.CountPlacement;
@@ -29,7 +29,7 @@ import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
-import net.minecraft.world.level.levelgen.placement.RandomOffsetPlacement;
+import net.minecraft.world.level.levelgen.placement.OffsetPlacement;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
 
 public final class ModMiningPlacedFeatureProvider {
@@ -137,6 +137,12 @@ public final class ModMiningPlacedFeatureProvider {
     public static final ResourceKey<PlacedFeature> ALLTHEMODIUM_MINING =
             key("allthemodium_mining");
 
+    public static final ResourceKey<PlacedFeature> VIBRANIUM_MINING =
+            key("vibranium_mining");
+
+    public static final ResourceKey<PlacedFeature> UNOBTAINIUM_MINING =
+            key("unobtainium_mining");
+
     // --------------------------------------------------
     // SPECIAL DIMENSION FEATURE KEYS
     // --------------------------------------------------
@@ -158,8 +164,8 @@ public final class ModMiningPlacedFeatureProvider {
             BootstrapContext<PlacedFeature> context
     ) {
 
-        HolderGetter<ConfiguredFeature<?, ?>> features =
-                context.lookup(Registries.CONFIGURED_FEATURE);
+        HolderGetter<Feature> features =
+                context.lookup(Registries.FEATURE);
 
         // COAL
 
@@ -282,14 +288,11 @@ public final class ModMiningPlacedFeatureProvider {
 
         // ANCIENT DEBRIS
 
+        // Twice the small veins of the Nether, so it is a little more common here.
         registerMining(context, features,
                 ORE_DEBRIS_SMALL,
                 "ore_ancient_debris_small",
-                List.of(
-                        InSquarePlacement.spread(),
-                        netherRange(),
-                        BiomeFilter.biome()
-                ));
+                ore(2, netherRange()));
 
         registerMining(context, features,
                 ORE_ANCIENT_DEBRIS_LARGE,
@@ -319,6 +322,16 @@ public final class ModMiningPlacedFeatureProvider {
                 ALLTHEMODIUM_MINING, "allthemodium",
                 ore(1, stoneRange()));
 
+        // VIBRANIUM AND UNOBTAINIUM - MINING DIMENSION (netherrack and end stone layers)
+
+        registerMining(context, features,
+                VIBRANIUM_MINING, "vibranium",
+                ore(1, netherRange()));
+
+        registerMining(context, features,
+                UNOBTAINIUM_MINING, "unobtainium",
+                ore(1, endRange()));
+
         // ALLTHEMODIUM - OVERWORLD PLACEMENT
 
         register(
@@ -334,7 +347,7 @@ public final class ModMiningPlacedFeatureProvider {
                                 VerticalAnchor.absolute(10)
                         ),
                         scan(Direction.UP, Direction.DOWN),
-                        RandomOffsetPlacement.vertical(ConstantInt.of(-1)),
+                        OffsetPlacement.vertical(ConstantInt.of(-1)),
                         BiomeFilter.biome()
                 )
         );
@@ -354,7 +367,7 @@ public final class ModMiningPlacedFeatureProvider {
                                 VerticalAnchor.absolute(127)
                         ),
                         scan(Direction.UP, Direction.DOWN),
-                        RandomOffsetPlacement.vertical(ConstantInt.of(-1)),
+                        OffsetPlacement.vertical(ConstantInt.of(-1)),
                         BiomeFilter.biome()
                 )
         );
@@ -374,7 +387,7 @@ public final class ModMiningPlacedFeatureProvider {
                                 VerticalAnchor.absolute(128)
                         ),
                         scan(Direction.DOWN, Direction.UP),
-                        RandomOffsetPlacement.vertical(ConstantInt.of(-1)),
+                        OffsetPlacement.vertical(ConstantInt.of(-1)),
                         BiomeFilter.biome()
                 )
         );
@@ -440,7 +453,9 @@ public final class ModMiningPlacedFeatureProvider {
                         ORE_GLOWSTONE,
                         ORE_DEBRIS_SMALL,
                         ORE_ANCIENT_DEBRIS_LARGE,
-                        ALLTHEMODIUM_MINING
+                        ALLTHEMODIUM_MINING,
+                        VIBRANIUM_MINING,
+                        UNOBTAINIUM_MINING
                 )
         );
 
@@ -463,7 +478,7 @@ public final class ModMiningPlacedFeatureProvider {
 
     private static void registerMaterial(
             BootstrapContext<PlacedFeature> context,
-            HolderGetter<ConfiguredFeature<?, ?>> features,
+            HolderGetter<Feature> features,
             MaterialDefinition material
     ) {
 
@@ -506,7 +521,7 @@ public final class ModMiningPlacedFeatureProvider {
 
     private static void registerMining(
             BootstrapContext<PlacedFeature> context,
-            HolderGetter<ConfiguredFeature<?, ?>> features,
+            HolderGetter<Feature> features,
             ResourceKey<PlacedFeature> placedKey,
             String configuredName,
             List<PlacementModifier> modifiers
@@ -527,13 +542,13 @@ public final class ModMiningPlacedFeatureProvider {
 
     private static void register(
             BootstrapContext<PlacedFeature> context,
-            HolderGetter<ConfiguredFeature<?, ?>> features,
+            HolderGetter<Feature> features,
             ResourceKey<PlacedFeature> placedKey,
-            ResourceKey<ConfiguredFeature<?, ?>> configuredKey,
+            ResourceKey<Feature> configuredKey,
             List<PlacementModifier> modifiers
     ) {
 
-        Holder<ConfiguredFeature<?, ?>> configured =
+        Holder<Feature> configured =
                 features.getOrThrow(configuredKey);
 
         context.register(
@@ -592,6 +607,15 @@ public final class ModMiningPlacedFeatureProvider {
                         VerticalAnchor.absolute(OVERWORLD_MAX),
                         OVERWORLD_INNER
                 )
+        );
+    }
+
+    /** The end stone layer, y -63 to 0. */
+    private static PlacementModifier endRange() {
+
+        return HeightRangePlacement.uniform(
+                VerticalAnchor.absolute(-63),
+                VerticalAnchor.absolute(0)
         );
     }
 

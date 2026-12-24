@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/materials/constantan/ingots_from_block"
+        "recipes": "abracadabra:crafting/materials/constantan/ingots_from_block"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

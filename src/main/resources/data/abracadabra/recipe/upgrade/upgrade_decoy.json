@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "a": "minecraft:phantom_membrane",
+    "b": "abracadabra:upgrade_blank",
+    "e": "minecraft:wither_skeleton_skull",
+    "f": "minecraft:armor_stand"
+  },
+  "pattern": [
+    "aea",
+    "fbf",
+    "aea"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_decoy"
+  }
+}

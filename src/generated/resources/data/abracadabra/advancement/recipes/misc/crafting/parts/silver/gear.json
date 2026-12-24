@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/silver/gear"
+        "recipes": "abracadabra:crafting/parts/silver/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

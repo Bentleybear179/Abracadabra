@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/spruce_log_6x"
+        "recipes": "abracadabra:compressed/decompress/spruce_log_6x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

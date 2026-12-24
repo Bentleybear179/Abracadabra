@@ -1,11 +1,12 @@
 {
   "type": "minecraft:add",
-  "argument1": {
-    "type": "minecraft:y_clamped_gradient",
-    "from_y": -64,
-    "to_y": 320,
+  "left": {
+    "type": "minecraft:gradient",
+    "axis": "y",
+    "from_coordinate": -64,
+    "to_coordinate": 320,
     "from_value": 2.5,
     "to_value": -1.0
   },
-  "argument2": "abracadabra:other/offset"
+  "right": "abracadabra:other/offset"
 }

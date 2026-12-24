@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/allthemodium/gear"
+        "recipes": "abracadabra:crafting/parts/allthemodium/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

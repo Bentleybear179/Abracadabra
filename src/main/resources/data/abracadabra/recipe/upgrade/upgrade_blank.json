@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "f": "#c:ingots/allthemodium"
+  },
+  "pattern": [
+    " f ",
+    "f f",
+    " f "
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_blank"
+  }
+}

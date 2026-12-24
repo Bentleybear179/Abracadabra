@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:teleport_pad"
+        "recipes": "abracadabra:teleport_pad"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

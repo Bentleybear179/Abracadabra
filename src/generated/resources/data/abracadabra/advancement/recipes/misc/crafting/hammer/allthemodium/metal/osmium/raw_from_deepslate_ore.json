@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/allthemodium/metal/osmium/raw_from_deepslate_ore"
+        "recipes": "abracadabra:crafting/hammer/allthemodium/metal/osmium/raw_from_deepslate_ore"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

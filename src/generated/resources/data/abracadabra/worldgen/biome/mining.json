@@ -1,4 +1,13 @@
 {
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {}
+      },
+      "modifier": "overlay"
+    }
+  },
   "carvers": [],
   "downfall": 0.0,
   "effects": {
@@ -39,6 +48,8 @@
       "abracadabra:mining/ore_debris_small",
       "abracadabra:mining/ore_ancient_debris_large",
       "abracadabra:mining/allthemodium_mining",
+      "abracadabra:mining/vibranium_mining",
+      "abracadabra:mining/unobtainium_mining",
       "abracadabra:mining/ore_aluminum",
       "abracadabra:mining/ore_lead",
       "abracadabra:mining/ore_nickel",
@@ -59,16 +70,5 @@
     ]
   ],
   "has_precipitation": false,
-  "spawn_costs": {},
-  "spawners": {
-    "ambient": [],
-    "axolotls": [],
-    "creature": [],
-    "misc": [],
-    "monster": [],
-    "underground_water_creature": [],
-    "water_ambient": [],
-    "water_creature": []
-  },
   "temperature": 0.8
 }

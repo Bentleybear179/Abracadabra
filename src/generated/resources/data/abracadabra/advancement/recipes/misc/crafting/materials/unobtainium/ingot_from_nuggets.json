@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/materials/unobtainium/ingot_from_nuggets"
+        "recipes": "abracadabra:crafting/materials/unobtainium/ingot_from_nuggets"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

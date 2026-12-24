@@ -2,7 +2,6 @@
 package net.bentleybear.abracadabra.block;
 
 
-import com.mojang.serialization.MapCodec;
 
 import net.bentleybear.abracadabra.registry.ModBlocks;
 
@@ -10,13 +9,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.GrassBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 public class AncientGrassBlock extends GrassBlock {
 
-    private static final MapCodec<GrassBlock> CODEC =
-            BlockBehaviour.simpleCodec(AncientGrassBlock::new);
 
     private static final int BONEMEAL_TRIES = 128;
     private static final int SPREAD_TRIES = 4;
@@ -26,10 +24,6 @@ public class AncientGrassBlock extends GrassBlock {
         super(properties);
     }
 
-    @Override
-    public MapCodec<GrassBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void randomTick(
@@ -92,7 +86,8 @@ public class AncientGrassBlock extends GrassBlock {
             ServerLevel level,
             RandomSource random,
             BlockPos pos,
-            BlockState state
+            BlockState state,
+            BonemealSource source
     ) {
 
         tries:

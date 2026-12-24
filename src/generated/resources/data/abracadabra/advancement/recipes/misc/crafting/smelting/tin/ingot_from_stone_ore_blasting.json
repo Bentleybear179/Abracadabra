@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/smelting/tin/ingot_from_stone_ore_blasting"
+        "recipes": "abracadabra:crafting/smelting/tin/ingot_from_stone_ore_blasting"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

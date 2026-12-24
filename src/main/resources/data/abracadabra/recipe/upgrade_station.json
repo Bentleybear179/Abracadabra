@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "b": "abracadabra:upgrade_blank",
+    "i": "#c:ingots/allthemodium",
+    "s": "minecraft:smithing_table"
+  },
+  "pattern": [
+    "ibi",
+    "isi",
+    "iii"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_station"
+  }
+}

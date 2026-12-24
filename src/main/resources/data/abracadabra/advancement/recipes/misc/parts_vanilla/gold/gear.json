@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:parts_vanilla/gold/gear"
+        "recipes": "abracadabra:parts_vanilla/gold/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -2,7 +2,6 @@ package net.bentleybear.abracadabra.block;
 
 import java.util.Set;
 
-import com.mojang.serialization.MapCodec;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,7 +33,6 @@ import net.neoforged.neoforge.common.extensions.IEntityExtension;
  * Travel is performed only by the logical server.
  */
 public final class TeleportPadBlock extends Block {
-    public static final MapCodec<TeleportPadBlock> CODEC = simpleCodec(TeleportPadBlock::new);
     public static final BooleanProperty RETURN_PAD = BooleanProperty.create("return_pad");
     private static final VoxelShape SHAPE = box(0, 0, 0, 16, 4, 16);
     private static final double PAD_HEIGHT = 0.25;
@@ -63,10 +61,6 @@ public final class TeleportPadBlock extends Block {
         return null;
     }
 
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

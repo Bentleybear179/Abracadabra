@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/smelting/uranium/ingot_from_deepslate_ore_blasting"
+        "recipes": "abracadabra:crafting/smelting/uranium/ingot_from_deepslate_ore_blasting"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

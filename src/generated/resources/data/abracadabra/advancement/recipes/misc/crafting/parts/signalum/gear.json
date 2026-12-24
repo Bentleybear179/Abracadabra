@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/parts/signalum/gear"
+        "recipes": "abracadabra:crafting/parts/signalum/gear"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

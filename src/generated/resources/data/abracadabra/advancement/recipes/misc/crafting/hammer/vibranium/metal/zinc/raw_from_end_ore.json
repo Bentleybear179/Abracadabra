@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/vibranium/metal/zinc/raw_from_end_ore"
+        "recipes": "abracadabra:crafting/hammer/vibranium/metal/zinc/raw_from_end_ore"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

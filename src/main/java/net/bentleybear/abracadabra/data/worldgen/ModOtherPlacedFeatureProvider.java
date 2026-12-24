@@ -16,7 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.CountPlacement;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
@@ -79,8 +79,8 @@ public final class ModOtherPlacedFeatureProvider {
             BootstrapContext<PlacedFeature> context
     ) {
 
-        HolderGetter<ConfiguredFeature<?, ?>> features =
-                context.lookup(Registries.CONFIGURED_FEATURE);
+        HolderGetter<Feature> features =
+                context.lookup(Registries.FEATURE);
 
         // VANILLA ORES
 
@@ -183,7 +183,7 @@ public final class ModOtherPlacedFeatureProvider {
 
     private static void registerOtherOre(
             BootstrapContext<PlacedFeature> context,
-            HolderGetter<ConfiguredFeature<?, ?>> features,
+            HolderGetter<Feature> features,
             ResourceKey<PlacedFeature> placedKey,
             String configuredName,
             int count
@@ -204,13 +204,13 @@ public final class ModOtherPlacedFeatureProvider {
 
     private static void register(
             BootstrapContext<PlacedFeature> context,
-            HolderGetter<ConfiguredFeature<?, ?>> features,
+            HolderGetter<Feature> features,
             ResourceKey<PlacedFeature> placedKey,
-            ResourceKey<ConfiguredFeature<?, ?>> configuredKey,
+            ResourceKey<Feature> configuredKey,
             List<PlacementModifier> modifiers
     ) {
 
-        Holder<ConfiguredFeature<?, ?>> configured =
+        Holder<Feature> configured =
                 features.getOrThrow(configuredKey);
 
         context.register(

@@ -10,9 +10,12 @@
       "spawns": [
         {
           "type": "minecraft:piglin",
-          "maxCount": 10,
-          "minCount": 5,
-          "weight": 200
+          "weight": 200,
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 5,
+            "max_inclusive": 10
+          }
         }
       ]
     }

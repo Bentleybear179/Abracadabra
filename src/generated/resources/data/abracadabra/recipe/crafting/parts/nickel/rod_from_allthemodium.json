@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "A": "abracadabra:allthemodium_ore_hammer",
     "B": "abracadabra:nickel_nugget"

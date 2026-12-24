@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:ore",
+  "discard_chance_on_air_exposure": 0.0,
+  "size": 24,
+  "targets": [
+    {
+      "state": "abracadabra:other_osmium_ore",
+      "target": {
+        "block": "abracadabra:ancient_stone",
+        "predicate_type": "minecraft:block_match"
+      }
+    },
+    {
+      "state": "abracadabra:deepslate_osmium_ore",
+      "target": {
+        "block": "minecraft:deepslate",
+        "predicate_type": "minecraft:block_match"
+      }
+    }
+  ]
+}

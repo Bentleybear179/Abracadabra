@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:equipment/piglich_heart"
+        "recipes": "abracadabra:equipment/piglich_heart"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

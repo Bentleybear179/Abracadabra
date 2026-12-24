@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/vibranium/metal/vibranium/dust_from_ingot"
+        "recipes": "abracadabra:crafting/hammer/vibranium/metal/vibranium/dust_from_ingot"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

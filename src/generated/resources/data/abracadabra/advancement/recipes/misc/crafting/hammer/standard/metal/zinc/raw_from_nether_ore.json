@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/standard/metal/zinc/raw_from_nether_ore"
+        "recipes": "abracadabra:crafting/hammer/standard/metal/zinc/raw_from_nether_ore"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

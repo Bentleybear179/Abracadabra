@@ -10,9 +10,8 @@
       "spawns": [
         {
           "type": "abracadabra:piglich",
-          "maxCount": 1,
-          "minCount": 1,
-          "weight": 4500
+          "weight": 4500,
+          "count": 1
         }
       ]
     }

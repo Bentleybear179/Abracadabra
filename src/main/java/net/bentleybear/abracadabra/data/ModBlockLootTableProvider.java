@@ -4,6 +4,7 @@ package net.bentleybear.abracadabra.data;
 import java.util.Set;
 
 import net.bentleybear.abracadabra.block.TeleportPadBlock;
+import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModTweaks;
@@ -12,33 +13,32 @@ import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 
-import net.minecraft.advancements.criterion.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
+import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.advancements.criterion.StatePropertiesPredicate;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 
 public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
     public ModBlockLootTableProvider(
-            HolderLookup.Provider registries
+            LootTableSubProvider.Context context
     ) {
         super(
                 Set.of(),
                 FeatureFlags.REGISTRY.allFlags(),
-                registries
+                context
         );
     }
 
@@ -115,18 +115,20 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         addTeleportPadLootTable();
 
         ModTweaks.BLOCKS.forEach(block -> dropSelf(block.get()));
+        dropSelf(ModAbilities.UPGRADE_STATION.get());
+        dropSelf(ModBlocks.PLANT_POT.get());
         ModCompressedBlocks.ALL.values().forEach(compressed -> dropSelf(compressed.block().get()));
     }
 
     private void addTeleportPadLootTable() {
         Block pad = ModBlocks.getMaterialBlock("teleport_pad").get();
+        // Only the outgoing pad drops; the return pad it creates is free.
         add(pad, LootTable.lootTable().withPool(applyExplosionCondition(pad,
                 LootPool.lootPool()
-                        .setRolls(ConstantValue.exactly(1))
+                        .setRolls(ContextIntProviders.exactly(1))
                         .add(LootItem.lootTableItem(pad))
-                        .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(pad)
-                                .setProperties(StatePropertiesPredicate.Builder.properties()
-                                        .hasProperty(TeleportPadBlock.RETURN_PAD, false))))));
+                        .when(MatchBlock.blockMatches(this.blocks, pad, StatePropertiesPredicate.Builder.properties()
+                                .hasProperty(TeleportPadBlock.RETURN_PAD, false))))));
     }
 
     // --------------------------------------------------
@@ -363,9 +365,8 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
             Block block = vine.get();
             add(block, LootTable.lootTable().withPool(LootPool.lootPool()
                     .add(LootItem.lootTableItem(ModItems.SOUL_BERRIES.get()))
-                    .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-                            .setProperties(StatePropertiesPredicate.Builder.properties()
-                                    .hasProperty(BlockStateProperties.BERRIES, true)))));
+                    .when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties()
+                            .hasProperty(BlockStateProperties.BERRIES, true)))));
         }
     }
     private void addWoodLootTables() {

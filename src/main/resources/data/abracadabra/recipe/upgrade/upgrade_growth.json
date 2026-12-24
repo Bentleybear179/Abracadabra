@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "b": "minecraft:bone_block",
+    "s": "#minecraft:saplings",
+    "u": "abracadabra:upgrade_blank"
+  },
+  "pattern": [
+    "sbs",
+    "bub",
+    "sbs"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_growth"
+  }
+}

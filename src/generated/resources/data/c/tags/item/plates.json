@@ -1,0 +1,31 @@
+{
+  "values": [
+    "#c:plates/aluminum",
+    "#c:plates/lead",
+    "#c:plates/nickel",
+    "#c:plates/osmium",
+    "#c:plates/platinum",
+    "#c:plates/silver",
+    "#c:plates/tin",
+    "#c:plates/uranium",
+    "#c:plates/zinc",
+    "#c:plates/iridium",
+    "#c:plates/steel",
+    "#c:plates/invar",
+    "#c:plates/electrum",
+    "#c:plates/bronze",
+    "#c:plates/brass",
+    "#c:plates/enderium",
+    "#c:plates/lumium",
+    "#c:plates/signalum",
+    "#c:plates/constantan",
+    "#c:plates/copper",
+    "#c:plates/iron",
+    "#c:plates/gold",
+    "#c:plates/diamond",
+    "#c:plates/netherite",
+    "#c:plates/allthemodium",
+    "#c:plates/vibranium",
+    "#c:plates/unobtainium"
+  ]
+}

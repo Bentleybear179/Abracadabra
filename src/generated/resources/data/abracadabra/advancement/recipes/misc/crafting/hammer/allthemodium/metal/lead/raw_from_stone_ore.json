@@ -23,7 +23,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:crafting/hammer/allthemodium/metal/lead/raw_from_stone_ore"
+        "recipes": "abracadabra:crafting/hammer/allthemodium/metal/lead/raw_from_stone_ore"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

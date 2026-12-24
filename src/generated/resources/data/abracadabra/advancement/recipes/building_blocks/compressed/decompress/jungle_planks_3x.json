@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/jungle_planks_3x"
+        "recipes": "abracadabra:compressed/decompress/jungle_planks_3x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

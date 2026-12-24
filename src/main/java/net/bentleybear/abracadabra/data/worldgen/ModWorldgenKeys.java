@@ -8,7 +8,7 @@ import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -21,7 +21,7 @@ public final class ModWorldgenKeys {
     // CONFIGURED ORE
     // --------------------------------------------------
 
-    public static ResourceKey<ConfiguredFeature<?, ?>> configuredOre(
+    public static ResourceKey<Feature> configuredOre(
             MaterialDefinition material
     ) {
 

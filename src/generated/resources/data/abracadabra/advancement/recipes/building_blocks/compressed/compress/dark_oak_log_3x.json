@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/dark_oak_log_3x"
+        "recipes": "abracadabra:compressed/compress/dark_oak_log_3x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/decompress/glowstone_9x"
+        "recipes": "abracadabra:compressed/decompress/glowstone_9x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

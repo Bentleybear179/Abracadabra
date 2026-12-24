@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "abracadabra:compressed/compress/smooth_stone_5x"
+        "recipes": "abracadabra:compressed/compress/smooth_stone_5x"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

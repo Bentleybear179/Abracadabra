@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
     "#abracadabra:standard_ore_hammers",
     "abracadabra:end_sapphire_ore"
