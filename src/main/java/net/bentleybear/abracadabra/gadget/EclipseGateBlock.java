@@ -1,8 +1,6 @@
 package net.bentleybear.abracadabra.gadget;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -18,7 +16,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jspecify.annotations.Nullable;
 
-/** A block opened by the Eclipsegate Wand: nothing there, apart from a few particles, until the real one returns. */
+/** A block opened by the Eclipsegate Wand: nothing there, apart from a tiny speck (WandClient), until the real one returns. */
 public class EclipseGateBlock extends Block implements EntityBlock {
 
     public EclipseGateBlock(Properties properties) {
@@ -56,11 +54,5 @@ public class EclipseGateBlock extends Block implements EntityBlock {
     @Override
     protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         return 1.0F;
-    }
-
-    @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(4) != 0) return;
-        level.addParticle(ParticleTypes.PORTAL, pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(), 0, 0, 0);
     }
 }

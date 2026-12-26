@@ -13,6 +13,7 @@ import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.gadget.TimeWandItem;
+import net.bentleybear.abracadabra.gadget.WandItem;
 import net.bentleybear.abracadabra.machine.MachineBlock;
 import net.bentleybear.abracadabra.machine.MachineMenu;
 import net.bentleybear.abracadabra.machine.MachineType;
@@ -71,11 +72,17 @@ public final class AbilityClient {
         Player player = minecraft.player;
         if (player == null || minecraft.gui.screen() != null) return;
         Inventory inventory = player.getInventory();
-        for (int slot : new int[] {inventory.getSelectedSlot(), 36, 37, 38, 39, Inventory.SLOT_OFFHAND}) {
+        for (int slot = 0; slot <= Inventory.SLOT_OFFHAND; slot++) {
             ItemStack stack = inventory.getItem(slot);
+            // Items in use, and wands with an ability that works from anywhere in the inventory.
+            boolean equipped = slot == inventory.getSelectedSlot() || slot >= Inventory.INVENTORY_SIZE;
+            if (!equipped && !(stack.getItem() instanceof WandItem)) continue;
             for (var entry : ModAbilities.keys(stack).settings().entrySet()) {
                 Ability ability = entry.getKey();
                 if (entry.getValue() != code || !ModAbilities.get(stack).has(ability)) continue;
+                // Wands handle these two themselves (WandClient, WandItem).
+                if (ability.isWandAbility() && (code == ModAbilities.LEFT_CLICK || code == ModAbilities.RIGHT_CLICK)) continue;
+                if (!equipped && !ModAbilities.hasOption(stack, ability, ModAbilities.ANYWHERE)) continue;
                 if (!ability.usedWithKey()) {
                     ClientPacketDistributor.sendToServer(new ToggleAbilityPayload(slot, ability));
                     continue;

@@ -4,6 +4,13 @@ import static net.bentleybear.abracadabra.gametest.GameTests.add;
 import static net.bentleybear.abracadabra.gametest.GameTests.player;
 import static net.bentleybear.abracadabra.gametest.GameTests.useOn;
 
+import net.bentleybear.abracadabra.ability.Ability;
+import net.bentleybear.abracadabra.ability.ActiveAbilities;
+import net.bentleybear.abracadabra.ability.ModAbilities;
+import net.bentleybear.abracadabra.gadget.WandItem;
+import net.bentleybear.abracadabra.machine.MachineBlockEntity;
+import net.bentleybear.abracadabra.machine.MachineType;
+import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.gadget.CreatureCatcherItem;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.gadget.GunPortal;
@@ -136,17 +143,74 @@ final class GadgetTests {
         add("voidshift_stops_at_wall", helper -> {
             for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(15, y, 5), Blocks.STONE);
             ServerPlayer player = player(helper, 4.5, 1, 5.5);
-            use(helper, player, new ItemStack(Gadgets.VOIDSHIFT_WAND.get()));
+            ItemStack wand = charged(Gadgets.VOIDSHIFT_WAND.get());
+            use(helper, player, wand);
             Vec3 at = helper.relativeVec(player.position());
             helper.assertTrue(at.x > 14 && at.x < 15, "went to " + at);
             helper.assertTrue(helper.getLevel().noCollision(player), "stuck in a block");
+            // Ten blocks at 50 each, and no Air Burst, which starts on left-click.
+            helper.assertTrue(WandItem.power(wand) == 10_000 - 10 * 50, "power left: " + WandItem.power(wand));
+            helper.assertTrue(player.getDeltaMovement().length() < 0.01, "launched too");
             helper.succeed();
         });
         add("blazejet_launches", helper -> {
             ServerPlayer player = player(helper, 4.5, 1, 5.5);
-            use(helper, player, new ItemStack(Gadgets.BLAZEJET_WAND.get()));
-            helper.assertTrue(player.getDeltaMovement().x > 2.9, "moved " + player.getDeltaMovement());
+            ItemStack wand = new ItemStack(Gadgets.BLAZEJET_WAND.get());
+            use(helper, player, wand);
+            helper.assertTrue(Math.abs(player.getDeltaMovement().x - 2.5) < 0.1, "moved " + player.getDeltaMovement());
+            helper.assertTrue(wand.getDamageValue() == 2, "damage " + wand.getDamageValue());
+            // Switched off: nothing happens, but it remembers its strength.
+            wand.set(ModAbilities.ABILITIES.get(), ModAbilities.get(wand).cycle(Ability.AIR_BURST, 2));
+            player.setDeltaMovement(Vec3.ZERO);
+            use(helper, player, wand);
+            helper.assertTrue(player.getDeltaMovement().length() < 0.01, "moved while off");
+            wand.set(ModAbilities.ABILITIES.get(), ModAbilities.get(wand).cycle(Ability.AIR_BURST, 2));
+            helper.assertTrue(ModAbilities.get(wand).setting(Ability.AIR_BURST) == 2, "forgot its strength");
             helper.succeed();
+        });
+
+        add("wand_needs_power_and_generator_gives_it", helper -> {
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            ItemStack wand = new ItemStack(Gadgets.VOIDSHIFT_WAND.get());
+            Vec3 before = player.position();
+            use(helper, player, wand);
+            helper.assertTrue(player.position().equals(before), "worked without power");
+            BlockPos pos = new BlockPos(6, 1, 5);
+            helper.setBlock(pos, Machines.block(MachineType.FUEL_GENERATOR));
+            helper.getBlockEntity(pos, MachineBlockEntity.class).setItem(0, new ItemStack(Items.COAL));
+            helper.runAfterDelay(20, () -> {
+                useOn(helper, player, wand, pos, Direction.UP);
+                int power = WandItem.power(player.getMainHandItem());
+                helper.assertTrue(power >= 600 && power <= 900, "charged " + power);
+                helper.succeed();
+            });
+        });
+        add("wand_left_click_ability", helper -> {
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            ItemStack wand = charged(Gadgets.ECLIPSEGATE_WAND.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, wand);
+            helper.assertTrue(WandItem.usedBy(wand, Ability.AIR_BURST, ModAbilities.LEFT_CLICK), "not on left-click");
+            helper.assertFalse(WandItem.usedBy(wand, Ability.AIR_BURST, ModAbilities.RIGHT_CLICK), "on right-click too");
+            ActiveAbilities.activate(player, wand, Ability.AIR_BURST);
+            helper.assertTrue(Math.abs(player.getDeltaMovement().x - 5.5) < 0.1, "moved " + player.getDeltaMovement());
+            helper.assertTrue(WandItem.power(wand) == 100_000 - 8 * 250, "power left: " + WandItem.power(wand));
+            helper.succeed();
+        });
+        add("blazejet_repaired_by_lava", helper -> {
+            for (BlockPos pos : BlockPos.betweenClosed(5, 1, 5, 7, 1, 7)) helper.setBlock(pos, Blocks.STONE);
+            BlockPos lava = new BlockPos(6, 1, 6);
+            helper.setBlock(lava, Blocks.LAVA);
+            ItemStack wand = new ItemStack(Gadgets.BLAZEJET_WAND.get());
+            wand.setDamageValue(150);
+            var drop = helper.getLevel().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(),
+                    helper.absoluteVec(new Vec3(6.5, 1.5, 6.5)).x, helper.absoluteVec(new Vec3(6.5, 1.5, 6.5)).y,
+                    helper.absoluteVec(new Vec3(6.5, 1.5, 6.5)).z, wand, 0, 0, 0));
+            helper.assertTrue(drop, "not dropped");
+            helper.runAfterDelay(90, () -> {
+                helper.assertBlockPresent(Blocks.OBSIDIAN, lava);
+                helper.assertTrue(helper.getEntities(EntityTypes.ITEM).getFirst().getItem().getDamageValue() == 0, "not repaired");
+                helper.succeed();
+            });
         });
 
         add("eclipsegate_opens_and_restores", helper -> {
@@ -154,7 +218,7 @@ final class GadgetTests {
             helper.setBlock(new BlockPos(7, 2, 5), Blocks.CHEST);
             helper.setBlock(new BlockPos(8, 2, 5), Blocks.BEDROCK);
             ServerPlayer player = player(helper, 4.5, 1, 5.5);
-            useOn(helper, player, new ItemStack(Gadgets.ECLIPSEGATE_WAND.get()), new BlockPos(6, 2, 5), Direction.WEST);
+            useOn(helper, player, charged(Gadgets.ECLIPSEGATE_WAND.get()), new BlockPos(6, 2, 5), Direction.WEST);
             helper.assertBlockPresent(Gadgets.ECLIPSE_GATE.get(), new BlockPos(6, 2, 5));
             helper.assertBlockPresent(Gadgets.ECLIPSE_GATE.get(), new BlockPos(9, 3, 6));
             helper.assertBlockPresent(Blocks.CHEST, new BlockPos(7, 2, 5));
@@ -211,6 +275,12 @@ final class GadgetTests {
             helper.assertTrue(totem.isEmpty(), "not used up");
             helper.succeed();
         });
+    }
+
+    private static ItemStack charged(WandItem wand) {
+        ItemStack stack = new ItemStack(wand);
+        stack.set(Gadgets.WAND_POWER.get(), wand.capacity());
+        return stack;
     }
 
     private static void use(GameTestHelper helper, ServerPlayer player, ItemStack stack) {

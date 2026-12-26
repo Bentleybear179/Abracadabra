@@ -1,6 +1,8 @@
 package net.bentleybear.abracadabra;
 
 import net.bentleybear.abracadabra.client.MachineAreaRenderer;
+import net.bentleybear.abracadabra.client.WandClient;
+import net.bentleybear.abracadabra.gadget.EclipseGateBlockEntity;
 import net.bentleybear.abracadabra.client.MachineScreen;
 import net.bentleybear.abracadabra.machine.MachineBlockEntity;
 import net.bentleybear.abracadabra.machine.MachineMenu;
@@ -81,6 +83,8 @@ public class AbracadabraClient {
                 () -> (BlockEntityRendererProvider<PlantPotBlockEntity, PlantPotRenderer.State>) PlantPotRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("machine",
                 () -> (BlockEntityRendererProvider<MachineBlockEntity, MachineAreaRenderer.State>) MachineAreaRenderer::new);
+        BLOCK_ENTITY_RENDERERS.register("eclipse_gate",
+                () -> (BlockEntityRendererProvider<EclipseGateBlockEntity, WandClient.EclipseGateRenderer.State>) WandClient.EclipseGateRenderer::new);
         MENU_SCREENS.register("machine",
                 () -> (MenuScreens.ScreenConstructor<MachineMenu, MachineScreen>) MachineScreen::new);
         MENU_SCREENS.register("upgrade_station",
