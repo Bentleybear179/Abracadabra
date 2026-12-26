@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#abracadabra:standard_ore_hammers",
+    "#c:ores/certus_quartz"
+  ],
+  "result": {
+    "count": 2,
+    "id": "ae2:certus_quartz_crystal"
+  }
+}
