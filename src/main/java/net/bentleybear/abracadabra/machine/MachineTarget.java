@@ -17,7 +17,7 @@ public enum MachineTarget {
     AIR("filter-air"),
     NONE("entity-none"),
     ALL("entity-all"),
-    LIVING("target-both"),
+    LIVING("glowing"),
     HOSTILE("mobscanner"),
     PASSIVE("passivemob"),
     ADULT("passivemob-adult"),

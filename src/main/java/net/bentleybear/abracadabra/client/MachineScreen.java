@@ -2,6 +2,7 @@ package net.bentleybear.abracadabra.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.machine.MachineBlockEntity;
@@ -18,6 +19,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -25,39 +28,151 @@ import net.minecraft.world.inventory.Slot;
 
 import net.neoforged.neoforge.fluids.FluidStack;
 
-/** The screen of any machine. Its size and buttons follow from the machine's slots and settings. */
+import org.jspecify.annotations.Nullable;
+
+/** The screen of any machine, laid out like the machine's screen in Just Dire Things. */
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
-    private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
-    private static final int OFF_TINT = 0xFF606060;
-    private static final int GAUGE_HEIGHT = 60;
+    private static final Identifier PANEL = Identifier.fromNamespaceAndPath(Abracadabra.MODID, "machine/background");
+    /** An empty slot, then slots with a pickaxe, a block and a hand; below them a flame, out and burning. */
+    private static final Identifier SLOT = texture("justslot");
+    private static final Identifier POWER_BAR = texture("powerbar");
+    private static final Identifier FLUID_BAR = texture("fluidbar");
+    private static final Identifier EXPERIENCE_BAR = Identifier.withDefaultNamespace("hud/experience_bar_background");
+    private static final Identifier EXPERIENCE_PROGRESS = Identifier.withDefaultNamespace("hud/experience_bar_progress");
+    private static final int TEXT = 0xFF404040;
+    private static final int OFF_TINT = 0xFF545454;
+    private static final int BAR_WIDTH = 18;
+    private static final int BAR_HEIGHT = 72;
+
+    private final MachineType type;
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, menu.inventoryY() + 83);
-        inventoryLabelY = menu.inventoryY() - 11;
-    }
-
-    @Override
-    protected void init() {
-        super.init();
-        for (int i = 0; i < menu.type.settings.size(); i++) {
-            addRenderableWidget(new SettingButton(i, leftPos + menu.buttonX(i), topPos + menu.buttonY(i)));
-        }
+        super(menu, inventory, title, 176 + menu.type.extraWidth(), MachineMenu.INVENTORY_Y + MachineMenu.INVENTORY_HEIGHT);
+        type = menu.type;
     }
 
     private static Identifier texture(String icon) {
         return Identifier.fromNamespaceAndPath(Abracadabra.MODID, "textures/gui/machine/" + icon.replace('-', '_') + ".png");
     }
 
-    /** Left-click for the next value, right-click for the one before; shift takes steps of ten. */
-    private class SettingButton extends AbstractButton {
-        private final int index;
-        private final MachineSetting setting;
+    // --------------------------------------------------
+    // LAYOUT: x from the left of the inventory's panel, y from the top of the machine's panel
+    // --------------------------------------------------
 
-        SettingButton(int index, int x, int y) {
-            super(x, y, 18, 18, menu.type.settings.get(index).title());
+    private record Spot(int x, int y) {}
+
+    private int screenX(int x) {
+        return leftPos + menu.left() + x;
+    }
+
+    private int screenY(int y) {
+        return topPos + MachineMenu.PANEL_Y + y;
+    }
+
+    private Spot spot(MachineSetting setting) {
+        boolean wide = type.isAdvanced();
+        boolean sensor = type == MachineType.SIMPLE_SENSOR || type == MachineType.ADVANCED_SENSOR;
+        // A dropper has no radius, so its offsets take that row.
+        int offsetY = type == MachineType.ADVANCED_DROPPER ? 12 : 27;
+        return switch (setting) {
+            case REDSTONE -> switch (type) {
+                case SIMPLE_BLOCK_BREAKER, SIMPLE_BLOCK_PLACER, SIMPLE_CLICKER, SIMPLE_DROPPER, FUEL_GENERATOR, LAVA_GENERATOR -> new Spot(104, 38);
+                case SIMPLE_SWAPPER -> new Spot(124, 38);
+                default -> new Spot(134, 62);
+            };
+            case SPEED -> new Spot(144, 40);
+            case RADIUS_X -> new Spot(25, 12);
+            case RADIUS_Y -> new Spot(75, 12);
+            case RADIUS_Z -> new Spot(125, 12);
+            case OFFSET_X -> new Spot(25, offsetY);
+            case OFFSET_Y -> new Spot(75, offsetY);
+            case OFFSET_Z -> new Spot(125, offsetY);
+            case SHOW_AREA -> new Spot(152, 62);
+            case FILTER_MODE -> type == MachineType.SIMPLE_SENSOR ? new Spot(38, 38) : new Spot(8, 62);
+            case MATCH_COMPONENTS -> !sensor ? new Spot(26, 62) : wide ? new Spot(62, 62) : new Spot(38, 56);
+            case DIRECTION -> wide ? new Spot(116, 62) : new Spot(122, 38);
+            case CLICK_TYPE -> wide ? new Spot(44, 44) : new Spot(38, 38);
+            case CLICK_TARGET -> wide ? new Spot(44, 62) : new Spot(56, 38);
+            case SNEAK -> wide ? new Spot(26, 44) : new Spot(20, 38);
+            case DROP_COUNT -> wide ? new Spot(20, 41) : new Spot(50, 41);
+            case SWAP_BLOCKS -> wide ? new Spot(8, 44) : new Spot(88, 38);
+            case SWAP_ENTITIES -> wide ? new Spot(26, 44) : new Spot(106, 38);
+            case SENSE_TARGET -> wide ? new Spot(26, 62) : new Spot(56, 38);
+            case STRONG_SIGNAL -> wide ? new Spot(44, 62) : new Spot(20, 38);
+            case COMPARE -> wide ? new Spot(104, 62) : new Spot(101, 38);
+            case SENSE_AMOUNT -> wide ? new Spot(122, 64) : new Spot(118, 40);
+            case PICKUP_DELAY -> new Spot(116, 62);
+            case STORE_XP -> new Spot(103, 62);
+            case TAKE_XP -> new Spot(55, 62);
+            case TARGET_LEVEL -> new Spot(29, 64);
+            case OWNER_ONLY -> new Spot(11, 62);
+            case COLLECT_ORBS -> new Spot(103, 42);
+            case SIDE_UP -> new Spot(80, 22);
+            case SIDE_NORTH -> new Spot(80, 40);
+            case SIDE_WEST -> new Spot(62, 40);
+            case SIDE_EAST -> new Spot(98, 40);
+            case SIDE_DOWN -> new Spot(80, 58);
+            case SIDE_SOUTH -> new Spot(62, 58);
+        };
+    }
+
+    /** Where the light is that tells whether the machine is linked, sending a signal and so on. */
+    private @Nullable Spot light() {
+        return switch (type) {
+            case SIMPLE_SWAPPER -> new Spot(70, 38);
+            case ADVANCED_SWAPPER -> new Spot(126, 38);
+            case SIMPLE_SENSOR -> new Spot(80, 20);
+            case ADVANCED_SENSOR, ITEM_COLLECTOR -> new Spot(80, 62);
+            case PLAYER_ACCESSOR -> new Spot(134, 40);
+            default -> null;
+        };
+    }
+
+    private int powerBarX() {
+        return leftPos + 5;
+    }
+
+    private int fluidBarX() {
+        return !type.hasEnergy() ? leftPos + 5 : type.isAdvanced() ? leftPos + 204 : leftPos + 24;
+    }
+
+    // --------------------------------------------------
+    // BUTTONS
+    // --------------------------------------------------
+
+    private static boolean isAreaNumber(MachineSetting setting) {
+        return setting.name().startsWith("RADIUS_") || setting.name().startsWith("OFFSET_");
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        for (int i = 0; i < type.settings.size(); i++) {
+            MachineSetting setting = type.settings.get(i);
+            Spot spot = spot(setting);
+            int x = screenX(spot.x);
+            int y = screenY(spot.y);
+            if (isAreaNumber(setting)) {
+                addRenderableWidget(new StepButton(i, x, y, true));
+                addRenderableWidget(new StepButton(i, x + 30, y, false));
+            } else if (!setting.isAction() && setting.icon(setting.defaultValue) == null) {
+                addRenderableWidget(new NumberButton(i, x, y));
+            } else {
+                addRenderableWidget(new IconButton(i, x, y));
+            }
+        }
+    }
+
+    /** Left-click for the next value, right-click for the one before; shift takes steps of ten. */
+    private abstract class SettingButton extends AbstractButton {
+        final int index;
+        final MachineSetting setting;
+
+        SettingButton(int index, int x, int y, int width, int height) {
+            super(x, y, width, height, type.settings.get(index).title());
             this.index = index;
-            this.setting = menu.type.settings.get(index);
+            this.setting = type.settings.get(index);
         }
 
         @Override
@@ -75,30 +190,25 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             click(false, input.hasShiftDown());
         }
 
-        private void click(boolean right, boolean shift) {
+        void click(boolean right, boolean shift) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MachineMenu.buttonId(index, right, shift));
         }
+
+        abstract void draw(GuiGraphicsExtractor graphics, int value);
 
         @Override
         protected void extractContents(GuiGraphicsExtractor graphics) {
             int value = menu.setting(index);
-            String icon = setting.icon(value);
-            int tint = setting.isSwitch() && value == 0 ? OFF_TINT : -1;
-            graphics.blit(GuiPipeline.TEXTURED, texture(icon == null ? "blank" : icon), getX() + 1, getY() + 1, 0, 0, 16, 16, 16, 16, tint);
-            if (icon == null) {
-                String text = Integer.toString(value);
-                graphics.text(font, text, getX() + 9 - font.width(text) / 2, getY() + 5, numberColor(), false);
-            }
-            if (isHovered()) {
-                graphics.outline(getX(), getY(), 18, 18, 0xFFFFFFFF);
-                graphics.setComponentTooltipForNextFrame(font, tooltip(value), graphics.mouseX(), graphics.mouseY());
-            }
+            draw(graphics, value);
+            if (isHovered()) graphics.setComponentTooltipForNextFrame(font, tooltip(value), graphics.mouseX(), graphics.mouseY());
         }
 
-        /** X, Y and Z in the usual red, green and blue. */
-        private int numberColor() {
-            String name = setting.name();
-            return name.endsWith("_X") ? 0xFFB02020 : name.endsWith("_Y") ? 0xFF207020 : name.endsWith("_Z") ? 0xFF2030B0 : 0xFF303030;
+        void icon(GuiGraphicsExtractor graphics, String icon, int tint) {
+            graphics.blit(GuiPipeline.TEXTURED, texture(icon), getX(), getY(), 0, 0, width, height, width, height, tint);
+        }
+
+        String hint() {
+            return "machine_setting.abracadabra.number_hint";
         }
 
         private List<Component> tooltip(int value) {
@@ -107,7 +217,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                     : Component.translatable("machine_setting.abracadabra.line", setting.title(), setting.valueName(value).copy().withStyle(ChatFormatting.AQUA)));
             lines.add(setting.description().copy().withStyle(ChatFormatting.GRAY));
             if (!setting.isAction() && setting.icon(value) == null) {
-                lines.add(Component.translatable("machine_setting.abracadabra.number_hint").withStyle(ChatFormatting.DARK_GRAY));
+                lines.add(Component.translatable(hint()).withStyle(ChatFormatting.DARK_GRAY));
             }
             return lines;
         }
@@ -118,88 +228,268 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
+    /** A choice, a switch or an action. Switches turn dark when off. */
+    private class IconButton extends SettingButton {
+        IconButton(int index, int x, int y) {
+            super(index, x, y, 16, 16);
+        }
+
+        @Override
+        void draw(GuiGraphicsExtractor graphics, int value) {
+            icon(graphics, setting.icon(value), setting.isSwitch() && value == 0 ? OFF_TINT : -1);
+        }
+    }
+
+    /** A box with a number in it. */
+    private class NumberButton extends SettingButton {
+        NumberButton(int index, int x, int y) {
+            super(index, x, y, 24, 12);
+        }
+
+        @Override
+        void draw(GuiGraphicsExtractor graphics, int value) {
+            graphics.fill(getX(), getY(), getX() + width, getY() + height, 0xFF353535);
+            graphics.fill(getX() + 1, getY() + 1, getX() + width - 1, getY() + height - 1, 0xFFD8D8D8);
+            String text = String.format("%,d", value);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(getX() + width / 2F, getY() + 3);
+            graphics.pose().scale(0.75F, 0.75F);
+            graphics.pose().translate(-font.width(text) / 2F, 0);
+            graphics.text(font, text, 0, 0, TEXT, false);
+            graphics.pose().popMatrix();
+        }
+    }
+
+    /** The minus or plus next to one of the area's numbers. */
+    private class StepButton extends SettingButton {
+        private final boolean minus;
+
+        StepButton(int index, int x, int y, boolean minus) {
+            super(index, x, y, 12, 12);
+            this.minus = minus;
+        }
+
+        @Override
+        void click(boolean right, boolean shift) {
+            super.click(minus, shift);
+        }
+
+        @Override
+        protected boolean isValidClickButton(MouseButtonInfo button) {
+            return button.isLeftMouse();
+        }
+
+        @Override
+        String hint() {
+            return "machine_setting.abracadabra.step_hint";
+        }
+
+        @Override
+        void draw(GuiGraphicsExtractor graphics, int value) {
+            icon(graphics, minus ? "remove" : "add", -1);
+        }
+    }
+
     // --------------------------------------------------
-    // BACKGROUND, GAUGES AND STATUS
+    // BACKGROUND
     // --------------------------------------------------
 
     private static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
-        graphics.fill(x + 1, y, x + width - 1, y + height, 0xFF000000);
-        graphics.fill(x, y + 1, x + width, y + height - 1, 0xFF000000);
-        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF555555);
-        graphics.fill(x + 1, y + 1, x + width - 3, y + height - 3, 0xFFFFFFFF);
-        graphics.fill(x + 3, y + 3, x + width - 3, y + height - 3, 0xFFC6C6C6);
+        graphics.blitSprite(GuiPipeline.TEXTURED, PANEL, x, y, width, height);
     }
 
-    private int gauges() {
-        return (menu.type.hasEnergy() ? 1 : 0) + (menu.type.hasFluid() ? 1 : 0);
-    }
-
-    /** The gauges are on a tab at the left of the screen. */
-    private int gaugeX(int index) {
-        return leftPos - 16 * gauges() - 2 + 16 * index;
+    /** The corners next to the title and the inventory aren't part of the screen. */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        double x = mouseX - leftPos;
+        double y = mouseY - topPos;
+        int margin = y < MachineMenu.PANEL_Y ? 20 : y < MachineMenu.PANEL_Y + MachineMenu.PANEL_HEIGHT ? 0 : menu.left();
+        return super.hasClickedOutside(mouseX, mouseY) || x < margin || x >= imageWidth - margin;
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics) {
         super.extractBackground(graphics);
-        if (gauges() > 0) panel(graphics, leftPos - 16 * gauges() - 7, topPos + 4, 16 * gauges() + 10, GAUGE_HEIGHT + 10);
-        panel(graphics, leftPos, topPos, imageWidth, imageHeight);
+        panel(graphics, leftPos + 20, topPos, imageWidth - 40, MachineMenu.PANEL_Y);
+        panel(graphics, leftPos + menu.left(), topPos + MachineMenu.INVENTORY_Y, 176, MachineMenu.INVENTORY_HEIGHT);
+        panel(graphics, leftPos, topPos + MachineMenu.PANEL_Y, imageWidth, MachineMenu.PANEL_HEIGHT);
         for (Slot slot : menu.slots) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
-            if (slot instanceof MachineMenu.FilterSlot) {
-                graphics.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0x405070E0);
-            }
+            graphics.blit(GuiPipeline.TEXTURED, SLOT, leftPos + slot.x - 1, topPos + slot.y - 1, slotPicture(slot), 0, 18, 18, 256, 256);
         }
-        int next = 0;
-        if (menu.type.hasEnergy()) {
-            gauge(graphics, gaugeX(next++), menu.energy(), MachineBlockEntity.ENERGY_CAPACITY, 0xFF3FB83F,
-                    Component.translatable("screen.abracadabra.machine_energy", menu.energy(), MachineBlockEntity.ENERGY_CAPACITY));
-        }
-        if (menu.type.hasFluid()) {
-            int amount = menu.fluidAmount();
-            int color = 0xFF000000 | menu.fluid().defaultFluidState().createLegacyBlock().getBlock().defaultMapColor().col;
-            Component name = amount == 0 ? Component.translatable("screen.abracadabra.machine_no_fluid")
-                    : new FluidStack(menu.fluid(), amount).getHoverName();
-            gauge(graphics, gaugeX(next), amount, MachineBlockEntity.TANK_CAPACITY, color,
-                    Component.translatable("screen.abracadabra.machine_fluid", name, amount, MachineBlockEntity.TANK_CAPACITY));
+        if (type == MachineType.FUEL_GENERATOR) flame(graphics);
+        if (type == MachineType.EXPERIENCE_HOLDER) experience(graphics);
+        if (type.hasEnergy()) powerBar(graphics);
+        if (type.hasFluid()) fluidBar(graphics);
+        light(graphics);
+    }
+
+    /** An empty slot shows what goes in it. */
+    private int slotPicture(Slot slot) {
+        if (slot.index >= type.slots || slot.hasItem()) return 0;
+        return switch (type) {
+            case SIMPLE_BLOCK_BREAKER, ADVANCED_BLOCK_BREAKER -> 18;
+            case SIMPLE_BLOCK_PLACER, ADVANCED_BLOCK_PLACER -> 36;
+            case SIMPLE_CLICKER, ADVANCED_CLICKER -> 54;
+            default -> 0;
+        };
+    }
+
+    private void flame(GuiGraphicsExtractor graphics) {
+        int x = screenX(79);
+        int y = screenY(56);
+        graphics.blit(GuiPipeline.TEXTURED, SLOT, x, y, 0, 18, 18, 18, 256, 256);
+        if (menu.fullBurnTime() == 0) return;
+        int height = Math.min(18, (18 * menu.burnTime() + menu.fullBurnTime() - 1) / menu.fullBurnTime());
+        if (height > 0) graphics.blit(GuiPipeline.TEXTURED, SLOT, x, y + 18 - height, 18, 36 - height, 18, height, 256, 256);
+    }
+
+    private void experience(GuiGraphicsExtractor graphics) {
+        int points = menu.status();
+        int level = MachineMenu.levelFor(points);
+        int start = MachineMenu.pointsFor(level);
+        int next = MachineMenu.pointsFor(level + 1);
+        int x = leftPos + (imageWidth - 182) / 2;
+        int y = screenY(87);
+        graphics.blitSprite(GuiPipeline.TEXTURED, EXPERIENCE_BAR, x, y, 182, 5);
+        int filled = next <= start ? 0 : (int) (182L * (points - start) / (next - start));
+        if (filled > 0) graphics.blitSprite(GuiPipeline.TEXTURED, EXPERIENCE_PROGRESS, 182, 5, 0, 0, x, y, filled, 5);
+        String text = Integer.toString(level);
+        int textX = leftPos + (imageWidth - font.width(text)) / 2;
+        int textY = screenY(66);
+        graphics.text(font, text, textX + 1, textY, 0xFF000000, false);
+        graphics.text(font, text, textX - 1, textY, 0xFF000000, false);
+        graphics.text(font, text, textX, textY + 1, 0xFF000000, false);
+        graphics.text(font, text, textX, textY - 1, 0xFF000000, false);
+        graphics.text(font, text, textX, textY, 0xFF80FF20, false);
+        if (hovering(graphics, x, y, 182, 5) || hovering(graphics, textX, textY, font.width(text), 8)) {
+            tooltip(graphics, Component.translatable("screen.abracadabra.machine_status.experience", level, points));
         }
     }
 
-    private void gauge(GuiGraphicsExtractor graphics, int x, int amount, int capacity, int color, Component tooltip) {
-        int y = topPos + 9;
-        graphics.fill(x, y, x + 12, y + GAUGE_HEIGHT, 0xFF373737);
-        graphics.fill(x + 1, y + 1, x + 12, y + GAUGE_HEIGHT, 0xFF8B8B8B);
-        int inside = GAUGE_HEIGHT - 2;
-        int filled = amount == 0 ? 0 : Math.max(1, (int) ((long) inside * amount / capacity));
-        graphics.fill(x + 1, y + 1 + inside - filled, x + 11, y + 1 + inside, color);
+    private void powerBar(GuiGraphicsExtractor graphics) {
+        int x = powerBarX();
+        int y = screenY(5);
+        graphics.blit(GuiPipeline.TEXTURED, POWER_BAR, x, y, 0, 0, BAR_WIDTH, BAR_HEIGHT, 34, 72);
+        int filled = filled(menu.energy(), MachineBlockEntity.ENERGY_CAPACITY);
+        if (filled > 0) graphics.blit(GuiPipeline.TEXTURED, POWER_BAR, x + 1, y + 71 - filled, 18, 70 - filled, 16, filled, 34, 72);
+        if (!hovering(graphics, x, y, BAR_WIDTH, BAR_HEIGHT)) return;
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("screen.abracadabra.machine_energy", number(menu.energy()), number(MachineBlockEntity.ENERGY_CAPACITY)));
+        if (type.isGenerator()) {
+            lines.add(Component.translatable("screen.abracadabra.machine_status.generator." + (menu.isGenerating() ? 1 : 0),
+                    type == MachineType.LAVA_GENERATOR ? 400 : 40));
+            if (type == MachineType.FUEL_GENERATOR && menu.burnTime() > 0) {
+                lines.add(Component.translatable("screen.abracadabra.machine_status.burn_time", (menu.burnTime() + 19) / 20));
+            }
+        }
+        graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
+    }
+
+    private void fluidBar(GuiGraphicsExtractor graphics) {
+        int x = fluidBarX();
+        int y = screenY(5);
+        int amount = menu.fluidAmount();
+        graphics.blit(GuiPipeline.TEXTURED, FLUID_BAR, x, y, 0, 0, BAR_WIDTH, BAR_HEIGHT, 36, 72);
+        FluidStack fluid = amount == 0 ? FluidStack.EMPTY : new FluidStack(menu.fluid(), amount);
+        if (!fluid.isEmpty()) fluid(graphics, fluid, x + 1, y + 71, filled(amount, MachineBlockEntity.TANK_CAPACITY));
+        // The marks go over the fluid.
+        graphics.blit(GuiPipeline.TEXTURED, FLUID_BAR, x, y, 18, 0, BAR_WIDTH, BAR_HEIGHT, 36, 72);
+        if (hovering(graphics, x, y, BAR_WIDTH, BAR_HEIGHT)) {
+            Component name = fluid.isEmpty() ? Component.translatable("screen.abracadabra.machine_no_fluid") : fluid.getHoverName();
+            tooltip(graphics, Component.translatable("screen.abracadabra.machine_fluid", name, number(amount), number(MachineBlockEntity.TANK_CAPACITY)));
+        }
+    }
+
+    /** Stack the fluid's texture from the bottom up. */
+    private void fluid(GuiGraphicsExtractor graphics, FluidStack fluid, int x, int bottom, int height) {
+        FluidModel model = minecraft.getModelManager().getFluidStateModelSet().get(fluid.getFluid().defaultFluidState());
+        TextureAtlasSprite sprite = model.stillMaterial().sprite();
+        int color = model.fluidTintSource() == null ? -1 : 0xFF000000 | model.fluidTintSource().colorAsStack(fluid);
+        graphics.enableScissor(x, bottom - height, x + 16, bottom);
+        for (int y = bottom - 16; y > bottom - height - 16; y -= 16) {
+            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16, color);
+        }
+        graphics.disableScissor();
+    }
+
+    private void light(GuiGraphicsExtractor graphics) {
+        Spot spot = light();
+        if (spot == null) return;
+        int status = menu.status();
+        String key = "screen.abracadabra.machine_status.";
+        boolean on;
+        Component text;
+        switch (type) {
+            case SIMPLE_SWAPPER, ADVANCED_SWAPPER -> {
+                on = status == 2;
+                text = Component.translatable(key + "swapper." + status);
+            }
+            case SIMPLE_SENSOR, ADVANCED_SENSOR -> {
+                on = (status & 1) == 1;
+                text = Component.translatable(key + "sensor." + (status & 1), status >> 1);
+            }
+            default -> {
+                on = status == 1;
+                text = Component.translatable(key + (type == MachineType.ITEM_COLLECTOR ? "collector." : "accessor.") + status);
+            }
+        }
+        int x = screenX(spot.x);
+        int y = screenY(spot.y);
+        graphics.blit(GuiPipeline.TEXTURED, texture(on ? "active" : "inactive"), x, y, 0, 0, 16, 16, 16, 16);
+        if (hovering(graphics, x, y, 16, 16)) tooltip(graphics, text);
+    }
+
+    private static int filled(int amount, int capacity) {
+        return amount == 0 ? 0 : Math.clamp(70L * amount / capacity, 1, 70);
+    }
+
+    private static String number(int value) {
+        return String.format("%,d", value);
+    }
+
+    private static boolean hovering(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        if (mouseX >= x && mouseX < x + 12 && mouseY >= y && mouseY < y + GAUGE_HEIGHT) {
-            graphics.setTooltipForNextFrame(font, tooltip, mouseX, mouseY);
+        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+    }
+
+    private void tooltip(GuiGraphicsExtractor graphics, Component text) {
+        graphics.setTooltipForNextFrame(font, text, graphics.mouseX(), graphics.mouseY());
+    }
+
+    // --------------------------------------------------
+    // TEXT
+    // --------------------------------------------------
+
+    private void label(GuiGraphicsExtractor graphics, String text, int x, int y) {
+        graphics.text(font, text, menu.left() + x, MachineMenu.PANEL_Y + y, TEXT, false);
+    }
+
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        graphics.text(font, title, (imageWidth - font.width(title)) / 2, 6, TEXT, false);
+        if (!type.hasArea()) return;
+        boolean radius = type.settings.contains(MachineSetting.RADIUS_X);
+        if (radius) label(graphics, "Rad", 5, 14);
+        label(graphics, "Off", 5, radius ? 29 : 14);
+        label(graphics, "X", 44, 4);
+        label(graphics, "Y", 94, 4);
+        label(graphics, "Z", 144, 4);
+        for (int i = 0; i < type.settings.size(); i++) {
+            MachineSetting setting = type.settings.get(i);
+            if (!isAreaNumber(setting)) continue;
+            String value = Integer.toString(menu.setting(i));
+            Spot spot = spot(setting);
+            label(graphics, value, spot.x + 21 - font.width(value) / 2, spot.y + 2);
         }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
-        if (menu.type.hasStatus()) graphics.text(font, status(), leftPos + 8, topPos + menu.statusY(), 0xFF404040, false);
         Slot hovered = getHoveredSlot() == null ? null : getHoveredSlot().slot();
         if (hovered instanceof MachineMenu.FilterSlot && !hovered.hasItem() && menu.getCarried().isEmpty()) {
-            graphics.setTooltipForNextFrame(font, Component.translatable("screen.abracadabra.machine_filter_slot"), graphics.mouseX(), graphics.mouseY());
+            tooltip(graphics, Component.translatable("screen.abracadabra.machine_filter_slot"));
         }
-    }
-
-    private Component status() {
-        int status = menu.status();
-        MachineType type = menu.type;
-        String key = "screen.abracadabra.machine_status.";
-        return switch (type) {
-            case SIMPLE_SWAPPER, ADVANCED_SWAPPER -> Component.translatable(key + "swapper." + status);
-            case SIMPLE_SENSOR, ADVANCED_SENSOR -> Component.translatable(key + "sensor." + (status & 1), status >> 1);
-            case ITEM_COLLECTOR -> Component.translatable(key + "collector." + status);
-            case PLAYER_ACCESSOR -> Component.translatable(key + "accessor." + status);
-            case EXPERIENCE_HOLDER -> Component.translatable(key + "experience", MachineMenu.levelFor(status), status);
-            default -> Component.translatable(key + "generator." + status, type == MachineType.LAVA_GENERATOR ? 400 : 40);
-        };
     }
 }

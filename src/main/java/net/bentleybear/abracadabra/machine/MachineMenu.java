@@ -15,11 +15,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
-/** The screen of any machine: a row or two of settings, its slots, its filter and the player's inventory. */
+/** The screen of any machine: its settings, slots and filter, and the player's inventory. */
 public class MachineMenu extends AbstractContainerMenu {
-
-    public static final int BUTTONS_PER_ROW = 9;
-    private static final int TOP = 18;
 
     public final MachineType type;
     private final Container machine;
@@ -42,16 +39,8 @@ public class MachineMenu extends AbstractContainerMenu {
         this.machine = machine;
         this.filter = filter;
         this.data = data;
-        for (int i = 0; i < type.slots; i++) {
-            addSlot(new Slot(machine, i, 8 + 18 * i, slotsY(), Slot.Section.CONTAINER) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return container.canPlaceItem(getContainerSlot(), stack);
-                }
-            });
-        }
-        for (int i = 0; i < type.filterSlots; i++) addSlot(new FilterSlot(filter, i, 8 + 18 * i, filterY()));
-        addStandardInventorySlots(inventory, 8, inventoryY());
+        addMachineSlots();
+        addStandardInventorySlots(inventory, left() + 8, INVENTORY_Y + 9);
         addDataSlots(data);
     }
 
@@ -73,31 +62,46 @@ public class MachineMenu extends AbstractContainerMenu {
     }
 
     // --------------------------------------------------
-    // LAYOUT, from top to bottom
+    // LAYOUT, as in Just Dire Things: a title, the machine's panel and the inventory's panel
     // --------------------------------------------------
 
-    public int buttonX(int index) {
-        return 7 + 18 * (index % BUTTONS_PER_ROW);
+    public static final int PANEL_Y = 20;
+    public static final int PANEL_HEIGHT = 102;
+    public static final int INVENTORY_Y = PANEL_Y + PANEL_HEIGHT - 1;
+    public static final int INVENTORY_HEIGHT = 93;
+
+    /** Where the inventory's panel starts. The machine's panel is as wide or wider. */
+    public int left() {
+        return type.extraWidth() / 2;
     }
 
-    public int buttonY(int index) {
-        return TOP + 18 * (index / BUTTONS_PER_ROW);
+    /**
+     * A section takes all clicks in the rectangle around its slots. With the filter's slots in another
+     * section, the buttons between the two still work.
+     */
+    private void addMachineSlot(int index, int x, int y) {
+        addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, Slot.Section.INPUT) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return container.canPlaceItem(getContainerSlot(), stack);
+            }
+        });
     }
 
-    public int statusY() {
-        return buttonY(type.settings.size() - 1) + 22;
-    }
-
-    private int slotsY() {
-        return statusY() + (type.hasStatus() ? 13 : 1);
-    }
-
-    private int filterY() {
-        return slotsY() + (type.slots > 0 ? 22 : 0);
-    }
-
-    public int inventoryY() {
-        return filterY() + (type.filterSlots > 0 ? 22 : 0) + 11;
+    private void addMachineSlots() {
+        for (int i = 0; i < type.slots; i++) {
+            if (type == MachineType.ADVANCED_DROPPER) {
+                addMachineSlot(i, 62 + 18 * (i % 3), 25 + 18 * (i / 3));
+            } else if (type.slots > 1) {
+                addMachineSlot(i, 8 + 18 * i, 80);
+            } else {
+                addMachineSlot(i, 80, type.isAdvanced() ? 61 : 39);
+            }
+        }
+        for (int i = 0; i < type.filterSlots; i++) {
+            boolean one = type.filterSlots == 1;
+            addSlot(new FilterSlot(filter, i, left() + (one ? 80 : 8 + 18 * i), PANEL_Y + (one ? 39 : 80)));
+        }
     }
 
     // --------------------------------------------------
@@ -133,9 +137,27 @@ public class MachineMenu extends AbstractContainerMenu {
         return big(MachineBlockEntity.STATUS_LOW, MachineBlockEntity.STATUS_HIGH);
     }
 
+    /** Ticks the fuel in a generator still burns. */
+    public int burnTime() {
+        return status() & 0xFFFF;
+    }
+
+    public int fullBurnTime() {
+        return status() >> 16 & 0x7FFF;
+    }
+
+    public boolean isGenerating() {
+        return status() < 0;
+    }
+
     /** The level some experience points are enough for. */
     public static int levelFor(int points) {
         return ExperienceHolderEntity.levelFor(points);
+    }
+
+    /** The experience points a level takes. */
+    public static int pointsFor(int level) {
+        return ExperienceHolderEntity.pointsFor(level);
     }
 
     // --------------------------------------------------
