@@ -100,7 +100,7 @@ public final class Gadgets {
 
     public static final DeferredHolder<EntityType<?>, EntityType<TimeAccelerator>> TIME_ACCELERATOR =
             ModEntities.ENTITIES.register("time_accelerator", id -> EntityType.Builder.<TimeAccelerator>of(TimeAccelerator::new, MobCategory.MISC)
-                    .noLootTable().fireImmune().sized(0.1F, 0.1F).clientTrackingRange(4).updateInterval(20)
+                    .noLootTable().fireImmune().sized(0.1F, 0.1F).nameTagOffset(0.9F).clientTrackingRange(4).updateInterval(20)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
     public static final DeferredHolder<EntityType<?>, EntityType<PortalShot>> PORTAL_SHOT =
             ModEntities.ENTITIES.register("portal_shot", id -> EntityType.Builder.<PortalShot>of(PortalShot::new, MobCategory.MISC)

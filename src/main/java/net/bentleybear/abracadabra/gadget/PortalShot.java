@@ -79,8 +79,8 @@ public class PortalShot extends ThrowableProjectile {
         Direction.Axis along = Math.abs(motion.x) > Math.abs(motion.z) ? Direction.Axis.X : Direction.Axis.Z;
         Vec3 at;
         if (face.getAxis().isHorizontal()) {
-            // Two blocks tall: from the block that was hit up, or down if there is no room above it.
-            if (!free(level, open.above()) && free(level, open.below())) open = open.below();
+            // Two blocks tall: from the block that was hit up, or down if that puts it on the floor or there is no room above.
+            if (free(level, open.below()) && (!free(level, open.above()) || !free(level, open.below(2)))) open = open.below();
             at = Vec3.atBottomCenterOf(open).relative(face, -0.45);
         } else {
             // Two blocks long, away from the player.
