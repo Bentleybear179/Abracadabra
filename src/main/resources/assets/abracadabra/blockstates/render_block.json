@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "abracadabra:block/render_block"
+    }
+  }
+}

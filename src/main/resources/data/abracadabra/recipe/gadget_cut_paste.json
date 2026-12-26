@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra",
+  "key": {
+    "i": "#c:ingots/iron",
+    "l": "#c:gems/lapis",
+    "r": "#c:dusts/redstone",
+    "s": "minecraft:shears"
+  },
+  "pattern": [
+    "iri",
+    "srs",
+    "ili"
+  ],
+  "result": {
+    "id": "abracadabra:gadget_cut_paste"
+  }
+}

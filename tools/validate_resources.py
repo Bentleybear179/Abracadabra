@@ -63,10 +63,10 @@ allowed = {Path('data/abracadabra/worldgen/biome/mining.json'), Path('data/abrac
 for duplicate in shared - allowed:
     errors.append(f'Duplicate resource: {duplicate}')
 
-blocks = {p.stem for p in (DATA/'loot_table/blocks').glob('*.json')}
+blocks = {p.stem for root in RESOURCES for p in (root/'data/abracadabra/loot_table/blocks').glob('*.json')}
 items = {p.stem for p in (ASSETS/'items').glob('*.json')}
 # Placed by another item (soul berries), so they have no block item of their own.
-ITEMLESS_BLOCKS = {'ancient_cave_vines', 'ancient_cave_vines_plant'}
+ITEMLESS_BLOCKS = {'render_block', 'ancient_cave_vines', 'ancient_cave_vines_plant'}
 for name in blocks:
     check((ASSETS/f'blockstates/{name}.json').exists(), ASSETS, f'no blockstate for {name}')
     check(name in items or name in ITEMLESS_BLOCKS, ASSETS, f'no block item definition for {name}')
