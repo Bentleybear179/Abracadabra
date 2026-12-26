@@ -1,6 +1,7 @@
 package net.bentleybear.abracadabra.gametest;
 
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.ability.Abilities;
 import static net.bentleybear.abracadabra.gametest.GameTests.add;
 import static net.bentleybear.abracadabra.gametest.GameTests.gear;
@@ -14,7 +15,9 @@ import net.bentleybear.abracadabra.item.PotionCanisterItem;
 import net.bentleybear.abracadabra.item.TimeCrystalItem;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
@@ -26,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.entity.SculkSensorBlockEntity;
@@ -175,6 +179,21 @@ final class UpgradeTests {
             helper.succeed();
         });
 
+        add("hammers_have_their_own_durability_and_speed", helper -> {
+            hammer(helper, "gold", 32, 12);
+            hammer(helper, "copper", 190, 5);
+            hammer(helper, "iron", 250, 6);
+            hammer(helper, "bronze", 375, 6.5F);
+            hammer(helper, "invar", 450, 7);
+            hammer(helper, "platinum", 800, 7.25F);
+            hammer(helper, "emerald", 1200, 7.5F);
+            hammer(helper, "diamond", 1561, 8);
+            hammer(helper, "netherite", 2031, 9);
+            hammer(helper, "allthemodium", 0, 15);
+            hammer(helper, "vibranium", 0, 20);
+            hammer(helper, "unobtainium", 0, 25);
+            helper.succeed();
+        });
         add("vibration_dampening_hides_from_sculk", helper -> {
             var level = helper.getLevel();
             BlockPos sensorAt = new BlockPos(3, 1, 3);
@@ -300,6 +319,20 @@ final class UpgradeTests {
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(UpgradedArrow.class, helper.getBounds()).isEmpty(), "should be a vanilla arrow");
             helper.succeed();
         });
+    }
+
+    /** Checks a hammer's durability (0: unbreakable) and speed, and that crafting with it wears it out on its last use. */
+    private static void hammer(GameTestHelper helper, String metal, int durability, float speed) {
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, metal + "_ore_hammer")));
+        helper.assertValueEqual(stack.getMaxDamage(), durability, metal + " durability");
+        for (var block : new Block[] {Blocks.STONE, Blocks.OAK_LOG, Blocks.DIRT}) {
+            helper.assertValueEqual(stack.getDestroySpeed(block.defaultBlockState()), speed, metal + " speed");
+        }
+        helper.assertTrue(stack.getCraftingRemainder() != null, metal + " hammer lost in crafting");
+        if (durability > 0) {
+            stack.setDamageValue(durability - 1);
+            helper.assertTrue(stack.getCraftingRemainder() == null, metal + " hammer outlived its durability");
+        }
     }
 
     private static void walk(GameTestHelper helper, boolean phase) {
