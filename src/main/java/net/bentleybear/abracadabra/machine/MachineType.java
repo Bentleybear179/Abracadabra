@@ -96,11 +96,8 @@ public enum MachineType {
         return this == ITEM_COLLECTOR ? 5 : this == EXPERIENCE_HOLDER ? 3 : 0;
     }
 
-    /** Whether the screen has a line of text about what the machine is doing. */
-    public boolean hasStatus() {
-        return isGenerator() || switch (this) {
-            case SIMPLE_SWAPPER, ADVANCED_SWAPPER, SIMPLE_SENSOR, ADVANCED_SENSOR, ITEM_COLLECTOR, EXPERIENCE_HOLDER, PLAYER_ACCESSOR -> true;
-            default -> false;
-        };
+    /** How much wider the machine's part of the screen is than the inventory's. */
+    public int extraWidth() {
+        return isAdvanced() ? 60 : isAttached() ? 20 : 0;
     }
 }

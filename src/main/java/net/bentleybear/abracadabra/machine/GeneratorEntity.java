@@ -29,6 +29,8 @@ class GeneratorEntity extends MachineBlockEntity {
     private static final int OUTPUT = 2000;
 
     private int burnTime;
+    /** How long the fuel that is burning lasts in all, for the flame on the screen. */
+    private int fullBurnTime;
     /** Made power in the last tick. */
     private boolean running;
 
@@ -42,7 +44,7 @@ class GeneratorEntity extends MachineBlockEntity {
 
     @Override
     protected int status() {
-        return running ? 1 : 0;
+        return (running ? 1 << 31 : 0) | Math.min(fullBurnTime, 0x7FFF) << 16 | Math.min(burnTime, 0xFFFF);
     }
 
     @Override
@@ -64,7 +66,7 @@ class GeneratorEntity extends MachineBlockEntity {
     @Override
     protected void tick(ServerLevel level) {
         int room = ENERGY_CAPACITY - energy.getAmountAsInt();
-        if (burnTime == 0 && isActive() && room >= power()) burnTime = consumeFuel(level);
+        if (burnTime == 0 && isActive() && room >= power()) burnTime = fullBurnTime = consumeFuel(level);
         running = burnTime > 0 && room >= power();
         if (running) {
             burnTime--;
@@ -115,11 +117,13 @@ class GeneratorEntity extends MachineBlockEntity {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.putInt("burn_time", burnTime);
+        output.putInt("full_burn_time", fullBurnTime);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         burnTime = input.getIntOr("burn_time", 0);
+        fullBurnTime = input.getIntOr("full_burn_time", burnTime);
     }
 }
