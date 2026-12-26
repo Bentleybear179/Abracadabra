@@ -2,6 +2,7 @@
 package net.bentleybear.abracadabra.registry;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -267,6 +268,9 @@ public class ModBlocks {
                         .requiresCorrectToolForDrops()
         );
     }
+
+    /** Only registered with Applied Energistics 2. Their loot tables are in src/main/resources, with the same condition. */
+    public static final List<String> CERTUS_ORES = List.of("certus_quartz_ore", "deepslate_certus_quartz_ore");
 
     /*
      * Register all non-vanilla material blocks.

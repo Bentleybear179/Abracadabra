@@ -104,7 +104,7 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             if (rawBlock != null) addCommon("storage_blocks", "raw_" + id, rawBlock.get());
         }
         // Only registered with Applied Energistics 2.
-        for (String name : java.util.List.of("certus_quartz_ore", "deepslate_certus_quartz_ore")) {
+        for (String name : ModBlocks.CERTUS_ORES) {
             tag(common("ores", "certus_quartz")).addOptional(
                     ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("abracadabra", name)));
         }
