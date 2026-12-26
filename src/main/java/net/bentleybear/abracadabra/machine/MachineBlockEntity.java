@@ -4,6 +4,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
+import net.bentleybear.abracadabra.block.Wrenchable;
 import net.bentleybear.abracadabra.gadget.CreatureCatcherItem;
 
 import net.minecraft.core.BlockPos;
@@ -57,7 +58,7 @@ import org.jspecify.annotations.Nullable;
  * the timing of their work. A machine overrides {@link #run} or, to go through its area one block
  * at a time, {@link #work}.
  */
-public abstract class MachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
+public abstract class MachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, Wrenchable {
 
     public static final int TANK_CAPACITY = 8000;
     /** Power an advanced machine uses for each thing it does. */
@@ -99,6 +100,13 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         super(Machines.ENTITY.get(), pos, state);
         this.type = type;
         settings = type.settings.stream().mapToInt(setting -> setting.name().startsWith("RADIUS_") ? type.startRadius() : setting.defaultValue).toArray();
+        if (type.isAdvanced()) {
+            // Start with just the block in front, like the simple machines.
+            Direction facing = state.getValue(MachineBlock.FACING);
+            settings[type.settings.indexOf(MachineSetting.OFFSET_X)] = facing.getStepX();
+            settings[type.settings.indexOf(MachineSetting.OFFSET_Y)] = facing.getStepY();
+            settings[type.settings.indexOf(MachineSetting.OFFSET_Z)] = facing.getStepZ();
+        }
         items = NonNullList.withSize(type.slots, ItemStack.EMPTY);
         filter = new SimpleContainer(type.filterSlots) {
             @Override
@@ -147,14 +155,24 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
             owner = player.getUUID();
             ownerName = player.getGameProfile().name();
         }
-        if (type.isAdvanced()) {
-            // Start with just the block in front, like the simple machines.
-            Direction facing = facing();
-            set(MachineSetting.OFFSET_X, facing.getStepX());
-            set(MachineSetting.OFFSET_Y, facing.getStepY());
-            set(MachineSetting.OFFSET_Z, facing.getStepZ());
-        }
         sync();
+    }
+
+    @Override
+    public boolean mayWrench(Player player) {
+        return mayConfigure(player);
+    }
+
+    @Override
+    public void wrenched(ItemStack stack, CompoundTag data) {
+        // Whoever places it is the new owner.
+        data.remove("owner");
+        data.remove("owner_name");
+        if (type.isAdvanced() && center().equals(worldPosition.relative(facing()))) {
+            // It stays in front, whichever way the machine faces next.
+            CompoundTag saved = data.getCompoundOrEmpty("settings");
+            for (MachineSetting offset : new MachineSetting[] {MachineSetting.OFFSET_X, MachineSetting.OFFSET_Y, MachineSetting.OFFSET_Z}) saved.remove(offset.id());
+        }
     }
 
     public Direction facing() {

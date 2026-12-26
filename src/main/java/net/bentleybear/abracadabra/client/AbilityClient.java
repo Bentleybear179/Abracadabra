@@ -1,11 +1,13 @@
 package net.bentleybear.abracadabra.client;
 
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import net.bentleybear.abracadabra.furnace.FurnaceItem;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.ability.Abilities;
 import net.bentleybear.abracadabra.ability.Ability;
@@ -21,6 +23,10 @@ import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 
+import net.minecraft.resources.Identifier;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -176,6 +182,11 @@ public final class AbilityClient {
                 tooltip.add(Component.translatable("tooltip.abracadabra.stored_experience", MachineMenu.levelFor(experience), experience)
                         .withStyle(ChatFormatting.GREEN));
             }
+            addStored(stack, tooltip);
+            return;
+        }
+        if (stack.getItem() instanceof FurnaceItem) {
+            addStored(stack, tooltip);
             return;
         }
 
@@ -237,5 +248,23 @@ public final class AbilityClient {
             first = false;
         }
         return text.append(" ").append(Component.translatable("tooltip.abracadabra.min_tier." + ability.minTier()));
+    }
+
+    /** Power and fluid in a machine that was picked up with a wrench. The game lists its items itself. */
+    private static void addStored(ItemStack stack, List<Component> tooltip) {
+        var stored = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        if (stored == null) return;
+        CompoundTag data = stored.copyTagWithoutId();
+        int energy = data.getCompoundOrEmpty("energy").getIntOr("energy", 0);
+        if (energy > 0) {
+            tooltip.add(Component.translatable("tooltip.abracadabra.stored_power", String.format("%,d", energy)).withStyle(ChatFormatting.GREEN));
+        }
+        CompoundTag fluid = data.getCompoundOrEmpty("tank").getListOrEmpty("stacks").getCompoundOrEmpty(0);
+        int amount = fluid.getIntOr("amount", 0);
+        Identifier id = Identifier.tryParse(fluid.getStringOr("id", ""));
+        if (amount > 0 && id != null) {
+            tooltip.add(Component.translatable("tooltip.abracadabra.stored_fluid", new FluidStack(BuiltInRegistries.FLUID.getValue(id), amount).getHoverName(),
+                    String.format("%,d", amount)).withStyle(ChatFormatting.GREEN));
+        }
     }
 }

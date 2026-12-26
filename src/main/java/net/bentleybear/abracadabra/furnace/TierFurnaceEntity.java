@@ -13,12 +13,15 @@ import com.mojang.serialization.Codec;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 
+import net.bentleybear.abracadabra.block.Wrenchable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -38,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -67,7 +71,7 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
 /** Any of the furnaces. Its augments decide whether it is a furnace, a factory or a generator, and which recipes it knows. */
-public class TierFurnaceEntity extends BaseContainerBlockEntity implements WorldlyContainer {
+public class TierFurnaceEntity extends BaseContainerBlockEntity implements WorldlyContainer, Wrenchable {
 
     public static final int INPUT = 0;
     public static final int FUEL = 1;
@@ -668,6 +672,22 @@ public class TierFurnaceEntity extends BaseContainerBlockEntity implements World
                     && !stack.has(DataComponents.COOKING_FUEL) && (stack.is(Items.BUCKET) || !canPlaceItem(slot, stack));
         }
         return isOutput(slot) && gives(side);
+    }
+
+    /** The experience waiting in the output slots goes with the items. */
+    @Override
+    public void clearContent() {
+        super.clearContent();
+        recipesUsed.clear();
+    }
+
+    @Override
+    public void wrenched(ItemStack stack, CompoundTag data) {
+        // Whoever places it is the new owner.
+        data.remove("owner");
+        if (getBlockState().getValue(TierFurnaceBlock.SKIN) != TierFurnaceBlock.Skin.NONE) {
+            stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(TierFurnaceBlock.SKIN, getBlockState()));
+        }
     }
 
     int comparatorSignal() {
