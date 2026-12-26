@@ -166,6 +166,30 @@ final class GadgetTests {
             helper.succeed();
         });
 
+        add("wands_prevent_fall_damage", helper -> {
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            player.connection.markClientLoaded(); // or nothing hurts them yet
+            ItemStack wand = charged(Gadgets.VOIDSHIFT_WAND.get());
+            for (InteractionHand hand : InteractionHand.values()) {
+                player.setItemInHand(hand, wand);
+                fall(helper, player, 15, 20);
+                player.setItemInHand(hand, ItemStack.EMPTY);
+            }
+            helper.assertTrue(WandItem.power(wand) == 10_000 - 2 * WandItem.FALL_POWER, "power left: " + WandItem.power(wand));
+            player.setItemInHand(InteractionHand.MAIN_HAND, wand);
+            // A short drop is free.
+            fall(helper, player, 2, 20);
+            helper.assertTrue(WandItem.power(wand) == 10_000 - 2 * WandItem.FALL_POWER, "paid for a hop");
+            ItemStack blazejet = new ItemStack(Gadgets.BLAZEJET_WAND.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, blazejet);
+            fall(helper, player, 100, 20);
+            helper.assertTrue(blazejet.getDamageValue() == 1, "damage " + blazejet.getDamageValue());
+            // Without power it doesn't work.
+            wand.set(Gadgets.WAND_POWER.get(), WandItem.FALL_POWER - 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, wand);
+            fall(helper, player, 8, 15);
+            helper.succeed();
+        });
         add("wand_needs_power", helper -> {
             ServerPlayer player = player(helper, 4.5, 1, 5.5);
             ItemStack wand = new ItemStack(Gadgets.VOIDSHIFT_WAND.get());
@@ -264,6 +288,11 @@ final class GadgetTests {
             helper.assertTrue(totem.isEmpty(), "not used up");
             helper.succeed();
         });
+    }
+
+    private static void fall(GameTestHelper helper, ServerPlayer player, double blocks, float healthAfter) {
+        player.causeFallDamage(blocks, 1.0F, player.damageSources().fall());
+        helper.assertTrue(player.getHealth() == healthAfter, "fell " + blocks + ", health " + player.getHealth());
     }
 
     private static ItemStack charged(WandItem wand) {
