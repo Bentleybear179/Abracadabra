@@ -1,9 +1,11 @@
 package net.bentleybear.abracadabra.gadget;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.entity.ModEntities;
 import net.bentleybear.abracadabra.registry.ModBlocks;
@@ -27,14 +29,17 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
 
 /**
  * The wands and gadgets from Just Dire Things. That mod runs them on energy and special fluids;
- * here the Time Wand is charged with Time Crystals and the others have a cooldown.
+ * here the Time Wand is charged with Time Crystals. The Voidshift and Eclipsegate Wands use power too, from a generator.
  */
 public final class Gadgets {
 
@@ -49,7 +54,12 @@ public final class Gadgets {
             COMPONENTS.registerComponentType("time_charge",
                     builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
-    /** The strength, distance or depth a wand is set to, as an index into its settings. */
+    /** Power in a Voidshift or Eclipsegate Wand. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WAND_POWER =
+            COMPONENTS.registerComponentType("wand_power",
+                    builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** No longer used, but wands from older worlds have it, and couldn't be loaded if it didn't exist. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WAND_SETTING =
             COMPONENTS.registerComponentType("wand_setting",
                     builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -81,11 +91,16 @@ public final class Gadgets {
     public static final DeferredItem<CreatureCatcherItem> CREATURE_CATCHER =
             ModItems.ITEMS.registerItem("creature_catcher", CreatureCatcherItem::new);
     public static final DeferredItem<BlazejetWandItem> BLAZEJET_WAND =
-            ModItems.ITEMS.registerItem("blazejet_wand", BlazejetWandItem::new, properties -> properties.stacksTo(1));
-    public static final DeferredItem<VoidshiftWandItem> VOIDSHIFT_WAND =
-            ModItems.ITEMS.registerItem("voidshift_wand", VoidshiftWandItem::new, properties -> properties.stacksTo(1));
-    public static final DeferredItem<EclipsegateWandItem> ECLIPSEGATE_WAND =
-            ModItems.ITEMS.registerItem("eclipsegate_wand", EclipsegateWandItem::new, properties -> properties.stacksTo(1));
+            ModItems.ITEMS.registerItem("blazejet_wand", BlazejetWandItem::new,
+                    properties -> WandItem.properties(properties.durability(200), BlazejetWandItem.ABILITIES));
+    private static final Map<Ability, Integer> VOIDSHIFT = Map.of(Ability.AIR_BURST, 4, Ability.VOID_SHIFT, 30);
+    public static final DeferredItem<WandItem> VOIDSHIFT_WAND =
+            ModItems.ITEMS.registerItem("voidshift_wand", properties -> new WandItem(properties, 10_000, VOIDSHIFT),
+                    properties -> WandItem.properties(properties.stacksTo(1), VOIDSHIFT, Ability.AIR_BURST));
+    private static final Map<Ability, Integer> ECLIPSEGATE = Map.of(Ability.AIR_BURST, 8, Ability.VOID_SHIFT, 60, Ability.ECLIPSE_GATE, 20);
+    public static final DeferredItem<WandItem> ECLIPSEGATE_WAND =
+            ModItems.ITEMS.registerItem("eclipsegate_wand", properties -> new WandItem(properties, 100_000, ECLIPSEGATE),
+                    properties -> WandItem.properties(properties.stacksTo(1), ECLIPSEGATE, Ability.AIR_BURST));
     public static final DeferredItem<PolymorphicWandItem> POLYMORPHIC_WAND =
             ModItems.ITEMS.registerItem("polymorphic_wand", PolymorphicWandItem::new, properties -> properties.stacksTo(1));
     public static final DeferredItem<DeathRecallTotemItem> TOTEM_OF_DEATH_RECALL =
@@ -138,5 +153,14 @@ public final class Gadgets {
     /** Called once from the Abracadabra constructor, before the item, block and entity registers. */
     public static void register(IEventBus modEventBus) {
         COMPONENTS.register(modEventBus);
+        modEventBus.addListener(Gadgets::registerCapabilities);
+    }
+
+    /** Lets a generator, or another mod's charger, fill the wands. */
+    private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        for (DeferredItem<WandItem> wand : List.of(VOIDSHIFT_WAND, ECLIPSEGATE_WAND)) {
+            event.registerItem(Capabilities.Energy.ITEM, (stack, access) ->
+                    new ItemAccessEnergyHandler(access, WAND_POWER.get(), wand.get().capacity(), wand.get().capacity(), 0), wand.get());
+        }
     }
 }

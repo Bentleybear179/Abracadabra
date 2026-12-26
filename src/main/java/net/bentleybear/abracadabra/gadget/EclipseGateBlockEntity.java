@@ -32,7 +32,7 @@ public class EclipseGateBlockEntity extends BlockEntity {
         // Wait for anyone still inside instead of burying them.
         if (!hidden.getCollisionShape(level, worldPosition).isEmpty()
                 && !level.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition)).isEmpty()) return;
-        level.setBlock(worldPosition, hidden, EclipsegateWandItem.QUIET);
+        level.setBlock(worldPosition, hidden, WandAbilities.QUIET);
     }
 
     @Override

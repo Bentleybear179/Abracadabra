@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.gadget.WandItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 import net.bentleybear.abracadabra.item.TimeCrystalItem;
 import net.bentleybear.abracadabra.registry.ModBlocks;
@@ -73,6 +74,20 @@ public final class ModAbilities {
             COMPONENTS.registerComponentType("ability_keys",
                     builder -> builder.persistent(Abilities.CODEC).networkSynchronized(Abilities.STREAM_CODEC));
 
+    /** Switches of the wands' abilities, for each a combination of {@link #ANYWHERE} and {@link #HIDE_PREVIEW}. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Abilities>> ABILITY_OPTIONS =
+            COMPONENTS.registerComponentType("ability_options",
+                    builder -> builder.persistent(Abilities.CODEC).networkSynchronized(Abilities.STREAM_CODEC));
+
+    /** The ability's key works while the wand is anywhere in the inventory. */
+    public static final int ANYWHERE = 1;
+    /** Don't show where Void Shift goes. */
+    public static final int HIDE_PREVIEW = 2;
+
+    /** The game's own numbers for these buttons (InputConstants, which a server doesn't have). */
+    public static final int LEFT_CLICK = mouseCode(1);
+    public static final int RIGHT_CLICK = mouseCode(3);
+
     /** How many upgrades of a stacking ability (Fortune) are installed, if more than one. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Abilities>> ABILITY_LEVELS =
             COMPONENTS.registerComponentType("ability_levels",
@@ -113,7 +128,7 @@ public final class ModAbilities {
 
     static {
         for (Ability ability : Ability.values()) {
-            UPGRADES.put(ability, ModItems.ITEMS.registerSimpleItem("upgrade_" + ability.id()));
+            if (!ability.isWandAbility()) UPGRADES.put(ability, ModItems.ITEMS.registerSimpleItem("upgrade_" + ability.id()));
         }
     }
 
@@ -147,6 +162,7 @@ public final class ModAbilities {
 
     /** The highest setting an ability can be switched to on this item. */
     public static int maxSetting(ItemStack stack, Ability ability) {
+        if (stack.getItem() instanceof WandItem wand) return wand.strongest(ability);
         return ability.maxUpgrades() > 1 ? upgrades(stack, ability) : ability.settings();
     }
 
@@ -220,6 +236,10 @@ public final class ModAbilities {
     /** Mouse buttons are stored as -2, -3, ... so they can't clash with key codes (-1 means unbound). */
     public static int mouseCode(int button) {
         return -2 - button;
+    }
+
+    public static boolean hasOption(ItemStack stack, Ability ability, int option) {
+        return (stack.getOrDefault(ABILITY_OPTIONS.get(), Abilities.NONE).setting(ability) & option) != 0;
     }
 
     /** The key code bound to each ability on this item. */

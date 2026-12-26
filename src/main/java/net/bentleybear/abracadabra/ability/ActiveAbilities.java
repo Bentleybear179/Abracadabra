@@ -8,6 +8,8 @@ import java.util.UUID;
 
 import net.bentleybear.abracadabra.Abracadabra;
 
+import net.bentleybear.abracadabra.gadget.WandAbilities;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -51,6 +53,10 @@ public final class ActiveAbilities {
     /** Uses an active ability on the item in a slot, if it is installed, on and off cooldown. */
     public static void activate(ServerPlayer player, ItemStack stack, Ability ability) {
         if (!ability.usedWithKey() || !ModAbilities.isOn(stack, ability)) return;
+        if (ability.isWandAbility()) {
+            WandAbilities.use(player, stack, ability);
+            return;
+        }
         ServerLevel level = player.level();
         int left = ModAbilities.cooldownLeft(stack, ability, level.getGameTime());
         if (left > 0) {

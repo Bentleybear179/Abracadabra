@@ -80,7 +80,12 @@ public enum Ability implements StringRepresentable {
     SPLASH("splash", 2, 1, BOW),
     LINGERING("lingering", 3, 1, BOW),
     HOMING("homing", 3, 2, BOW),
-    EPIC_ARROW("epicarrow", 4, 1, BOW); // its key readies the next shot
+    EPIC_ARROW("epicarrow", 4, 1, BOW), // its key readies the next shot
+    // Built into the wands (WandItem), with no upgrade items
+    LAVA_REPAIR("lavarepair", 0, 1),
+    AIR_BURST("airburst", 0, 8),
+    VOID_SHIFT("voidshift", 0, 60),
+    ECLIPSE_GATE("eclipsegate", 0, 20);
 
     public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
     public static final StreamCodec<ByteBuf, Ability> STREAM_CODEC =
@@ -128,7 +133,16 @@ public enum Ability implements StringRepresentable {
         return Component.translatable("ability.abracadabra." + id);
     }
 
-    /** "On", "Off", or a named setting such as "5x5". */
+    /** Whether it comes with a wand, so there is no upgrade for it. */
+    public boolean isWandAbility() {
+        return kinds.isEmpty();
+    }
+
+    /** Whether its level is picked on a slider. It is remembered, as a negative number, while the ability is off. */
+    public boolean hasSlider() {
+        return this == FORTUNE || isWandAbility() && settings > 1;
+    }
+
     /** How many of this upgrade one item can take. Each extra Fortune upgrade adds a level, up to 10. */
     public int maxUpgrades() {
         return this == FORTUNE ? settings : 1;
@@ -149,7 +163,7 @@ public enum Ability implements StringRepresentable {
 
     /** Whether its key uses the ability instead of switching it on and off. Death Protection works by itself. */
     public boolean usedWithKey() {
-        return cooldownSeconds() > 0 && this != DEATH_PROTECTION;
+        return cooldownSeconds() > 0 && this != DEATH_PROTECTION || isWandAbility() && this != LAVA_REPAIR;
     }
 
     /** The ability this one is an upgraded version of, and replaces when installed (Ore X-ray replaces Ore Scanner). */
@@ -166,8 +180,10 @@ public enum Ability implements StringRepresentable {
         };
     }
 
+    /** "On", "Off", a number, or a named setting such as "5x5". */
     public Component settingName(int setting) {
         if (setting <= 0) return Component.translatable("ability.abracadabra.off");
+        if (isWandAbility() && settings > 1) return Component.literal(Integer.toString(setting));
         if (settings == 1) return Component.translatable("ability.abracadabra.on");
         return Component.translatable("ability.abracadabra." + id + "." + setting);
     }

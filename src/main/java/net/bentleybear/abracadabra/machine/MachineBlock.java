@@ -1,5 +1,13 @@
 package net.bentleybear.abracadabra.machine;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -83,7 +91,7 @@ public class MachineBlock extends Block implements EntityBlock {
         if (level.getBlockEntity(pos) instanceof MachineBlockEntity machine) machine.placed(by);
     }
 
-    /** Buckets fill and empty the tank; anything else opens the screen. */
+    /** Buckets fill and empty the tank, and generators charge the item; anything else opens the screen. */
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                           InteractionHand hand, BlockHitResult hit) {
@@ -91,7 +99,23 @@ public class MachineBlock extends Block implements EntityBlock {
                 && FluidUtil.interactWithFluidHandler(player, hand, pos, machine.tank, null)) {
             return InteractionResult.SUCCESS;
         }
+        if (type.isGenerator() && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && charge(machine, player, hand)) {
+            return InteractionResult.SUCCESS;
+        }
         return InteractionResult.TRY_WITH_EMPTY_HAND;
+    }
+
+    /** Move as much power as fits into the held item. The client can't tell how much there is, so it only checks the item. */
+    private static boolean charge(MachineBlockEntity machine, Player player, InteractionHand hand) {
+        int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
+        EnergyHandler item = ItemAccess.forPlayerSlot(player, slot).getCapability(Capabilities.Energy.ITEM);
+        if (item == null || item.getAmountAsInt() >= item.getCapacityAsInt()) return false;
+        if (player.level().isClientSide()) return true;
+        int moved = EnergyHandlerUtil.move(machine.energy, item, Integer.MAX_VALUE, null);
+        player.sendOverlayMessage(Component.translatable(moved > 0 ? "message.abracadabra.charged" : "message.abracadabra.generator_empty",
+                String.format("%,d", item.getAmountAsInt()), String.format("%,d", item.getCapacityAsInt())));
+        if (moved > 0) machine.getLevel().playSound(null, machine.getBlockPos(), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.3F, 1.8F);
+        return true;
     }
 
     @Override

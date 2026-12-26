@@ -2,6 +2,8 @@ package net.bentleybear.abracadabra.ability;
 
 import net.bentleybear.abracadabra.Abracadabra;
 
+import net.bentleybear.abracadabra.gadget.WandItem;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -71,6 +73,23 @@ public record ToggleAbilityPayload(int slot, Ability ability) implements CustomP
         }
     }
 
+    /** Sent by the settings screen of a wand: flip one of an ability's options (ModAbilities.ANYWHERE or HIDE_PREVIEW). */
+    public record Option(int slot, Ability ability, int option) implements CustomPacketPayload {
+
+        public static final Type<Option> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "ability_option"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Option> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Option::slot,
+                Ability.STREAM_CODEC, Option::ability,
+                ByteBufCodecs.VAR_INT, Option::option,
+                Option::new);
+
+        @Override
+        public Type<Option> type() {
+            return TYPE;
+        }
+    }
+
     /** Sent by an active ability's key: use it. */
     public record Activate(int slot, Ability ability) implements CustomPacketPayload {
 
@@ -93,6 +112,7 @@ public record ToggleAbilityPayload(int slot, Ability ability) implements CustomP
         registrar.playToServer(TYPE, STREAM_CODEC, ToggleAbilityPayload::handle);
         registrar.playToServer(Bind.TYPE, Bind.STREAM_CODEC, ToggleAbilityPayload::handleBind);
         registrar.playToServer(SetLevel.TYPE, SetLevel.STREAM_CODEC, ToggleAbilityPayload::handleSetLevel);
+        registrar.playToServer(Option.TYPE, Option.STREAM_CODEC, ToggleAbilityPayload::handleOption);
         registrar.playToServer(Activate.TYPE, Activate.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
                 ActiveAbilities.activate(player, stack(player, payload.slot()), payload.ability());
@@ -107,6 +127,16 @@ public record ToggleAbilityPayload(int slot, Ability ability) implements CustomP
             if (!abilities.has(payload.ability())) return;
             int level = Math.clamp(payload.level(), 0, ModAbilities.maxSetting(stack, payload.ability()));
             stack.set(ModAbilities.ABILITIES.get(), abilities.set(payload.ability(), level));
+        });
+    }
+
+    private static void handleOption(Option payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            ItemStack stack = stack(context.player(), payload.slot());
+            if (!(stack.getItem() instanceof WandItem) || !ModAbilities.get(stack).has(payload.ability())) return;
+            Abilities options = stack.getOrDefault(ModAbilities.ABILITY_OPTIONS.get(), Abilities.NONE);
+            int flipped = options.setting(payload.ability()) ^ payload.option() & (ModAbilities.ANYWHERE | ModAbilities.HIDE_PREVIEW);
+            stack.set(ModAbilities.ABILITY_OPTIONS.get(), options.with(payload.ability(), flipped));
         });
     }
 
