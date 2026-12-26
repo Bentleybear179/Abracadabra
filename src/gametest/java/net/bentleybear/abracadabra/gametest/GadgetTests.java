@@ -4,6 +4,15 @@ import static net.bentleybear.abracadabra.gametest.GameTests.add;
 import static net.bentleybear.abracadabra.gametest.GameTests.player;
 import static net.bentleybear.abracadabra.gametest.GameTests.useOn;
 
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.SimpleContainer;
+import net.bentleybear.abracadabra.fluid.ModFluids;
+import java.util.List;
 import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.ActiveAbilities;
 import net.bentleybear.abracadabra.ability.ModAbilities;
@@ -45,18 +54,61 @@ final class GadgetTests {
             ItemStack wand = new ItemStack(Gadgets.TIME_WAND.get());
             ServerPlayer player = player(helper, 3.5, 1, 5.5);
             for (int i = 0; i < 4; i++) useOn(helper, player, wand, pos, Direction.UP);
-            helper.assertTrue(TimeWandItem.charge(wand) == TimeWandItem.CRYSTAL - 2 - 4 - 8 - 16, "wrong cost: " + TimeWandItem.charge(wand));
+            helper.assertTrue(TimeWandItem.fluid(wand) == 1000 - 4 - 8 - 16 - 32, "wrong cost: " + TimeWandItem.fluid(wand));
             // 200 ticks an ingot, 16 times as fast.
             helper.runAfterDelay(30, () -> {
                 helper.assertTrue(furnace.getItem(2).getCount() == 2, "smelted " + furnace.getItem(2));
                 helper.succeed();
             });
         });
+        add("time_crystal_makes_time_fluid", helper -> {
+            BlockPos pos = new BlockPos(5, 1, 5);
+            for (BlockPos side : List.of(pos.north(), pos.south(), pos.east(), pos.west())) helper.setBlock(side, Blocks.STONE);
+            helper.setBlock(pos, ModFluids.LIQUID_EXPERIENCE.block().get());
+            Vec3 above = helper.absoluteVec(new Vec3(5.5, 2.5, 5.5));
+            helper.getLevel().addFreshEntity(new ItemEntity(helper.getLevel(), above.x, above.y, above.z, new ItemStack(ModAbilities.TIME_CRYSTAL.get(), 3), 0, 0, 0));
+            helper.runAfterDelay(40, () -> {
+                helper.assertBlockPresent(ModFluids.TIME_FLUID.block().get(), pos);
+                helper.assertTrue(helper.getEntities(EntityTypes.ITEM).getFirst().getItem().getCount() == 2, "crystals left");
+                // The wand picks it up, not the block below, even if that could be sped up.
+                helper.setBlock(pos.below(), Blocks.GRASS_BLOCK);
+                ServerPlayer player = player(helper, 5.5, 2, 5.5);
+                player.setXRot(90);
+                ItemStack wand = new ItemStack(Gadgets.TIME_WAND.get());
+                useOn(helper, player, wand, pos.below(), Direction.UP);
+                helper.assertTrue(TimeWandItem.fluid(wand) == 2000, "wand has " + TimeWandItem.fluid(wand));
+                helper.assertBlockPresent(Blocks.AIR, pos);
+                helper.assertEntityNotPresent(Gadgets.TIME_ACCELERATOR.get());
+                // A full one leaves it.
+                helper.setBlock(pos, ModFluids.TIME_FLUID.block().get());
+                wand.set(Gadgets.TIME_FLUID.get(), TimeWandItem.CAPACITY - 999);
+                use(helper, player, wand);
+                helper.assertBlockPresent(ModFluids.TIME_FLUID.block().get(), pos);
+                helper.succeed();
+            });
+        });
+        add("time_wand_fills_from_tanks", helper -> {
+            ItemStack wand = new ItemStack(Gadgets.TIME_WAND.get());
+            // From an older world: two crystals' worth.
+            wand.set(Gadgets.TIME_CHARGE.get(), 1024);
+            helper.assertTrue(TimeWandItem.fluid(wand) == 2048, "old wand has " + TimeWandItem.fluid(wand));
+            SimpleContainer inventory = new SimpleContainer(wand);
+            var tank = ItemAccess.forHandlerIndex(VanillaContainerWrapper.of(inventory), 0).getCapability(Capabilities.Fluid.ITEM);
+            FluidResource time = FluidResource.of(ModFluids.TIME_FLUID.fluid().get());
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertTrue(tank.insert(FluidResource.of(ModFluids.LIQUID_EXPERIENCE.fluid().get()), 100, transaction) == 0, "took experience");
+                helper.assertTrue(tank.insert(time, 10_000, transaction) == TimeWandItem.CAPACITY - 2048, "wrong amount");
+                helper.assertTrue(tank.extract(time, 100, transaction) == 0, "gave some back");
+                transaction.commit();
+            }
+            helper.assertTrue(TimeWandItem.fluid(inventory.getItem(0)) == TimeWandItem.CAPACITY, "now " + TimeWandItem.fluid(inventory.getItem(0)));
+            helper.succeed();
+        });
         add("time_wand_needs_charge", helper -> {
             BlockPos pos = new BlockPos(5, 1, 5);
             helper.setBlock(pos, Blocks.FURNACE);
             ItemStack wand = new ItemStack(Gadgets.TIME_WAND.get());
-            wand.set(Gadgets.TIME_CHARGE.get(), 1);
+            wand.set(Gadgets.TIME_FLUID.get(), 3);
             useOn(helper, player(helper, 3.5, 1, 5.5), wand, pos, Direction.UP);
             helper.assertEntityNotPresent(Gadgets.TIME_ACCELERATOR.get());
             useOn(helper, player(helper, 3.5, 1, 5.5), new ItemStack(Gadgets.TIME_WAND.get()), new BlockPos(5, 0, 7), Direction.UP);

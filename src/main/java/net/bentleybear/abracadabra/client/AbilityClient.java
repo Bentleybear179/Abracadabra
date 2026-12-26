@@ -116,9 +116,14 @@ public final class AbilityClient {
             return;
         }
 
+        if (stack.is(ModAbilities.TIME_CRYSTAL.get())) {
+            tooltip.add(Component.translatable("tooltip.abracadabra.time_crystal").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+
         if (stack.is(Gadgets.TIME_WAND.get())) {
             tooltip.add(Component.translatable("item.abracadabra.time_wand.desc").withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("tooltip.abracadabra.time_charge", TimeWandItem.charge(stack), TimeWandItem.CAPACITY)
+            tooltip.add(Component.translatable("tooltip.abracadabra.time_fluid", String.format("%,d", TimeWandItem.fluid(stack)), String.format("%,d", TimeWandItem.CAPACITY))
                     .withStyle(ChatFormatting.GREEN));
             tooltip.add(Component.translatable("tooltip.abracadabra.time_wand_hint").withStyle(ChatFormatting.DARK_GRAY));
             return;
