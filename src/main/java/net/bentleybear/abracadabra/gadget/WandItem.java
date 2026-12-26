@@ -1,5 +1,12 @@
 package net.bentleybear.abracadabra.gadget;
 
+import net.bentleybear.abracadabra.Abracadabra;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -25,9 +32,13 @@ import net.minecraft.world.level.Level;
 /**
  * The Blazejet, Voidshift and Eclipsegate Wands. Each comes with a few abilities (see {@link WandAbilities}), which
  * are set up in the tool settings screen: how strong they are, and whether a right-click, a left-click or a key uses them.
- * They run on power, or on durability if they hold none.
+ * They run on power, or on durability if they hold none. Holding one also prevents fall damage.
  */
+@EventBusSubscriber(modid = Abracadabra.MODID)
 public class WandItem extends Item {
+
+    /** Power for a fall without damage, however deep. */
+    public static final int FALL_POWER = 50;
 
     private final int capacity;
     private final Map<Ability, Integer> strongest;
@@ -110,11 +121,29 @@ public class WandItem extends Item {
     }
 
     void pay(ServerPlayer player, ItemStack wand, Ability ability, int uses) {
+        pay(player, wand, uses * WandAbilities.power(ability), uses);
+    }
+
+    private void pay(ServerPlayer player, ItemStack wand, int power, int durability) {
         if (player.hasInfiniteMaterials()) return;
         if (capacity > 0) {
-            wand.set(Gadgets.WAND_POWER.get(), Math.max(0, power(wand) - uses * WandAbilities.power(ability)));
+            wand.set(Gadgets.WAND_POWER.get(), Math.max(0, power(wand) - power));
         } else {
-            wand.hurtAndBreak(uses, player, player.getOffhandItem() == wand ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
+            wand.hurtAndBreak(durability, player, player.getOffhandItem() == wand ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
+        }
+    }
+
+    /** A wand in either hand takes a fall that would hurt. Late, so nothing is paid if something else already prevents it. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onFall(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0
+                || !event.getSource().is(DamageTypeTags.IS_FALL) || event.getSource().is(DamageTypes.ENDER_PEARL)) return;
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (!(stack.getItem() instanceof WandItem wand) || wand.capacity > 0 && power(stack) < FALL_POWER) continue;
+            wand.pay(player, stack, FALL_POWER, 1);
+            event.setCanceled(true);
+            return;
         }
     }
 
@@ -142,6 +171,8 @@ public class WandItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
+        tooltip.accept((capacity > 0 ? Component.translatable("tooltip.abracadabra.wand_fall_power", FALL_POWER)
+                : Component.translatable("tooltip.abracadabra.wand_fall")).withStyle(ChatFormatting.GRAY));
         if (capacity == 0) return;
         tooltip.accept(Component.translatable("tooltip.abracadabra.wand_power", String.format("%,d", power(stack)), String.format("%,d", capacity))
                 .withStyle(ChatFormatting.GREEN));

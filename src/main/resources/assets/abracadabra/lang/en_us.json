@@ -2121,6 +2121,8 @@
   "screen.abracadabra.wand.anywhere": "Key works from anywhere in the inventory",
   "screen.abracadabra.wand.show_preview": "Shows where you will go",
   "screen.abracadabra.wand.hide_preview": "Doesn't show where you will go",
+  "tooltip.abracadabra.wand_fall": "No fall damage while held",
+  "tooltip.abracadabra.wand_fall_power": "No fall damage while held (%s FE per fall)",
   "tooltip.abracadabra.wand_power": "Power: %s / %s FE",
   "tooltip.abracadabra.wand_charge": "Put it in a generator to charge it",
   "message.abracadabra.wand_empty": "The wand doesn't have enough power or durability",
