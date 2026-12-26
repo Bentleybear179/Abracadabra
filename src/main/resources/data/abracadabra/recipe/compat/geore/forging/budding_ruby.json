@@ -12,12 +12,12 @@
   "type": "abracadabra:forging",
   "ingredients": [
     {
-      "ingredient": "minecraft:budding_amethyst",
+      "ingredient": "#c:storage_blocks/ruby",
       "count": 1
     },
     {
-      "ingredient": "geore:ruby_block",
-      "count": 4
+      "ingredient": "abracadabra:sand_1x",
+      "count": 1
     }
   ],
   "fluid": {
