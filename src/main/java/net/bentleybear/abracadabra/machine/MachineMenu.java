@@ -83,14 +83,19 @@ public class MachineMenu extends AbstractContainerMenu {
         addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return container.canPlaceItem(getContainerSlot(), stack);
+                // The client has no machine to ask, but should know which slot of a generator an item goes in.
+                return type.isGenerator() ? GeneratorEntity.accepts(type, getContainerSlot(), stack) : container.canPlaceItem(getContainerSlot(), stack);
             }
         });
     }
 
     private void addMachineSlots() {
         for (int i = 0; i < type.slots; i++) {
-            if (type == MachineType.ADVANCED_DROPPER) {
+            if (i == type.chargeSlot()) {
+                addMachineSlot(i, 134, 39);
+            } else if (type == MachineType.FUEL_GENERATOR) {
+                addMachineSlot(i, 80, 39);
+            } else if (type == MachineType.ADVANCED_DROPPER) {
                 addMachineSlot(i, 62 + 18 * (i % 3), 25 + 18 * (i / 3));
             } else if (type.slots > 1) {
                 addMachineSlot(i, 8 + 18 * i, 80);
@@ -123,6 +128,11 @@ public class MachineMenu extends AbstractContainerMenu {
 
     public int energy() {
         return big(MachineBlockEntity.ENERGY_LOW, MachineBlockEntity.ENERGY_HIGH);
+    }
+
+    /** Power a generator makes per tick with its current fuel. */
+    public int power() {
+        return extra(MachineBlockEntity.POWER);
     }
 
     public Fluid fluid() {
