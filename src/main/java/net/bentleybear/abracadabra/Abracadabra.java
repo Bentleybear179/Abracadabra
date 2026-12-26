@@ -227,6 +227,8 @@ public class Abracadabra {
                             output.accept(ModBlocks.ALLTHEMODIUM_GROWTH_UPGRADE.get());
                             output.accept(ModBlocks.VIBRANIUM_GROWTH_UPGRADE.get());
                             output.accept(ModBlocks.UNOBTAINIUM_GROWTH_UPGRADE.get());
+                            output.accept(ModAbilities.POTION_CANISTER.get());
+                            output.accept(ModAbilities.TIME_CRYSTAL.get());
                             output.accept(ModAbilities.BLANK.get());
                             ModAbilities.UPGRADES.values().forEach(item -> output.accept(item.get()));
                             output.accept(ModItems.ALLTHEMODIUM_APPLE.get());

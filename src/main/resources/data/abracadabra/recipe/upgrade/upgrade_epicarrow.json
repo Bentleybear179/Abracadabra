@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "b": "abracadabra:upgrade_blank",
+    "g": "minecraft:phantom_membrane",
+    "p": "minecraft:ender_eye",
+    "s": "minecraft:nether_star"
+  },
+  "pattern": [
+    "psp",
+    "gbg",
+    "psp"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_epicarrow"
+  }
+}

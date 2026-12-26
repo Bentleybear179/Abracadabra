@@ -11,6 +11,7 @@ import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.GearKind;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
+import net.bentleybear.abracadabra.item.PotionCanisterItem;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,7 @@ public final class AbilityClient {
                 // Active abilities: the server checks the cooldown; the ore scanners also draw here.
                 if (ModAbilities.isOn(stack, ability) && ModAbilities.cooldownLeft(stack, ability, player.level().getGameTime()) == 0) {
                     if (ability == Ability.ORE_SCANNER) OreScanner.start(player, 12, 200);
+                    if (ability == Ability.MOB_SCANNER) MobScanner.start(player);
                 }
                 ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Activate(slot, ability));
             }
@@ -90,6 +92,13 @@ public final class AbilityClient {
         if (upgrade != null) {
             tooltip.add(Component.translatable("ability.abracadabra." + upgrade.id() + ".desc").withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("tooltip.abracadabra.upgrade_fits", fitsText(upgrade)).withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+
+        if (stack.is(ModAbilities.POTION_CANISTER.get())) {
+            tooltip.add(Component.translatable("tooltip.abracadabra.potion_canister", PotionCanisterItem.amount(stack), PotionCanisterItem.CAPACITY)
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.abracadabra.potion_canister_hint").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
 

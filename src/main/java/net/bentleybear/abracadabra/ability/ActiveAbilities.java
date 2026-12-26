@@ -2,6 +2,7 @@ package net.bentleybear.abracadabra.ability;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -10,19 +11,26 @@ import net.bentleybear.abracadabra.Abracadabra;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Unit;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityEvent;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -48,6 +56,14 @@ public final class ActiveAbilities {
         if (left > 0) {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.cooldown", ability.displayName(), (left + 19) / 20)
                     .withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (ability == Ability.EPIC_ARROW) {
+            // The cooldown starts when the arrow is shot (BowAbilities).
+            if (stack.has(ModAbilities.EPIC_READY.get())) return;
+            stack.set(ModAbilities.EPIC_READY.get(), Unit.INSTANCE);
+            level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, 1.0F, 0.5F);
+            player.sendOverlayMessage(Component.translatable("message.abracadabra.epic_ready").withStyle(ChatFormatting.GOLD));
             return;
         }
         if (use(player, level, ability)) {
@@ -109,7 +125,34 @@ public final class ActiveAbilities {
                 level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
                 return true;
             }
-            case ORE_SCANNER -> {
+            case GLOWING -> {
+                List<Mob> mobs = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(20));
+                mobs.forEach(mob -> mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200)));
+                if (mobs.isEmpty()) return false;
+                level.playSound(null, player.blockPosition(), SoundEvents.SCULK_CLICKING, SoundSource.PLAYERS, 1.0F, 1.0F);
+                return true;
+            }
+            case STUPEFY -> {
+                if (!(BowAbilities.lookedAt(player, 32, entity -> entity instanceof Mob) instanceof Mob mob)) return false;
+                STUPEFIED.values().removeIf(stupefied -> level.getGameTime() >= stupefied.until());
+                STUPEFIED.put(mob.getUUID(), new Stupefied(player.getUUID(), level.getGameTime() + STUPEFY_TICKS));
+                mob.setTarget(null);
+                level.sendParticles(ParticleTypes.WHITE_SMOKE, mob.getX(), mob.getEyeY(), mob.getZ(), 20, 0.25, 0.2, 0.25, 0);
+                level.playSound(null, player.blockPosition(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.5F, 0.75F);
+                return true;
+            }
+            case NO_AI -> {
+                List<Mob> mobs = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(5), mob -> !mob.isNoAi()
+                        && !mob.is(NO_AI_DENY) && !(mob instanceof TamableAnimal pet && pet.isTame()));
+                if (mobs.isEmpty()) return false;
+                for (Mob mob : mobs) {
+                    mob.setNoAi(true);
+                    level.sendParticles(ParticleTypes.END_ROD, mob.getX(), mob.getEyeY(), mob.getZ(), 20, 0.25, 0.2, 0.25, 0);
+                }
+                level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, 0.5F);
+                return true;
+            }
+            case ORE_SCANNER, MOB_SCANNER -> {
                 level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.0F);
                 return true;
             }
@@ -123,10 +166,41 @@ public final class ActiveAbilities {
     /** Players using Decoy, and the game time it ends. */
     private static final Map<UUID, Long> DECOYED = new HashMap<>();
 
-    /** Mobs can't target a player while their Decoy lasts. */
+    /** Bosses and other mobs No AI can't freeze. */
+    private static final TagKey<EntityType<?>> NO_AI_DENY =
+            TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Abracadabra.MODID, "no_ai_deny"));
+
+    private static final int STUPEFY_TICKS = 200;
+    /** Stupefied mobs, by their id: who they can't target, and the game time it ends. */
+    private static final Map<UUID, Stupefied> STUPEFIED = new HashMap<>();
+
+    private record Stupefied(UUID player, long until) {
+    }
+
+    /**
+     * Mobs can't target a player while their Decoy lasts. A stupefied mob can't target whoever
+     * stupefied it, and Mind Fog cuts the range at which mobs notice its wearer.
+     */
     @SubscribeEvent
     static void onChangeTarget(LivingChangeTargetEvent event) {
-        if (DECOYED.isEmpty() || !(event.getNewAboutToBeSetTarget() instanceof Player player)) return;
+        if (!(event.getNewAboutToBeSetTarget() instanceof Player player)) return;
+        LivingEntity mob = event.getEntity();
+        Stupefied stupefied = STUPEFIED.get(mob.getUUID());
+        if (stupefied != null && player.level().getGameTime() >= stupefied.until()) {
+            STUPEFIED.remove(mob.getUUID());
+        } else if (stupefied != null && stupefied.player().equals(player.getUUID())) {
+            event.setCanceled(true);
+            return;
+        }
+        ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (ModAbilities.isOn(helmet, Ability.MIND_FOG)) {
+            // A third of the normal range for allthemodium, a quarter for vibranium, a fifth for unobtainium.
+            double range = mob.getAttributes().hasAttribute(Attributes.FOLLOW_RANGE) ? mob.getAttributeValue(Attributes.FOLLOW_RANGE) : 16;
+            if (mob.distanceTo(player) > range / (GearKind.tier(helmet) + 1)) {
+                event.setCanceled(true);
+                return;
+            }
+        }
         Long until = DECOYED.get(player.getUUID());
         if (until == null) return;
         if (player.level().getGameTime() < until) {

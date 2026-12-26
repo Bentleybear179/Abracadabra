@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.item.PotionCanisterItem;
+import net.bentleybear.abracadabra.item.TimeCrystalItem;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 
@@ -14,6 +16,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.Unit;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.InteractionHand;
@@ -82,6 +87,24 @@ public final class ModAbilities {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> DROP_TARGET =
             COMPONENTS.registerComponentType("drop_target",
                     builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+
+    /** Set on a bow by the Epic Arrow key: the next arrow it shoots is an epic one. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> EPIC_READY =
+            COMPONENTS.registerComponentType("epic_ready",
+                    builder -> builder.persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
+
+    /** How much potion a Potion Canister holds, in millibuckets. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> POTION_AMOUNT =
+            COMPONENTS.registerComponentType("potion_amount",
+                    builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** Holds potions for the Potion Arrow, Splash and Lingering upgrades. */
+    public static final DeferredItem<PotionCanisterItem> POTION_CANISTER =
+            ModItems.ITEMS.registerItem("potion_canister", PotionCanisterItem::new, properties -> properties.stacksTo(1));
+
+    /** Crafts the time upgrades. Carrying one speeds you up or slows you down at random. */
+    public static final DeferredItem<TimeCrystalItem> TIME_CRYSTAL =
+            ModItems.ITEMS.registerItem("time_crystal", TimeCrystalItem::new);
 
     /** Crafted into every upgrade. */
     public static final DeferredItem<Item> BLANK = ModItems.ITEMS.registerSimpleItem("upgrade_blank");
@@ -181,6 +204,7 @@ public final class ModAbilities {
         setOrClear(result, ABILITY_COOLDOWNS.get(), gear.getOrDefault(ABILITY_COOLDOWNS.get(), Abilities.NONE).without(ability));
         if (ability == Ability.ELYTRA) result.remove(DataComponents.GLIDER);
         if (ability == Ability.DROP_TELEPORT) result.remove(DROP_TARGET.get());
+        if (ability == Ability.EPIC_ARROW) result.remove(EPIC_READY.get());
         return result;
     }
 

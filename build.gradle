@@ -36,6 +36,14 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache") // datagen cache files
 }
 
+// Automated in-game tests. They run with "gradlew runGameTestServer" and are left out of the mod jar.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
 repositories {
     // Add here additional repositories if required by some of the dependencies below.
     // GeckoLib (animation library used by the Piglich), from Modrinth's Maven.
@@ -131,8 +139,11 @@ neoForge {
         // multi mod projects should define one per mod
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
         }
     }
+
+    addModdingDependenciesTo(sourceSets.gametest)
 }
 
 // Sets up a dependency configuration called 'localRuntime'.

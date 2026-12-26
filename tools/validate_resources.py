@@ -172,7 +172,7 @@ for path, data in documents.items():
     if '/data_maps/block/transformables.json' in location:
         for raw, mapped in data.get('values', {}).items():
             rules = mapped['transform_data']['block_state_provider']['rules']
-            for ref in (raw, *(rule['then']['source'] for rule in rules)):
+            for ref in (raw, *(rule['then']['source']['id'] for rule in rules)):
                 if ref.startswith('abracadabra:'):
                     check(ref.split(':',1)[1] in blocks, path, f'unknown stripping block {ref}')
     if '/worldgen/feature/trees/' in location:

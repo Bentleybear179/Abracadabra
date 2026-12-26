@@ -37,6 +37,15 @@ public final class ModEntities {
                     .updateInterval(20)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<UpgradedArrow>> UPGRADED_ARROW =
+            ENTITIES.register("upgraded_arrow", id -> EntityType.Builder.<UpgradedArrow>of(UpgradedArrow::new, MobCategory.MISC)
+                    .noLootTable()
+                    .sized(0.5F, 0.5F)
+                    .eyeHeight(0.13F)
+                    .clientTrackingRange(4)
+                    .updateInterval(20)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+
     public static void register(IEventBus modEventBus) {
         ENTITIES.register(modEventBus);
         modEventBus.addListener((EntityAttributeCreationEvent event) ->

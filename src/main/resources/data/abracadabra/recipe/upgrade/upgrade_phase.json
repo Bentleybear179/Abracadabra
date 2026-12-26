@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "a": "minecraft:shulker_shell",
+    "b": "abracadabra:upgrade_blank",
+    "e": "minecraft:phantom_membrane",
+    "f": "minecraft:dragon_breath"
+  },
+  "pattern": [
+    "aea",
+    "fbf",
+    "aea"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_phase"
+  }
+}

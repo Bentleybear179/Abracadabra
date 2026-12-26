@@ -17,6 +17,8 @@ import net.bentleybear.abracadabra.client.PlantPotScreen;
 import net.bentleybear.abracadabra.block.PlantPotMenu;
 import net.minecraft.client.renderer.blockentity.state.BrushableBlockRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.TippableArrowRenderer;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.FluidModel;
@@ -50,6 +52,7 @@ public class AbracadabraClient {
     static {
         ENTITY_RENDERERS.register("piglich", () -> (EntityRendererProvider<PiglichEntity>) PiglichRenderer::new);
         ENTITY_RENDERERS.register("alloy_trident", () -> (EntityRendererProvider<AlloyTrident>) AlloyTridentRenderer::new);
+        ENTITY_RENDERERS.register("upgraded_arrow", () -> (EntityRendererProvider<Arrow>) TippableArrowRenderer::new);
         // Suspicious clay and soul sand show the buried item while being brushed.
         BLOCK_ENTITY_RENDERERS.register("brushable_block",
                 () -> (BlockEntityRendererProvider<BrushableBlockEntity, BrushableBlockRenderState>) BrushableBlockRenderer::new);

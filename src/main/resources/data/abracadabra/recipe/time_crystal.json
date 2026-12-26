@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:amethyst_shard",
+    "c": "minecraft:clock",
+    "e": "minecraft:echo_shard"
+  },
+  "pattern": [
+    "aea",
+    "aca",
+    "aea"
+  ],
+  "result": {
+    "id": "abracadabra:time_crystal"
+  }
+}

@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 
 import static net.bentleybear.abracadabra.ability.GearKind.AXE;
 import static net.bentleybear.abracadabra.ability.GearKind.BOOTS;
+import static net.bentleybear.abracadabra.ability.GearKind.BOW;
 import static net.bentleybear.abracadabra.ability.GearKind.CHESTPLATE;
 import static net.bentleybear.abracadabra.ability.GearKind.HELMET;
 import static net.bentleybear.abracadabra.ability.GearKind.HOE;
@@ -64,7 +65,22 @@ public enum Ability implements StringRepresentable {
     EARTHQUAKE("earthquake", 4, 1, BOOTS),
     CAUTERIZE_WOUNDS("cauterizewounds", 2, 1, SWORD),
     ORE_SCANNER("orescanner", 1, 1, PICKAXE),
-    ORE_XRAY("orexray", 4, 1, PICKAXE); // switched on and off, not timed
+    ORE_XRAY("orexray", 4, 1, PICKAXE), // switched on and off, not timed
+    MOB_SCANNER("mobscanner", 1, 1, SWORD),
+    GLOWING("glowing", 4, 1, SWORD),
+    STUPEFY("stupefy", 2, 1, HELMET),
+    NO_AI("noai", 4, 1, HELMET),
+    // Passive
+    SMOKER("smoker", 2, 1, SWORD),
+    MIND_FOG("mindfog", 1, 1, HELMET),
+    TIME_PROTECTION("timeprotection", 4, 1, CHESTPLATE),
+    PHASE("phase", 4, 1, LEGGINGS, BOW),
+    // Bows and crossbows (BowAbilities)
+    POTION_ARROW("potionarrow", 1, 1, BOW),
+    SPLASH("splash", 2, 1, BOW),
+    LINGERING("lingering", 3, 1, BOW),
+    HOMING("homing", 3, 2, BOW),
+    EPIC_ARROW("epicarrow", 4, 1, BOW); // its key readies the next shot
 
     public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
     public static final StreamCodec<ByteBuf, Ability> STREAM_CODEC =
@@ -123,8 +139,9 @@ public enum Ability implements StringRepresentable {
         return switch (this) {
             case DEBUFF_REMOVER, INVULNERABILITY, CAUTERIZE_WOUNDS -> 60;
             case EXTINGUISH, GROUND_STOMP -> 10;
-            case DECOY, EARTHQUAKE -> 30;
-            case ORE_SCANNER -> 20;
+            case DECOY, EARTHQUAKE, STUPEFY, GLOWING -> 30;
+            case ORE_SCANNER, MOB_SCANNER -> 20;
+            case NO_AI, EPIC_ARROW -> 120;
             case DEATH_PROTECTION -> 300;
             default -> 0;
         };
