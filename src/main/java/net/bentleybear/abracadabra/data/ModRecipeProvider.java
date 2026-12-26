@@ -784,14 +784,14 @@ public class ModRecipeProvider extends RecipeProvider {
                         recipeBase + recipeName + "_smelting"
                 );
 
-        // Blast furnace: 100 ticks.
+        // Blast furnace: also 200, as in the vanilla recipes. The fuel makes it twice as fast.
         SimpleCookingRecipeBuilder.blasting(
                         Ingredient.of(input),
                         RecipeCategory.MISC,
                         CookingBookCategory.MISC,
                         result,
                         0.7F,
-                        100
+                        200
                 )
                 .unlockedBy("has_input", this.has(input))
                 .save(
