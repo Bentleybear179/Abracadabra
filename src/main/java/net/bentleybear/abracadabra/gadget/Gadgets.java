@@ -49,7 +49,12 @@ public final class Gadgets {
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Abracadabra.MODID);
 
-    /** Time left in a Time Wand. */
+    /** Millibuckets of Time Fluid in a Time Wand. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TIME_FLUID =
+            COMPONENTS.registerComponentType("time_fluid",
+                    builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** What a Time Wand from an older world has instead of fluid. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TIME_CHARGE =
             COMPONENTS.registerComponentType("time_charge",
                     builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -85,7 +90,7 @@ public final class Gadgets {
                     builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
 
     public static final DeferredItem<TimeWandItem> TIME_WAND = ModItems.ITEMS.registerItem("time_wand", TimeWandItem::new,
-            properties -> properties.stacksTo(1).component(TIME_CHARGE.get(), TimeWandItem.CRYSTAL));
+            properties -> properties.stacksTo(1).component(TIME_FLUID.get(), TimeWandItem.NEW));
     public static final DeferredItem<PortalGunItem> PORTAL_GUN =
             ModItems.ITEMS.registerItem("portal_gun", PortalGunItem::new, properties -> properties.stacksTo(1));
     public static final DeferredItem<CreatureCatcherItem> CREATURE_CATCHER =
@@ -156,8 +161,9 @@ public final class Gadgets {
         modEventBus.addListener(Gadgets::registerCapabilities);
     }
 
-    /** Lets a generator, or another mod's charger, fill the wands. */
+    /** Lets a generator, or another mod's charger, fill the wands, and tanks the Time Wand. */
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> new TimeWandItem.Tank(access), TIME_WAND.get());
         for (DeferredItem<WandItem> wand : List.of(VOIDSHIFT_WAND, ECLIPSEGATE_WAND)) {
             event.registerItem(Capabilities.Energy.ITEM, (stack, access) ->
                     new ItemAccessEnergyHandler(access, WAND_POWER.get(), wand.get().capacity(), wand.get().capacity(), 0), wand.get());
