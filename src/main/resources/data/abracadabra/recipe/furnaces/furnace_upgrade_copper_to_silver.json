@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/silver",
+    "X": "#c:ingots/copper",
+    "S": "#minecraft:stone_tool_materials"
+  },
+  "pattern": [
+    "###",
+    "#S#",
+    "#X#"
+  ],
+  "result": {
+    "id": "abracadabra:furnace_upgrade_copper_to_silver"
+  }
+}

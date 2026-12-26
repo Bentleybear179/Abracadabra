@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:stones",
+    "R": "#c:dusts/redstone",
+    "X": "minecraft:comparator"
+  },
+  "pattern": [
+    "#R#",
+    "RXR",
+    "#R#"
+  ],
+  "result": {
+    "id": "abracadabra:heat_receiver"
+  }
+}

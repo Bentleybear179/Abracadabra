@@ -3,7 +3,9 @@ package net.bentleybear.abracadabra;
 import net.bentleybear.abracadabra.client.MachineAreaRenderer;
 import net.bentleybear.abracadabra.client.WandClient;
 import net.bentleybear.abracadabra.gadget.EclipseGateBlockEntity;
+import net.bentleybear.abracadabra.client.FurnaceScreen;
 import net.bentleybear.abracadabra.client.MachineScreen;
+import net.bentleybear.abracadabra.furnace.FurnaceMenu;
 import net.bentleybear.abracadabra.machine.MachineBlockEntity;
 import net.bentleybear.abracadabra.machine.MachineMenu;
 import net.bentleybear.abracadabra.client.AlloyTridentRenderer;
@@ -91,6 +93,8 @@ public class AbracadabraClient {
                 () -> (MenuScreens.ScreenConstructor<UpgradeStationMenu, UpgradeStationScreen>) UpgradeStationScreen::new);
         MENU_SCREENS.register("plant_pot",
                 () -> (MenuScreens.ScreenConstructor<PlantPotMenu, PlantPotScreen>) PlantPotScreen::new);
+        MENU_SCREENS.register("furnace",
+                () -> (MenuScreens.ScreenConstructor<FurnaceMenu, FurnaceScreen>) FurnaceScreen::new);
     }
 
     public AbracadabraClient(IEventBus modEventBus, ModContainer container) {

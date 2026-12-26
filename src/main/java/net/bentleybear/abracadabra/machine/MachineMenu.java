@@ -85,6 +85,7 @@ public class MachineMenu extends AbstractContainerMenu {
             public boolean mayPlace(ItemStack stack) {
                 if (getContainerSlot() >= type.inputSlots()) return false;
                 // The client has no machine to ask, but should know which slot of a generator an item goes in.
+                if (type == MachineType.HEAT_TRANSMITTER) return HeatTransmitterEntity.accepts(stack);
                 return type.isGenerator() ? GeneratorEntity.accepts(type, getContainerSlot(), stack) : container.canPlaceItem(getContainerSlot(), stack);
             }
         });

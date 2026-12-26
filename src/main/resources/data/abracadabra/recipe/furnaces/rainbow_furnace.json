@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "abracadabra:rainbow_plating",
+    "C": "abracadabra:rainbow_core"
+  },
+  "pattern": [
+    "###",
+    "#C#",
+    "###"
+  ],
+  "result": {
+    "id": "abracadabra:rainbow_furnace"
+  }
+}

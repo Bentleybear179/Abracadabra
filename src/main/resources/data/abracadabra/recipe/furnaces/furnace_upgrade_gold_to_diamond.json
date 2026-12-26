@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:gems/diamond",
+    "X": "#c:ingots/gold",
+    "G": "#c:glass_blocks/colorless"
+  },
+  "pattern": [
+    "###",
+    "GXG",
+    "###"
+  ],
+  "result": {
+    "id": "abracadabra:furnace_upgrade_gold_to_diamond"
+  }
+}

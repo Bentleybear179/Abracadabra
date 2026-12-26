@@ -1,0 +1,9 @@
+{
+  "parent": "block/orientable_with_bottom",
+  "textures": {
+    "top": "abracadabra:block/festive_furnace_top",
+    "front": "abracadabra:block/festive_furnace_front_blast",
+    "side": "abracadabra:block/festive_furnace_side",
+    "bottom": "abracadabra:block/festive_furnace_bot"
+  }
+}

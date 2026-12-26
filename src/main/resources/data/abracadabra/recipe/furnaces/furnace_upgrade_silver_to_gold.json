@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/gold",
+    "X": "#c:ingots/silver",
+    "Y": "#c:storage_blocks/gold"
+  },
+  "pattern": [
+    "###",
+    "#X#",
+    "#Y#"
+  ],
+  "result": {
+    "id": "abracadabra:furnace_upgrade_silver_to_gold"
+  }
+}

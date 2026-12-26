@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:gems/diamond",
+    "X": "abracadabra:gold_furnace",
+    "G": "#c:glass_blocks/colorless"
+  },
+  "pattern": [
+    "###",
+    "GXG",
+    "###"
+  ],
+  "result": {
+    "id": "abracadabra:diamond_furnace"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/gold",
+    "X": "abracadabra:iron_furnace",
+    "Y": "#c:storage_blocks/gold"
+  },
+  "pattern": [
+    "###",
+    "#X#",
+    "#Y#"
+  ],
+  "result": {
+    "id": "abracadabra:gold_furnace"
+  }
+}

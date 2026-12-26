@@ -7,6 +7,9 @@ import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.gadget.Gadgets;
+import net.bentleybear.abracadabra.furnace.FurnaceTier;
+import net.bentleybear.abracadabra.furnace.Furnaces;
+import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModCrystals;
@@ -45,6 +48,7 @@ public class Abracadabra {
         ModAbilities.register(modEventBus);
         Gadgets.register(modEventBus);
         Machines.register(modEventBus);
+        Furnaces.register(modEventBus);
 
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
@@ -265,7 +269,23 @@ public class Abracadabra {
         );
 
         // --------------------------------------------------
-        // TAB 6: COMPRESSED BLOCKS
+        // TAB 6: FURNACES
+        // --------------------------------------------------
+
+        CREATIVE_MODE_TABS.register(
+                "furnaces",
+                () -> CreativeModeTab.builder()
+                        .title(Component.translatable("itemGroup.abracadabra.furnaces"))
+                        .icon(() -> new ItemStack(Furnaces.block(FurnaceTier.IRON)))
+                        .displayItems((parameters, output) -> {
+                            Furnaces.items().forEach(item -> output.accept(item.get()));
+                            output.accept(Machines.block(MachineType.HEAT_TRANSMITTER));
+                        })
+                        .build()
+        );
+
+        // --------------------------------------------------
+        // TAB 7: COMPRESSED BLOCKS
         // --------------------------------------------------
 
         CREATIVE_MODE_TABS.register(

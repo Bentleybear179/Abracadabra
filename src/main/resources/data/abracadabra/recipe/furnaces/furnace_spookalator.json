@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:carved_pumpkin",
+    "minecraft:furnace"
+  ],
+  "result": {
+    "id": "abracadabra:furnace_spookalator"
+  }
+}

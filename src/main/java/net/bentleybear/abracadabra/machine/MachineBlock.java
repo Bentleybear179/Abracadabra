@@ -57,7 +57,7 @@ public class MachineBlock extends Block implements EntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        if (type.isGenerator() || type == MachineType.PLAYER_ACCESSOR) return defaultBlockState();
+        if (type.isGenerator() || type == MachineType.PLAYER_ACCESSOR || type == MachineType.HEAT_TRANSMITTER) return defaultBlockState();
         return defaultBlockState().setValue(FACING,
                 type.isAttached() ? context.getClickedFace().getOpposite() : context.getNearestLookingDirection().getOpposite());
     }
