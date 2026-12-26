@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "abracadabra:block/small_time_crystal_bud"
+  }
+}

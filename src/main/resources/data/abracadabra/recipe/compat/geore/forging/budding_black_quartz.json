@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "geore"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "geore:budding_black_quartz"
+    }
+  ],
+  "type": "abracadabra:forging",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:budding_amethyst",
+      "count": 1
+    },
+    {
+      "ingredient": "geore:black_quartz_block",
+      "count": 4
+    }
+  ],
+  "fluid": {
+    "ingredient": "#c:experience",
+    "amount": 2000
+  },
+  "result": {
+    "id": "geore:budding_black_quartz"
+  },
+  "energy": 250000,
+  "time": 400
+}

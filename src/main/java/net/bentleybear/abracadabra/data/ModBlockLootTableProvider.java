@@ -1,6 +1,12 @@
 
 package net.bentleybear.abracadabra.data;
 
+import net.minecraft.tags.ItemTags;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.world.level.storage.loot.predicates.MatchTool;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import java.util.Set;
 
 import net.bentleybear.abracadabra.machine.MachineType;
@@ -8,6 +14,7 @@ import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.block.TeleportPadBlock;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModCrystals;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModTweaks;
 import net.bentleybear.abracadabra.registry.ModItems;
@@ -121,6 +128,17 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         ModTweaks.BLOCKS.forEach(block -> dropSelf(block.get()));
         dropSelf(ModAbilities.UPGRADE_STATION.get());
         dropSelf(ModBlocks.PLANT_POT.get());
+        dropSelf(ModCrystals.TIME_CRYSTAL_BLOCK.get());
+        // Forging a budding block is expensive, so unlike budding amethyst it can be moved with Silk Touch.
+        dropWhenSilkTouch(ModCrystals.BUDDING_TIME_CRYSTAL.get());
+        for (int i = 0; i < 3; i++) dropWhenSilkTouch(ModCrystals.GROWTH.get(i).get());
+        // Four shards with a pickaxe, more with Fortune, and two otherwise, like amethyst.
+        add(ModCrystals.GROWTH.getLast().get(), cluster -> createSilkTouchDispatchTable(cluster, LootItem.lootTableItem(ModCrystals.TIME_SHARD.get())
+                .apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(4)))
+                .apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE)))
+                .when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(items, ItemTags.CLUSTER_MAX_HARVESTABLES)))
+                .otherwise(applyExplosionDecay(cluster, LootItem.lootTableItem(ModCrystals.TIME_SHARD.get())
+                        .apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(2)))))));
         for (MachineType type : MachineType.values()) {
             Block machine = Machines.block(type);
             // An Experience Holder keeps its experience.

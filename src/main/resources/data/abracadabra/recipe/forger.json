@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "a": "minecraft:anvil",
+    "b": "minecraft:blast_furnace",
+    "i": "#c:ingots/allthemodium",
+    "r": "minecraft:redstone_block",
+    "t": "abracadabra:time_crystal"
+  },
+  "pattern": [
+    "iti",
+    "bab",
+    "iri"
+  ],
+  "result": {
+    "id": "abracadabra:forger"
+  }
+}

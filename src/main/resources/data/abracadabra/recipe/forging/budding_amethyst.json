@@ -1,0 +1,18 @@
+{
+  "type": "abracadabra:forging",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:amethyst_block",
+      "count": 4
+    }
+  ],
+  "fluid": {
+    "ingredient": "#c:experience",
+    "amount": 1000
+  },
+  "result": {
+    "id": "minecraft:budding_amethyst"
+  },
+  "energy": 100000,
+  "time": 200
+}

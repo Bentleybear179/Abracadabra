@@ -87,8 +87,8 @@ public class MachineBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                           InteractionHand hand, BlockHitResult hit) {
-        if (type.hasFluid() && level.getBlockEntity(pos) instanceof MachineBlockEntity machine
-                && FluidUtil.interactWithFluidHandler(player, hand, pos, machine.tank, null)) {
+        if (level.getBlockEntity(pos) instanceof MachineBlockEntity machine && machine.fluids() != null && machine.mayConfigure(player)
+                && FluidUtil.interactWithFluidHandler(player, hand, pos, machine.fluids(), null)) {
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.TRY_WITH_EMPTY_HAND;

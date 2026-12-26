@@ -1089,6 +1089,13 @@
     "abracadabra:ancient_stone_brick_slab",
     "abracadabra:chiseled_ancient_stone_brick_slab",
     "abracadabra:cracked_ancient_stone_brick_slab",
-    "abracadabra:polished_ancient_stone_slab"
+    "abracadabra:polished_ancient_stone_slab",
+    "abracadabra:time_crystal_block",
+    "abracadabra:budding_time_crystal",
+    "abracadabra:small_time_crystal_bud",
+    "abracadabra:medium_time_crystal_bud",
+    "abracadabra:large_time_crystal_bud",
+    "abracadabra:time_crystal_cluster",
+    "abracadabra:forger"
   ]
 }

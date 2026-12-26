@@ -9,6 +9,7 @@ import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
+import net.bentleybear.abracadabra.registry.ModCrystals;
 import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.bentleybear.abracadabra.registry.ModTweaks;
 import net.bentleybear.abracadabra.registry.ModItems;
@@ -36,6 +37,7 @@ public class Abracadabra {
 
         ModBlocks.register();
         ModTweaks.register();
+        ModCrystals.register();
         ModCompressedBlocks.register();
         ModEquipment.register();
         ModFluids.register(modEventBus);
@@ -233,6 +235,8 @@ public class Abracadabra {
                             output.accept(ModBlocks.UNOBTAINIUM_GROWTH_UPGRADE.get());
                             output.accept(ModAbilities.POTION_CANISTER.get());
                             Gadgets.items().forEach(item -> output.accept(item.get()));
+                            output.accept(ModCrystals.TIME_SHARD.get());
+                            ModCrystals.ITEMS.forEach(item -> output.accept(item.get()));
                             Machines.items().forEach(item -> output.accept(item.get()));
                             output.accept(ModAbilities.BLANK.get());
                             ModAbilities.UPGRADES.values().forEach(item -> output.accept(item.get()));
