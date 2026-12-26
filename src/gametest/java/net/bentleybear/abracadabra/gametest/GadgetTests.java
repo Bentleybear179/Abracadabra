@@ -254,8 +254,8 @@ final class GadgetTests {
             ServerPlayer player = player(helper, 4.5, 1, 5.5);
             ItemStack wand = charged(Gadgets.ECLIPSEGATE_WAND.get());
             player.setItemInHand(InteractionHand.MAIN_HAND, wand);
-            helper.assertTrue(WandItem.usedBy(wand, Ability.AIR_BURST, ModAbilities.LEFT_CLICK), "not on left-click");
-            helper.assertFalse(WandItem.usedBy(wand, Ability.AIR_BURST, ModAbilities.RIGHT_CLICK), "on right-click too");
+            helper.assertTrue(ModAbilities.usedBy(wand, Ability.AIR_BURST, ModAbilities.LEFT_CLICK), "not on left-click");
+            helper.assertFalse(ModAbilities.usedBy(wand, Ability.AIR_BURST, ModAbilities.RIGHT_CLICK), "on right-click too");
             ActiveAbilities.activate(player, wand, Ability.AIR_BURST);
             helper.assertTrue(Math.abs(player.getDeltaMovement().x - 5.5) < 0.1, "moved " + player.getDeltaMovement());
             helper.assertTrue(WandItem.power(wand) == 100_000 - 8 * 250, "power left: " + WandItem.power(wand));

@@ -1,5 +1,12 @@
 package net.bentleybear.abracadabra.client;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.components.AbstractButton;
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +40,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 /**
  * Just Dire Things style tool settings. The selected item is at the top left with its
  * ability icons below it: left-click an icon to switch it on or off (grey = off), and
- * right-click it to bind a key. Your inventory is underneath; click another item that
+ * right-click it for how strong it is and how it is used. Your inventory is underneath; click another item that
  * has upgrades to configure it instead.
  */
 public class AbilitySettingsScreen extends Screen {
@@ -41,7 +48,6 @@ public class AbilitySettingsScreen extends Screen {
     private static final Identifier BACKGROUND = texture("tool_settings");
     private static final int PANEL_WIDTH = 176;
     private static final int PANEL_HEIGHT = 201;
-    private static final int ICONS_PER_ROW = 9;
     private static final int OFF_TINT = 0xFF545454;
 
     /** Where each inventory slot is drawn on the background: index, x, y. */
@@ -57,13 +63,12 @@ public class AbilitySettingsScreen extends Screen {
     private int left;
     private int top;
     private int selectedSlot;
-    /** The ability picked with right-click: shows its key box, and the slider for Fortune. */
-    private Ability selectedAbility;
+    /** The ability picked with right-click: shows its slider and buttons. */
+    private @Nullable Ability selectedAbility;
+    /** Waiting for a key for the picked ability. */
     private boolean listening;
-    /** How far the inventory is pushed down to make room for the slider. */
-    private int extra;
-    /** The Fortune slider, if the selected item has Fortune, and what the screen was built for. */
-    private LevelSlider slider;
+    private @Nullable LevelSlider slider;
+    /** What the widgets were made for. */
     private String builtFor = "";
 
     public AbilitySettingsScreen(int selectedSlot) {
@@ -107,14 +112,6 @@ public class AbilitySettingsScreen extends Screen {
         return list;
     }
 
-    private int iconX(int i) {
-        return left + 5 + 18 * (i % ICONS_PER_ROW);
-    }
-
-    private int iconY(int i) {
-        return top + 25 + 18 * (i / ICONS_PER_ROW);
-    }
-
     private static boolean inside(double mouseX, double mouseY, int x, int y, int w, int h) {
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
@@ -128,156 +125,151 @@ public class AbilitySettingsScreen extends Screen {
                 : InputConstants.Type.MOUSE.getOrCreate(-2 - code).getDisplayName();
     }
 
-    // The settings of a wand's ability are in the same places as in Just Dire Things: the slider next to the item, then
-    // how it is used and the key, and the two switches below those.
-    private static final int WAND_BUTTON_X = 130;
-    private static final int WAND_BUTTON_Y = 7;
-
-    /** The button at a column and row of the four at the top right, or -1: 0 how it's used, 1 key, 2 where it works, 3 preview. */
-    private int wandButton(double mouseX, double mouseY) {
-        for (int i = 0; i < 4; i++) {
-            if (showsWandButton(i) && inside(mouseX, mouseY, wandButtonX(i), wandButtonY(i), 16, 16)) return i;
-        }
-        return -1;
-    }
-
-    private int wandButtonX(int i) {
-        return left + WAND_BUTTON_X + 18 * (i % 2);
-    }
-
-    private int wandButtonY(int i) {
-        return top + WAND_BUTTON_Y + 18 * (i / 2);
-    }
-
-    private boolean showsWandButton(int i) {
-        if (selectedAbility == null || !selectedAbility.isWandAbility()) return false;
-        return switch (i) {
-            case 0 -> selectedAbility.usedWithKey();
-            case 1, 2 -> usesKey() || !selectedAbility.usedWithKey();
-            default -> selectedAbility == Ability.VOID_SHIFT;
-        };
-    }
-
-    /** Whether the picked wand ability has a key of its own, or is about to get one. */
-    private boolean usesKey() {
-        Abilities keys = ModAbilities.keys(selected());
-        return listening || keys.has(selectedAbility) && keys.setting(selectedAbility) != ModAbilities.LEFT_CLICK;
-    }
-
-    private void clickWandButton(int button) {
-        switch (button) {
-            case 0 -> {
-                // Right-click, left-click, own key and round again.
-                if (usesKey()) {
-                    bind(-1);
-                } else if (ModAbilities.keys(selected()).has(selectedAbility)) {
-                    listening = true;
-                } else {
-                    bind(ModAbilities.LEFT_CLICK);
-                }
-            }
-            case 1 -> listening = !listening;
-            default -> ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Option(selectedSlot, selectedAbility,
-                    button == 2 ? ModAbilities.ANYWHERE : ModAbilities.HIDE_PREVIEW));
-        }
-    }
-
-    private void drawWandButtons(GuiGraphicsExtractor graphics, Abilities keys, int mouseX, int mouseY) {
-        ItemStack wand = selected();
-        boolean anywhere = ModAbilities.hasOption(wand, selectedAbility, ModAbilities.ANYWHERE);
-        boolean hidden = ModAbilities.hasOption(wand, selectedAbility, ModAbilities.HIDE_PREVIEW);
-        String click = usesKey() ? "click_sneak" : keys.has(selectedAbility) ? "click_left" : "click_right";
-        for (int i = 0; i < 4; i++) {
-            if (!showsWandButton(i)) continue;
-            String icon = switch (i) {
-                case 0 -> click;
-                case 1 -> "click_hold";
-                case 2 -> anywhere ? "notreequireequipped" : "requireequipped";
-                default -> hidden ? "hide_preview" : "show_preview";
-            };
-            int x = wandButtonX(i);
-            int y = wandButtonY(i);
-            boolean dark = i == 1 && !listening;
-            graphics.blit(GuiPipeline.TEXTURED, texture("wand/" + icon), x, y, 0, 0, 16, 16, 16, 16, dark ? OFF_TINT : -1);
-            if (!inside(mouseX, mouseY, x, y, 16, 16)) continue;
-            graphics.fill(x, y, x + 16, y + 16, 0x40FFFFFF);
-            List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable("screen.abracadabra.wand." + switch (i) {
-                case 0 -> click;
-                case 1 -> listening ? "press_key" : "set_key";
-                case 2 -> anywhere ? "anywhere" : "equipped";
-                default -> hidden ? "hide_preview" : "show_preview";
-            }));
-            if (i == 1) {
-                lines.add((keys.has(selectedAbility) ? Component.translatable("screen.abracadabra.bound_key", keyName(keys.setting(selectedAbility)))
-                        : Component.translatable("screen.abracadabra.no_key")).withStyle(ChatFormatting.GRAY));
-            }
-            graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
-        }
-    }
-
-    private void bind(int code) {
-        // A wand ability without a key is used by right-clicking.
-        if (selectedAbility.isWandAbility() && code == ModAbilities.RIGHT_CLICK) code = -1;
-        ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Bind(selectedSlot, selectedAbility, code));
-        listening = false;
-    }
-
-    // The key box at the top right, shown for the ability picked with right-click.
-    private int keyBoxX() {
-        return left + 120;
-    }
-
-    private int keyBoxY() {
-        return top + 5;
-    }
+    // --------------------------------------------------
+    // LAYOUT, as in Just Dire Things: the slider next to the item, buttons for how the ability is used to the right,
+    // and the abilities in two rows
+    // --------------------------------------------------
 
     @Override
     protected void init() {
         slider = null;
-        if (selectedSlot >= 0 && selectedAbility != null && !ModAbilities.get(selected()).has(selectedAbility)) selectedAbility = null;
-        builtFor = buildKey();
-        int max = selectedSlot >= 0 && selectedAbility != null ? ModAbilities.maxSetting(selected(), selectedAbility) : 0;
-        boolean showSlider = max > 1 && selectedAbility.hasSlider();
-        if (showSlider && selectedAbility.isWandAbility()) {
-            extra = 0;
-            left = (width - PANEL_WIDTH) / 2;
-            top = (height - PANEL_HEIGHT) / 2;
-            slider = addRenderableWidget(new LevelSlider(left + 25, top + 7, 100, 15, selectedAbility, 1, max, level(selectedAbility)));
-            return;
-        }
-        // The slider goes under the last row of icons, and the inventory moves down to make room for it.
-        int sliderY = showSlider ? 25 + 18 * ((abilities().size() - 1) / ICONS_PER_ROW) + 20 : 0;
-        extra = showSlider ? Math.max(20, sliderY + 22 - 63) : 0;
         left = (width - PANEL_WIDTH) / 2;
-        top = (height - PANEL_HEIGHT - extra) / 2;
-        if (showSlider) {
-            slider = addRenderableWidget(new LevelSlider(left + 5, top + sliderY, 166, 16, selectedAbility, 0, max, level(selectedAbility)));
+        top = (height - PANEL_HEIGHT) / 2;
+        builtFor = buildKey();
+        if (selectedSlot < 0) return;
+        List<Ability> abilities = abilities();
+        if (!abilities.contains(selectedAbility)) selectedAbility = null;
+        for (int i = 0; i < abilities.size(); i++) {
+            addRenderableWidget(new AbilityButton(abilities.get(i), left + 5 + 18 * (i / 2), top + 25 + 18 * (i % 2)));
         }
+        if (selectedAbility == null) return;
+        int max = ModAbilities.maxSetting(selected(), selectedAbility);
+        if (selectedAbility.hasSlider() && max > 1) {
+            slider = addRenderableWidget(new LevelSlider(left + 25, top + 7, 100, 15, selectedAbility, max));
+        }
+        for (Option option : Option.values()) addRenderableWidget(new OptionButton(option));
     }
 
-    /** What the slider shows: 0 for Fortune that is off, but wand abilities still show the level they are set to. */
-    private int level(Ability ability) {
-        int setting = ModAbilities.get(selected()).setting(ability);
-        return ability.isWandAbility() ? Math.abs(setting) : Math.max(0, setting);
-    }
-
-    /** Changes when the selected item, the selected ability or the number of Fortune upgrades changes, so the screen is rebuilt. */
+    /** Changes when the widgets have to be made anew. */
     private String buildKey() {
         if (selectedSlot < 0 || player() == null) return "";
-        return selectedSlot + ":" + selectedAbility + ":" + ModAbilities.upgrades(selected(), Ability.FORTUNE) + ":" + abilities().size();
+        return selectedSlot + ":" + selectedAbility + ":" + abilities()
+                + (selectedAbility == null ? "" : ModAbilities.maxSetting(selected(), selectedAbility));
     }
 
-    /** Fortune from 0 (off) up to the number of Fortune upgrades installed, or how strong a wand's ability is. */
+    /** Close if the selected item is gone; pick another if it was swapped for one without upgrades. */
+    @Override
+    public void tick() {
+        if (player() == null) {
+            onClose();
+            return;
+        }
+        if (!hasAbilities(selected())) {
+            select(firstSlot(player()));
+            if (selectedSlot < 0) {
+                onClose();
+                return;
+            }
+        }
+        if (!buildKey().equals(builtFor)) rebuildWidgets();
+        else if (slider != null) slider.sync();
+    }
+
+    private void select(int slot) {
+        selectedSlot = slot;
+        selectedAbility = null;
+        listening = false;
+    }
+
+    // --------------------------------------------------
+    // ABILITIES
+    // --------------------------------------------------
+
+    /** Left-click switches an ability on or off, right-click (or shift) shows its settings. Dark when off. */
+    private class AbilityButton extends AbstractButton {
+
+        private final Ability ability;
+
+        AbilityButton(Ability ability, int x, int y) {
+            super(x, y, 16, 16, ability.displayName());
+            this.ability = ability;
+        }
+
+        @Override
+        protected boolean isValidClickButton(MouseButtonInfo button) {
+            return button.isLeftMouse() || button.isRightMouse();
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            use(event.isRightMouse());
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            use(input.hasShiftDown());
+        }
+
+        /** The other widgets follow on the next tick. */
+        private void use(boolean settings) {
+            if (settings) {
+                selectedAbility = selectedAbility == ability ? null : ability;
+                listening = false;
+            } else {
+                ClientPacketDistributor.sendToServer(new ToggleAbilityPayload(selectedSlot, ability));
+            }
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            int setting = ModAbilities.get(selected()).setting(ability);
+            graphics.blit(GuiPipeline.TEXTURED, icon(ability, setting), getX(), getY(), 0, 0, 16, 16, 16, 16, setting > 0 ? -1 : OFF_TINT);
+            if (ability == selectedAbility) graphics.outline(getX() - 1, getY() - 1, 18, 18, 0xFFFFD700);
+            if (!isHovered()) return;
+            graphics.fill(getX(), getY(), getX() + 16, getY() + 16, 0x40FFFFFF);
+            graphics.setTooltipForNextFrame(font, tooltip(setting), Optional.empty(), graphics.mouseX(), graphics.mouseY());
+        }
+
+        private List<Component> tooltip(int setting) {
+            List<Component> lines = new ArrayList<>();
+            lines.add(ability.displayName().copy().withStyle(ChatFormatting.GOLD).append(Component.literal(": ")
+                    .append(ability.settingName(setting)).withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
+            lines.add(Component.translatable("ability.abracadabra." + ability.id() + ".desc").withStyle(ChatFormatting.GRAY));
+            if (ability.cooldownSeconds() > 0) {
+                lines.add(Component.translatable(ability.usedWithKey() ? "screen.abracadabra.active" : "screen.abracadabra.automatic",
+                        ability.cooldownSeconds()).withStyle(ChatFormatting.YELLOW));
+            }
+            if (ability.maxUpgrades() > 1) {
+                lines.add(Component.translatable("screen.abracadabra.upgrades", ModAbilities.upgrades(selected(), ability), ability.maxUpgrades())
+                        .withStyle(ChatFormatting.GRAY));
+            }
+            Click click = click(ability);
+            lines.add(click == Click.KEY ? keyLine(ability) : click.text().withStyle(ChatFormatting.AQUA));
+            lines.add(Component.translatable("screen.abracadabra.ability_hint").withStyle(ChatFormatting.DARK_GRAY));
+            return lines;
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+
+    /** The level an ability is set to, also while it is off. */
+    private int level(Ability ability) {
+        return Math.max(1, Math.abs(ModAbilities.get(selected()).setting(ability)));
+    }
+
+    /** How strong an ability is, for those with more than a few steps. Moving it switches the ability on. */
     private class LevelSlider extends ExtendedSlider {
 
         private final Ability ability;
         private int sent;
 
-        LevelSlider(int x, int y, int width, int height, Ability ability, int min, int max, int level) {
-            super(x, y, width, height, Component.empty(), Component.empty(), min, max, level, 1, 0, true);
+        LevelSlider(int x, int y, int width, int height, Ability ability, int max) {
+            super(x, y, width, height, Component.empty(), Component.empty(), 1, max, level(ability), 1, 0, true);
             this.ability = ability;
-            this.sent = level;
+            this.sent = level(ability);
             updateMessage();
         }
 
@@ -296,8 +288,9 @@ public class AbilitySettingsScreen extends Screen {
             }
         }
 
-        /** Follow changes made by clicking the icon. */
-        void sync(int level) {
+        /** Follow changes made elsewhere. */
+        void sync() {
+            int level = level(ability);
             if (level != sent) {
                 sent = level;
                 setValue(level);
@@ -305,114 +298,154 @@ public class AbilitySettingsScreen extends Screen {
         }
     }
 
-    /** Close if the selected item is gone; pick another if it was swapped for one without upgrades. */
-    @Override
-    public void tick() {
-        if (player() == null) {
-            onClose();
-            return;
-        }
-        if (!hasAbilities(selected())) {
-            selectedSlot = firstSlot(player());
-            selectedAbility = null;
-            listening = false;
-            if (selectedSlot < 0) {
-                onClose();
-                return;
-            }
-        }
-        if (!buildKey().equals(builtFor)) {
-            rebuildWidgets();
-        } else if (slider != null) {
-            slider.sync(level(slider.ability));
+    // --------------------------------------------------
+    // HOW THE PICKED ABILITY IS USED
+    // --------------------------------------------------
+
+    private enum Click {
+        RIGHT, LEFT, KEY;
+
+        MutableComponent text() {
+            return Component.translatable("screen.abracadabra.ability.click_" + name().toLowerCase(Locale.ROOT));
         }
     }
 
+    private Click click(Ability ability) {
+        Abilities keys = ModAbilities.keys(selected());
+        if (!ability.usedWithClick() || listening && ability == selectedAbility) return Click.KEY;
+        return !keys.has(ability) ? Click.RIGHT : keys.setting(ability) == ModAbilities.LEFT_CLICK ? Click.LEFT : Click.KEY;
+    }
+
+    private Component keyLine(Ability ability) {
+        Abilities keys = ModAbilities.keys(selected());
+        return keys.has(ability) ? Component.translatable("screen.abracadabra.bound_key", keyName(keys.setting(ability))).withStyle(ChatFormatting.AQUA)
+                : Component.translatable("screen.abracadabra.no_key").withStyle(ChatFormatting.DARK_GRAY);
+    }
+
+    /** Sets the picked ability's key; -1 removes it. */
+    private void bind(int code) {
+        // Without a key, a right-click uses it.
+        if (selectedAbility.usedWithClick() && code == ModAbilities.RIGHT_CLICK) code = -1;
+        ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Bind(selectedSlot, selectedAbility, code));
+        listening = false;
+    }
+
+    /** The buttons at the top right, in two columns. */
+    private enum Option {
+        CLICK, KEY, ANYWHERE, PREVIEW
+    }
+
+    private class OptionButton extends AbstractButton {
+
+        private final Option option;
+        private final Ability ability = selectedAbility;
+
+        OptionButton(Option option) {
+            super(left + 130 + 18 * (option.ordinal() % 2), top + 7 + 18 * (option.ordinal() / 2), 16, 16, Component.empty());
+            this.option = option;
+            update();
+        }
+
+        /** Shown only where it does something. */
+        void update() {
+            boolean key = click(ability) == Click.KEY;
+            visible = switch (option) {
+                case CLICK -> ability.usedWithClick();
+                case KEY -> key;
+                case ANYWHERE -> key && ability.isHeld();
+                case PREVIEW -> ability == Ability.VOID_SHIFT;
+            };
+            setMessage(Component.translatable("screen.abracadabra.ability." + state()));
+        }
+
+        private boolean has(int flag) {
+            return ModAbilities.hasOption(selected(), ability, flag);
+        }
+
+        private String state() {
+            return switch (option) {
+                case CLICK -> "click_" + click(ability).name().toLowerCase(Locale.ROOT);
+                case KEY -> listening ? "press_key" : "set_key";
+                case ANYWHERE -> has(ModAbilities.ANYWHERE) ? "anywhere" : "equipped";
+                case PREVIEW -> has(ModAbilities.HIDE_PREVIEW) ? "hide_preview" : "show_preview";
+            };
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            if (ability != selectedAbility) return;
+            switch (option) {
+                case CLICK -> {
+                    // Right-click, left-click, own key and round again.
+                    switch (click(ability)) {
+                        case RIGHT -> bind(ModAbilities.LEFT_CLICK);
+                        case LEFT -> listening = true;
+                        case KEY -> bind(-1);
+                    }
+                }
+                case KEY -> listening = !listening;
+                case ANYWHERE -> flip(ModAbilities.ANYWHERE);
+                case PREVIEW -> flip(ModAbilities.HIDE_PREVIEW);
+            }
+        }
+
+        private void flip(int flag) {
+            ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Option(selectedSlot, ability, flag));
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            boolean dark = option == Option.KEY && !listening;
+            graphics.blit(GuiPipeline.TEXTURED, texture("ability_option/" + (option == Option.KEY ? "key" : state())), getX(), getY(), 0, 0, 16, 16, 16, 16,
+                    dark ? OFF_TINT : -1);
+            if (!isHovered()) return;
+            graphics.fill(getX(), getY(), getX() + 16, getY() + 16, 0x40FFFFFF);
+            List<Component> lines = new ArrayList<>();
+            lines.add(getMessage());
+            if (option == Option.KEY) lines.add(keyLine(ability));
+            graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+
+    // --------------------------------------------------
+    // DRAWING
+    // --------------------------------------------------
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics) {
-        int mouseX = graphics.mouseX();
-        int mouseY = graphics.mouseY();
         super.extractBackground(graphics);
-        // Top part, a stretched plain strip for the slider room, then the inventory part.
-        int split = 63;
-        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, left, top, 0, 0, PANEL_WIDTH, split, 256, 256);
-        if (extra > 0) {
-            graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, left, top + split, 0, 40, PANEL_WIDTH, extra, PANEL_WIDTH, 1, 256, 256);
-        }
-        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, left, top + split + extra, 0, split, PANEL_WIDTH, PANEL_HEIGHT - split, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, left, top, 0, 0, PANEL_WIDTH, PANEL_HEIGHT, 256, 256);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-        int mouseX = graphics.mouseX();
-        int mouseY = graphics.mouseY();
+        for (var child : children()) {
+            if (child instanceof OptionButton button) button.update();
+        }
         super.extractRenderState(graphics);
         if (selectedSlot < 0) return;
+
+        // The item, and its name or the picked ability's unless the slider is there.
         ItemStack tool = selected();
-
-        // The selected item and its name.
         graphics.item(tool, left + 5, top + 5);
-        boolean wandSlider = slider != null && slider.ability.isWandAbility();
-        if (!wandSlider) graphics.text(font, font.plainSubstrByWidth(tool.getHoverName().getString(), 92), left + 25, top + 9, 0xFF404040, false);
-
-        // Ability icons, grey when off.
-        Abilities settings = ModAbilities.get(tool);
-        Abilities keys = ModAbilities.keys(tool);
-        List<Ability> abilities = abilities();
-        for (int i = 0; i < abilities.size(); i++) {
-            Ability ability = abilities.get(i);
-            int setting = settings.setting(ability);
-            int x = iconX(i);
-            int y = iconY(i);
-            graphics.blit(GuiPipeline.TEXTURED, icon(ability, setting), x, y, 0, 0, 16, 16, 16, 16,
-                    setting > 0 ? -1 : OFF_TINT);
-            if (ability == selectedAbility) graphics.outline(x - 1, y - 1, 18, 18, 0xFFFFD700);
-            if (inside(mouseX, mouseY, x, y, 16, 16)) {
-                graphics.fill(x, y, x + 16, y + 16, 0x40FFFFFF);
-                List<Component> lines = new ArrayList<>();
-                lines.add(ability.displayName().copy().withStyle(ChatFormatting.GOLD).append(Component.literal(": ")
-                        .append(ability.settingName(setting)).withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
-                lines.add(Component.translatable("ability.abracadabra." + ability.id() + ".desc").withStyle(ChatFormatting.GRAY));
-                if (ability.cooldownSeconds() > 0) {
-                    lines.add(Component.translatable(ability.usedWithKey() ? "screen.abracadabra.active" : "screen.abracadabra.automatic",
-                            ability.cooldownSeconds()).withStyle(ChatFormatting.YELLOW));
-                }
-                if (ability.maxUpgrades() > 1) {
-                    lines.add(Component.translatable("screen.abracadabra.upgrades", ModAbilities.upgrades(tool, ability), ability.maxUpgrades())
-                            .withStyle(ChatFormatting.GRAY));
-                }
-                lines.add(ability.isWandAbility() && ability.usedWithKey() && (!keys.has(ability) || keys.setting(ability) == ModAbilities.LEFT_CLICK)
-                        ? Component.translatable("screen.abracadabra.wand." + (keys.has(ability) ? "click_left" : "click_right")).withStyle(ChatFormatting.AQUA)
-                        : keys.has(ability) ? Component.translatable("screen.abracadabra.bound_key", keyName(keys.setting(ability))).withStyle(ChatFormatting.AQUA)
-                        : Component.translatable("screen.abracadabra.no_key").withStyle(ChatFormatting.DARK_GRAY));
-                lines.add(Component.translatable("screen.abracadabra.ability_hint").withStyle(ChatFormatting.DARK_GRAY));
-                graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
-            }
-        }
-
-        // The key box for the ability being bound.
-        if (selectedAbility != null && selectedAbility.isWandAbility()) {
-            drawWandButtons(graphics, keys, mouseX, mouseY);
-        } else if (selectedAbility != null) {
-            int x = keyBoxX();
-            int y = keyBoxY();
-            boolean hovered = inside(mouseX, mouseY, x, y, 51, 16);
-            graphics.fill(x, y, x + 51, y + 16, listening ? 0xFF3A3A10 : hovered ? 0xFF505050 : 0xFF2A2A2A);
-            graphics.outline(x, y, 51, 16, listening ? 0xFFFFD700 : 0xFF000000);
-            Component label = listening ? Component.literal("> ? <")
-                    : keys.has(selectedAbility) ? keyName(keys.setting(selectedAbility)) : Component.translatable("screen.abracadabra.key_none");
-            graphics.centeredText(font, font.plainSubstrByWidth(label.getString(), 47), x + 26, y + 4, listening ? 0xFFFFD700 : 0xFFFFFFFF);
-            if (hovered) {
-                graphics.setTooltipForNextFrame(font, Component.translatable("screen.abracadabra.key_hint", selectedAbility.displayName()), mouseX, mouseY);
-            }
+        if (slider == null) {
+            Component name = selectedAbility == null ? tool.getHoverName() : selectedAbility.displayName();
+            graphics.text(font, shortened(name, selectedAbility == null ? 146 : 102), left + 25, top + 9, 0xFF404040, false);
         }
 
         // The inventory: items without upgrades are dimmed, the selected one is highlighted.
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         Inventory inventory = player().getInventory();
         for (int[] slot : SLOTS) {
             ItemStack stack = inventory.getItem(slot[0]);
             int x = left + slot[1];
-            int y = top + slot[2] + extra;
+            int y = top + slot[2];
             graphics.item(stack, x, y);
             graphics.itemDecorations(font, stack, x, y);
             if (slot[0] == selectedSlot) {
@@ -427,56 +460,34 @@ public class AbilitySettingsScreen extends Screen {
         }
     }
 
+    private String shortened(Component text, int width) {
+        String whole = text.getString();
+        return font.width(whole) <= width ? whole : font.plainSubstrByWidth(whole, width - font.width("...")).stripTrailing() + "...";
+    }
+
+    // --------------------------------------------------
+    // INPUT
+    // --------------------------------------------------
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
-        if (selectedSlot < 0) return super.mouseClicked(event, doubleClick);
-        int wandButton = wandButton(mouseX, mouseY);
-        if (wandButton >= 0) {
-            clickWandButton(wandButton);
-            click();
-            return true;
-        }
-        if (listening && selectedAbility != null) {
+        // While waiting for a key any click is bound, except on the buttons that stop the waiting.
+        if (listening && selectedAbility != null
+                && children().stream().noneMatch(child -> child instanceof OptionButton button && button.isMouseOver(mouseX, mouseY))) {
             bind(ModAbilities.mouseCode(event.button()));
             return true;
         }
-
-        List<Ability> abilities = abilities();
-        for (int i = 0; i < abilities.size(); i++) {
-            if (!inside(mouseX, mouseY, iconX(i), iconY(i), 16, 16)) continue;
-            Ability ability = abilities.get(i);
-            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
-                // Right-click picks the ability (or unpicks it), showing its key box and slider.
-                selectedAbility = selectedAbility == ability ? null : ability;
-                listening = false;
-                rebuildWidgets();
-            } else {
-                ClientPacketDistributor.sendToServer(new ToggleAbilityPayload(selectedSlot, ability));
-            }
-            click();
-            return true;
-        }
-
-        if (selectedAbility != null && !selectedAbility.isWandAbility() && inside(mouseX, mouseY, keyBoxX(), keyBoxY(), 51, 16)) {
-            listening = !listening;
-            click();
-            return true;
-        }
-
         for (int[] slot : SLOTS) {
-            if (inside(mouseX, mouseY, left + slot[1], top + slot[2] + extra, 16, 16)
+            if (inside(mouseX, mouseY, left + slot[1], top + slot[2], 16, 16)
                     && slot[0] != selectedSlot && hasAbilities(player().getInventory().getItem(slot[0]))) {
-                selectedSlot = slot[0];
-                selectedAbility = null;
-                listening = false;
+                select(slot[0]);
                 rebuildWidgets();
-                click();
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
                 return true;
             }
         }
-        listening = false;
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -492,10 +503,6 @@ public class AbilitySettingsScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
-    }
-
-    private static void click() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     /** Dim the world like an inventory screen instead of blurring it. */

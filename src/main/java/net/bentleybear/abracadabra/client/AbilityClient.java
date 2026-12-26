@@ -1,5 +1,6 @@
 package net.bentleybear.abracadabra.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,7 +45,7 @@ public final class AbilityClient {
     private AbilityClient() {
     }
 
-    /** Sneak-right-clicking upgraded gear opens the settings screen on that item. */
+    /** Sneak-right-clicking upgraded gear opens the settings screen on that item, and scanners draw what they find. */
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
         ModAbilities.openSettings = hand -> {
@@ -52,6 +53,10 @@ public final class AbilityClient {
             if (minecraft.player == null || minecraft.gui.screen() != null) return;
             int slot = hand == InteractionHand.MAIN_HAND ? minecraft.player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
             minecraft.gui.setScreen(new AbilitySettingsScreen(slot));
+        };
+        ModAbilities.showScan = (player, ability) -> {
+            if (ability == Ability.ORE_SCANNER) OreScanner.start(player, 12, 200);
+            if (ability == Ability.MOB_SCANNER) MobScanner.start(player);
         };
     }
 
@@ -67,6 +72,40 @@ public final class AbilityClient {
         if (event.getAction() == InputConstants.PRESS) pressed(ModAbilities.mouseCode(event.getButton()));
     }
 
+    /** The attack key is still down since it last used an ability. */
+    private static boolean held;
+
+    /**
+     * Abilities set to left-click are used once per click. A wand does that instead of hitting or breaking something,
+     * a tool on top of it, without a complaint if the ability is on cooldown. Not while sneaking.
+     */
+    @SubscribeEvent
+    static void onAttack(InputEvent.InteractionKeyMappingTriggered event) {
+        Player player = Minecraft.getInstance().player;
+        if (!event.isAttack() || player == null || player.isShiftKeyDown()) return;
+        ItemStack stack = player.getMainHandItem();
+        boolean used = false;
+        for (Ability ability : ModAbilities.get(stack).settings().keySet()) {
+            if (!ModAbilities.usedBy(stack, ability, ModAbilities.LEFT_CLICK)
+                    || ModAbilities.cooldownLeft(stack, ability, player.level().getGameTime()) > 0) continue;
+            used = true;
+            if (held) continue;
+            ModAbilities.showScan.accept(player, ability);
+            ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Activate(player.getInventory().getSelectedSlot(), ability));
+        }
+        if (!used) return;
+        if (stack.getItem() instanceof WandItem) {
+            event.setCanceled(true);
+            event.setSwingHand(!held);
+        }
+        held = true;
+    }
+
+    @SubscribeEvent
+    static void onClientTick(ClientTickEvent.Post event) {
+        if (!Minecraft.getInstance().options.keyAttack.isDown()) held = false;
+    }
+
     private static void pressed(int code) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
@@ -74,14 +113,13 @@ public final class AbilityClient {
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot <= Inventory.SLOT_OFFHAND; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            // Items in use, and wands with an ability that works from anywhere in the inventory.
+            // Items in use, and those with an ability that works from anywhere in the inventory.
             boolean equipped = slot == inventory.getSelectedSlot() || slot >= Inventory.INVENTORY_SIZE;
-            if (!equipped && !(stack.getItem() instanceof WandItem)) continue;
             for (var entry : ModAbilities.keys(stack).settings().entrySet()) {
                 Ability ability = entry.getKey();
                 if (entry.getValue() != code || !ModAbilities.get(stack).has(ability)) continue;
-                // Wands handle these two themselves (WandClient, WandItem).
-                if (ability.isWandAbility() && (code == ModAbilities.LEFT_CLICK || code == ModAbilities.RIGHT_CLICK)) continue;
+                // These two only count while playing with the item in hand: onAttack, ActiveAbilities.rightClick and WandItem.
+                if (ability.usedWithClick() && (code == ModAbilities.LEFT_CLICK || code == ModAbilities.RIGHT_CLICK)) continue;
                 if (!equipped && !ModAbilities.hasOption(stack, ability, ModAbilities.ANYWHERE)) continue;
                 if (!ability.usedWithKey()) {
                     ClientPacketDistributor.sendToServer(new ToggleAbilityPayload(slot, ability));
@@ -89,8 +127,7 @@ public final class AbilityClient {
                 }
                 // Active abilities: the server checks the cooldown; the ore scanners also draw here.
                 if (ModAbilities.isOn(stack, ability) && ModAbilities.cooldownLeft(stack, ability, player.level().getGameTime()) == 0) {
-                    if (ability == Ability.ORE_SCANNER) OreScanner.start(player, 12, 200);
-                    if (ability == Ability.MOB_SCANNER) MobScanner.start(player);
+                    ModAbilities.showScan.accept(player, ability);
                 }
                 ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Activate(slot, ability));
             }

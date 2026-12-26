@@ -243,11 +243,18 @@ public final class MiningAbilities {
         event.setCancellationResult(InteractionResult.SUCCESS_SERVER);
     }
 
-    /** Sneak-right-clicking upgraded gear in the air opens the settings screen (instead of equipping armor). */
+    /**
+     * Sneak-right-clicking upgraded gear in the air opens the settings screen (instead of equipping armor), and
+     * right-clicking a tool uses its abilities. A block that does something when clicked goes first.
+     */
     @SubscribeEvent
     static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         if (opensSettings(event.getEntity(), event.getItemStack(), event.getLevel(), null)) {
             openSettings(event.getLevel(), event.getHand());
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+        } else if (event.getHand() == InteractionHand.MAIN_HAND && !event.getEntity().isShiftKeyDown() && !event.getEntity().isSpectator()
+                && ActiveAbilities.rightClick(event.getEntity(), event.getItemStack())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
         }

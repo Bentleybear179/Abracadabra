@@ -66,19 +66,12 @@ public class WandItem extends Item {
     // USING IT
     // --------------------------------------------------
 
-    /** Whether a click with this button code uses an ability; without a key, a right-click does. */
-    public static boolean usedBy(ItemStack wand, Ability ability, int code) {
-        Abilities keys = ModAbilities.keys(wand);
-        return ability.usedWithKey() && ModAbilities.isOn(wand, ability)
-                && (keys.has(ability) ? keys.setting(ability) : ModAbilities.RIGHT_CLICK) == code;
-    }
-
     /** Sneak-right-clicking opens the settings before it gets here (MiningAbilities). */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
         ItemStack wand = context.getItemInHand();
-        if (player == null || player.isSecondaryUseActive() || !usedBy(wand, Ability.ECLIPSE_GATE, ModAbilities.RIGHT_CLICK)) return InteractionResult.PASS;
+        if (player == null || player.isSecondaryUseActive() || !ModAbilities.usedBy(wand, Ability.ECLIPSE_GATE, ModAbilities.RIGHT_CLICK)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer) {
             WandAbilities.eclipseGate(serverPlayer, wand, context.getClickedPos(), context.getClickedFace());
         }
@@ -92,7 +85,7 @@ public class WandItem extends Item {
         boolean used = false;
         for (Ability ability : strongest.keySet()) {
             // The gate needs a block, see useOn.
-            if (ability == Ability.ECLIPSE_GATE || !usedBy(wand, ability, ModAbilities.RIGHT_CLICK)) continue;
+            if (ability == Ability.ECLIPSE_GATE || !ModAbilities.usedBy(wand, ability, ModAbilities.RIGHT_CLICK)) continue;
             used = true;
             if (player instanceof ServerPlayer serverPlayer) WandAbilities.use(serverPlayer, wand, ability);
         }

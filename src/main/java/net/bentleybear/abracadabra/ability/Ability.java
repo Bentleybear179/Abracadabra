@@ -140,7 +140,10 @@ public enum Ability implements StringRepresentable {
 
     /** Whether its level is picked on a slider. It is remembered, as a negative number, while the ability is off. */
     public boolean hasSlider() {
-        return this == FORTUNE || isWandAbility() && settings > 1;
+        return switch (this) {
+            case FORTUNE, WALK_SPEED, RUN_SPEED, SWIM_SPEED, JUMP_BOOST -> true;
+            default -> isWandAbility() && settings > 1;
+        };
     }
 
     /** How many of this upgrade one item can take. Each extra Fortune upgrade adds a level, up to 10. */
@@ -164,6 +167,19 @@ public enum Ability implements StringRepresentable {
     /** Whether its key uses the ability instead of switching it on and off. Death Protection works by itself. */
     public boolean usedWithKey() {
         return cooldownSeconds() > 0 && this != DEATH_PROTECTION || isWandAbility() && this != LAVA_REPAIR;
+    }
+
+    /**
+     * Whether a right-click (unless set otherwise) or a left-click can use it as well as a key. Armor isn't held,
+     * and a right-click draws a bow.
+     */
+    public boolean usedWithClick() {
+        return usedWithKey() && (isWandAbility() || kinds.stream().anyMatch(GearKind::isTool));
+    }
+
+    /** Whether it goes on something held instead of worn, so its key can work from anywhere in the inventory. */
+    public boolean isHeld() {
+        return isWandAbility() || kinds.contains(GearKind.BOW) || kinds.stream().anyMatch(GearKind::isTool);
     }
 
     /** The ability this one is an upgraded version of, and replaces when installed (Ore X-ray replaces Ore Scanner). */
