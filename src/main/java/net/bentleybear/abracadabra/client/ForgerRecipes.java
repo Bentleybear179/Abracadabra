@@ -17,13 +17,13 @@ import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 
 /** The Forger's recipes, as the server sent them. */
 @EventBusSubscriber(modid = Abracadabra.MODID, value = Dist.CLIENT)
-final class ForgerRecipes {
+public final class ForgerRecipes {
 
     private ForgerRecipes() {
     }
 
     /** This mod's own first, then by id. */
-    static List<ForgingRecipe> all = List.of();
+    public static List<RecipeHolder<ForgingRecipe>> all = List.of();
 
     @SubscribeEvent
     static void onRecipesReceived(RecipesReceivedEvent event) {
@@ -32,7 +32,6 @@ final class ForgerRecipes {
                 .sorted(Comparator.comparing((RecipeHolder<ForgingRecipe> holder) ->
                                 !BuiltInRegistries.ITEM.getKey(holder.value().result().item().value()).getNamespace().equals(Abracadabra.MODID))
                         .thenComparing(holder -> holder.id().identifier().toString()))
-                .map(RecipeHolder::value)
                 .toList();
     }
 }

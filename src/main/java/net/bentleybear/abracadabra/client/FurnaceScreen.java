@@ -3,6 +3,7 @@ package net.bentleybear.abracadabra.client;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import net.bentleybear.abracadabra.furnace.FurnaceItem;
 import net.bentleybear.abracadabra.furnace.FurnaceMenu;
@@ -19,6 +20,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -168,6 +170,20 @@ public class FurnaceScreen extends AbstractContainerScreen<FurnaceMenu> {
         if (height > 0) graphics.blit(GuiPipeline.TEXTURED, MachineScreen.SLOT, x, y + 18 - height, 18, 36 - height, 18, height, 256, 256);
     }
 
+    /** The arrows, or a generator's flame, from the screen's corner. */
+    public List<Rect2i> recipeAreas() {
+        return switch (menu.mode()) {
+            case FURNACE -> List.of(area(82, 36, 24, 16));
+            case GENERATOR -> List.of(area(79, 43, 18, 18));
+            case FACTORY -> IntStream.range(0, TierFurnaceEntity.FACTORY_COLUMNS).filter(tier::hasFactorySlot)
+                    .mapToObj(column -> area(FurnaceMenu.columnX(column) + 1, 33, 15, 22)).toList();
+        };
+    }
+
+    private static Rect2i area(int x, int y, int width, int height) {
+        return new Rect2i(FurnaceMenu.LEFT + x, FurnaceMenu.PANEL_Y + y, width, height);
+    }
+
     private void furnace(GuiGraphicsExtractor graphics) {
         flame(graphics, 55, 35);
         int x = screenX(82);
@@ -202,6 +218,7 @@ public class FurnaceScreen extends AbstractContainerScreen<FurnaceMenu> {
             lines.add(Component.translatable("tooltip.abracadabra.furnace.speed", FurnaceItem.seconds(tier.cookTime)));
         }
         if (tier.batch > 1) lines.add(Component.translatable("tooltip.abracadabra.furnace.batch", tier.batch).withStyle(ChatFormatting.GRAY));
+        MachineScreen.recipeHint(lines);
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
 

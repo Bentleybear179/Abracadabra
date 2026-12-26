@@ -14,6 +14,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import org.jspecify.annotations.Nullable;
+
 /** A furnace's slots and settings, laid out like a machine's. Which slots there are changes with the augments. */
 public class FurnaceMenu extends AbstractContainerMenu {
 
@@ -100,6 +102,11 @@ public class FurnaceMenu extends AbstractContainerMenu {
 
     public TierFurnaceEntity.Mode mode() {
         return TierFurnaceEntity.mode(furnace);
+    }
+
+    /** Blasting, smoking or neither. */
+    public @Nullable Augment recipes() {
+        return TierFurnaceEntity.augment(furnace, TierFurnaceEntity.AUGMENT_RECIPES);
     }
 
     /** Whether a setting does something for what the furnace is now. */

@@ -96,6 +96,14 @@ config="${mod_id}.mixins.json"
     ordering="NONE"
     side="BOTH"
 
+# JEI shows the Forger's and the furnaces' recipes when it's installed.
+[[dependencies.${mod_id}]]
+    modId="jei"
+    type="optional"
+    versionRange="[32.5,)"
+    ordering="NONE"
+    side="BOTH"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.
