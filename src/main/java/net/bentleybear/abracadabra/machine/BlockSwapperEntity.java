@@ -117,8 +117,8 @@ class BlockSwapperEntity extends MachineBlockEntity {
         }
         MachineTarget target = MachineTarget.SWAPPER.get(get(MachineSetting.SWAP_ENTITIES));
         Vec3 way = Vec3.atLowerCornerOf(other.center()).subtract(Vec3.atLowerCornerOf(center()));
-        List<Entity> away = level.getEntitiesOfClass(Entity.class, area(), entity -> canSwap(entity, target));
-        List<Entity> back = there.getEntitiesOfClass(Entity.class, area().move(way), entity -> canSwap(entity, target));
+        List<Entity> away = level.getEntitiesOfClass(Entity.class, area(), entity -> canSwap(entity, target) && allows(entity));
+        List<Entity> back = there.getEntitiesOfClass(Entity.class, area().move(way), entity -> canSwap(entity, target) && allows(entity));
 
         int amount = blocks.size() + away.size() + back.size();
         if (amount == 0 || type.isAdvanced() && energy.getAmountAsInt() < amount * ENERGY_COST) return 0;

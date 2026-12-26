@@ -11,13 +11,15 @@ import net.bentleybear.abracadabra.client.UpgradeStationScreen;
 import net.bentleybear.abracadabra.entity.AlloyTrident;
 import net.bentleybear.abracadabra.entity.PiglichEntity;
 import net.bentleybear.abracadabra.fluid.ModFluids;
+import net.bentleybear.abracadabra.client.CreatureCatcherRenderers;
 import net.bentleybear.abracadabra.client.GadgetRenderers;
 import net.bentleybear.abracadabra.gadget.GunPortal;
 import net.bentleybear.abracadabra.gadget.PortalShot;
 import net.bentleybear.abracadabra.gadget.ThrownCreatureCatcher;
 import net.bentleybear.abracadabra.gadget.TimeAccelerator;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -60,14 +62,18 @@ public class AbracadabraClient {
     private static final DeferredRegister<MenuScreens.ScreenConstructor<?, ?>> MENU_SCREENS =
             DeferredRegister.create(ClientRegistries.MENU_SCREEN, Abracadabra.MODID);
 
+    private static final DeferredRegister<MapCodec<? extends SpecialModelRenderer.Unbaked<?>>> SPECIAL_MODELS =
+            DeferredRegister.create(ClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, Abracadabra.MODID);
+
     static {
+        SPECIAL_MODELS.register("caught_creature", () -> CreatureCatcherRenderers.Inside.Unbaked.MAP_CODEC);
         ENTITY_RENDERERS.register("piglich", () -> (EntityRendererProvider<PiglichEntity>) PiglichRenderer::new);
         ENTITY_RENDERERS.register("alloy_trident", () -> (EntityRendererProvider<AlloyTrident>) AlloyTridentRenderer::new);
         ENTITY_RENDERERS.register("upgraded_arrow", () -> (EntityRendererProvider<Arrow>) TippableArrowRenderer::new);
         ENTITY_RENDERERS.register("time_accelerator", () -> (EntityRendererProvider<TimeAccelerator>) GadgetRenderers.TimeAcceleratorRenderer::new);
         ENTITY_RENDERERS.register("gun_portal", () -> (EntityRendererProvider<GunPortal>) GadgetRenderers.GunPortalRenderer::new);
         ENTITY_RENDERERS.register("portal_shot", () -> (EntityRendererProvider<PortalShot>) NoopRenderer::new);
-        ENTITY_RENDERERS.register("creature_catcher", () -> (EntityRendererProvider<ThrownCreatureCatcher>) ThrownItemRenderer::new);
+        ENTITY_RENDERERS.register("creature_catcher", () -> (EntityRendererProvider<ThrownCreatureCatcher>) CreatureCatcherRenderers.Thrown::new);
         // Suspicious clay and soul sand show the buried item while being brushed.
         BLOCK_ENTITY_RENDERERS.register("brushable_block",
                 () -> (BlockEntityRendererProvider<BrushableBlockEntity, BrushableBlockRenderState>) BrushableBlockRenderer::new);
@@ -87,6 +93,7 @@ public class AbracadabraClient {
         ENTITY_RENDERERS.register(modEventBus);
         BLOCK_ENTITY_RENDERERS.register(modEventBus);
         MENU_SCREENS.register(modEventBus);
+        SPECIAL_MODELS.register(modEventBus);
         // Allows NeoForge to create a config screen for this mod's configs.
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
         // Do not forget to add translations for your config options to the en_us.json file.

@@ -50,10 +50,10 @@ class SensorEntity extends MachineBlockEntity {
         MachineTarget target = MachineTarget.SENSOR.get(get(MachineSetting.SENSE_TARGET));
         if (target.isEntity()) {
             int count = 0;
-            for (Entity entity : level.getEntitiesOfClass(Entity.class, area(), target::matches)) {
+            for (Entity entity : level.getEntitiesOfClass(Entity.class, area(), entity -> target.matches(entity) && allows(entity))) {
                 // Items are counted one by one, not in stacks.
                 if (!(entity instanceof ItemEntity item)) count++;
-                else if (target == MachineTarget.ITEM && allows(item.getItem())) count += item.getItem().getCount();
+                else if (target == MachineTarget.ITEM) count += item.getItem().getCount();
             }
             return count;
         }

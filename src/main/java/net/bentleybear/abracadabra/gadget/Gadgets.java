@@ -79,7 +79,7 @@ public final class Gadgets {
     public static final DeferredItem<PortalGunItem> PORTAL_GUN =
             ModItems.ITEMS.registerItem("portal_gun", PortalGunItem::new, properties -> properties.stacksTo(1));
     public static final DeferredItem<CreatureCatcherItem> CREATURE_CATCHER =
-            ModItems.ITEMS.registerItem("creature_catcher", CreatureCatcherItem::new, properties -> properties.stacksTo(16));
+            ModItems.ITEMS.registerItem("creature_catcher", CreatureCatcherItem::new);
     public static final DeferredItem<BlazejetWandItem> BLAZEJET_WAND =
             ModItems.ITEMS.registerItem("blazejet_wand", BlazejetWandItem::new, properties -> properties.stacksTo(1));
     public static final DeferredItem<VoidshiftWandItem> VOIDSHIFT_WAND =

@@ -304,6 +304,47 @@ final class MachineTests {
             helper.spawnItem(Items.EMERALD, new Vec3(6.5, 1, 5.5)).getItem().setCount(5);
             helper.succeedWhen(() -> helper.assertBlockProperty(AT.west(), net.minecraft.world.level.block.RedstoneLampBlock.LIT, true));
         });
+        add("sensor_filters_by_caught_creature", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_SENSOR);
+            machine.set(MachineSetting.RADIUS_X, 2);
+            machine.set(MachineSetting.RADIUS_Y, 1);
+            machine.set(MachineSetting.RADIUS_Z, 2);
+            machine.set(MachineSetting.SPEED, 1);
+            machine.set(MachineSetting.SENSE_TARGET, 2); // mobs and players
+            machine.set(MachineSetting.FILTER_MODE, 1);
+            var blue = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, AT.east(2).north());
+            blue.setColor(net.minecraft.world.item.DyeColor.BLUE);
+            var white = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, AT.east(2).south());
+            white.setColor(net.minecraft.world.item.DyeColor.WHITE);
+            helper.spawnWithNoFreeWill(EntityTypes.PIG, AT.east(2));
+            var caught = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, AT.east(2));
+            caught.setColor(net.minecraft.world.item.DyeColor.BLUE);
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            MachineMenu menu = menu(player, machine);
+            menu.setCarried(net.bentleybear.abracadabra.gadget.CreatureCatcherItem.catchMob(caught));
+            menu.clicked(0, 0, ContainerInput.PICKUP, player);
+            helper.runAfterDelay(15, () -> {
+                helper.assertTrue(menu.status() >> 1 == 2, "sheep found: " + (menu.status() >> 1));
+                machine.set(MachineSetting.MATCH_COMPONENTS, 1);
+            });
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(menu.status() >> 1 == 1, "blue sheep found: " + (menu.status() >> 1));
+                machine.set(MachineSetting.FILTER_MODE, 0);
+            });
+            helper.runAfterDelay(45, () -> {
+                helper.assertTrue(menu.status() >> 1 >= 2, "others found: " + (menu.status() >> 1));
+                machine.set(MachineSetting.FILTER_MODE, 1);
+                player.snapTo(helper.absoluteVec(new Vec3(6.5, 1, 5.5)));
+                ItemStack tag = new ItemStack(Items.NAME_TAG);
+                tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, player.getName());
+                menu.setCarried(tag);
+                menu.clicked(0, 0, ContainerInput.PICKUP, player);
+            });
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(menu.status() >> 1 == 1, "players found: " + (menu.status() >> 1));
+                helper.succeed();
+            });
+        });
         add("item_collector_fills_chest", helper -> {
             helper.setBlock(AT.below(), Blocks.CHEST);
             MachineBlockEntity machine = place(helper, MachineType.ITEM_COLLECTOR, AT, Direction.DOWN, null);

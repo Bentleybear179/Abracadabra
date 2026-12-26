@@ -32,7 +32,7 @@ class ClickerEntity extends MachineBlockEntity {
     @Override
     protected int run(ServerLevel level) {
         if (!target().isEntity()) return super.run(level);
-        List<LivingEntity> mobs = level.getEntitiesOfClass(LivingEntity.class, area(), entity -> target().matches(entity));
+        List<LivingEntity> mobs = level.getEntitiesOfClass(LivingEntity.class, area(), entity -> target().matches(entity) && allows(entity));
         if (next >= mobs.size()) next = 0;
         if (mobs.isEmpty()) {
             finishRound();
