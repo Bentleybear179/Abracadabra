@@ -74,7 +74,11 @@ for name in blocks:
 for path, data in documents.items():
     location = path.as_posix()
     if '/recipe/' in location:
-        for key, val in keyed_values(data):
+        # The Forger's recipes can have a fluid next to their items. Each of our fluids has a bucket.
+        fluid = data.get('fluid', {}).get('ingredient', '')
+        if fluid.startswith('abracadabra:'):
+            check(fluid.split(':', 1)[1] + '_bucket' in items, path, f'unknown local recipe fluid {fluid}')
+        for key, val in keyed_values({k: v for k, v in data.items() if k != 'fluid'}):
             # "type" names the recipe type (such as abracadabra:ability_upgrade), not an item.
             if key != 'type' and val.startswith('abracadabra:'):
                 check(val.split(':',1)[1] in items, path, f'unknown local recipe item {val}')
