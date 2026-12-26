@@ -195,6 +195,15 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
             addCommon("storage_blocks", id, id + "_block");
             addCommon("storage_blocks", "raw_" + id, "raw_" + id + "_block");
         }
+        // Only registered with Applied Energistics 2.
+        for (String name : List.of("certus_quartz_ore", "deepslate_certus_quartz_ore")) {
+            ResourceKey<Block> ore = ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Abracadabra.MODID, name));
+            TagKey<Block> ores = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores/certus_quartz"));
+            tag(ores).addOptional(ore);
+            tag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ore);
+            tag(BlockTags.NEEDS_STONE_TOOL).addOptional(ore);
+            tag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores"))).addTag(ores);
+        }
     }
 
     private void addCommon(String group, String material, String blockName) {

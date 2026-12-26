@@ -229,6 +229,14 @@
     "abracadabra:deepslate_salt_ore",
     "abracadabra:salt_block",
     "abracadabra:end_salt_ore",
-    "abracadabra:other_salt_ore"
+    "abracadabra:other_salt_ore",
+    {
+      "id": "abracadabra:certus_quartz_ore",
+      "required": false
+    },
+    {
+      "id": "abracadabra:deepslate_certus_quartz_ore",
+      "required": false
+    }
   ]
 }

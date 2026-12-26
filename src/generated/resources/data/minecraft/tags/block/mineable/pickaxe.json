@@ -1109,6 +1109,14 @@
     "abracadabra:ancient_stone_brick_slab",
     "abracadabra:chiseled_ancient_stone_brick_slab",
     "abracadabra:cracked_ancient_stone_brick_slab",
-    "abracadabra:polished_ancient_stone_slab"
+    "abracadabra:polished_ancient_stone_slab",
+    {
+      "id": "abracadabra:certus_quartz_ore",
+      "required": false
+    },
+    {
+      "id": "abracadabra:deepslate_certus_quartz_ore",
+      "required": false
+    }
   ]
 }

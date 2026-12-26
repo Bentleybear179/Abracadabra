@@ -103,6 +103,11 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             var rawBlock = ModBlocks.getMaterialBlockItem("raw_" + id + "_block");
             if (rawBlock != null) addCommon("storage_blocks", "raw_" + id, rawBlock.get());
         }
+        // Only registered with Applied Energistics 2.
+        for (String name : java.util.List.of("certus_quartz_ore", "deepslate_certus_quartz_ore")) {
+            tag(common("ores", "certus_quartz")).addOptional(
+                    ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("abracadabra", name)));
+        }
         for (String family : ModWoodFamilies.FAMILIES) {
             ModWoodFamilies.vanillaTags(family).forEach((name, blocks) -> {
                 var key = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", name));

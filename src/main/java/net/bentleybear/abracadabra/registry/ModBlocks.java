@@ -57,6 +57,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.levelgen.heightproviders.UniformHeight;
 
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -274,6 +275,13 @@ public class ModBlocks {
 
         for (MaterialDefinition material : Materials.ALL) {
             registerMaterial(material);
+        }
+
+        // Applied Energistics 2 no longer has these ores of its own. They drop its crystals, so they only exist
+        // with it installed, and their data files have the same condition.
+        if (ModList.get().isLoaded("ae2")) {
+            registerOre("certus_quartz_ore", MapColor.STONE, 3.0F, 3.0F);
+            registerOre("deepslate_certus_quartz_ore", MapColor.DEEPSLATE, 4.5F, 3.0F);
         }
     }
 

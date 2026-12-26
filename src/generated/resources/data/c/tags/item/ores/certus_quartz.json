@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "abracadabra:certus_quartz_ore",
+      "required": false
+    },
+    {
+      "id": "abracadabra:deepslate_certus_quartz_ore",
+      "required": false
+    }
+  ]
+}
