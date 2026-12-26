@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "e": "minecraft:echo_shard",
+    "i": "minecraft:blaze_rod",
+    "u": "#c:ingots/unobtainium"
+  },
+  "pattern": [
+    "  u",
+    " i ",
+    "e  "
+  ],
+  "result": {
+    "id": "abracadabra:eclipsegate_wand"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "b": "#c:ingots/allthemodium",
+    "e": "minecraft:ender_pearl"
+  },
+  "pattern": [
+    " b ",
+    "beb",
+    " b "
+  ],
+  "result": {
+    "id": "abracadabra:creature_catcher"
+  }
+}

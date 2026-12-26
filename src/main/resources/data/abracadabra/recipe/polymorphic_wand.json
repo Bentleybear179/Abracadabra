@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": "#c:ingots/allthemodium",
+    "d": "minecraft:dragon_breath",
+    "v": "#c:ingots/vibranium"
+  },
+  "pattern": [
+    "  v",
+    " d ",
+    "a  "
+  ],
+  "result": {
+    "id": "abracadabra:polymorphic_wand"
+  }
+}

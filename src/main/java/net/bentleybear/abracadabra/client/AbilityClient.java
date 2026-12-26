@@ -11,6 +11,8 @@ import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.GearKind;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
+import net.bentleybear.abracadabra.gadget.Gadgets;
+import net.bentleybear.abracadabra.gadget.TimeWandItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 
 import net.minecraft.ChatFormatting;
@@ -99,6 +101,14 @@ public final class AbilityClient {
             tooltip.add(Component.translatable("tooltip.abracadabra.potion_canister", PotionCanisterItem.amount(stack), PotionCanisterItem.CAPACITY)
                     .withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("tooltip.abracadabra.potion_canister_hint").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+
+        if (stack.is(Gadgets.TIME_WAND.get())) {
+            tooltip.add(Component.translatable("item.abracadabra.time_wand.desc").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.abracadabra.time_charge", TimeWandItem.charge(stack), TimeWandItem.CAPACITY)
+                    .withStyle(ChatFormatting.GREEN));
+            tooltip.add(Component.translatable("tooltip.abracadabra.time_wand_hint").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
 

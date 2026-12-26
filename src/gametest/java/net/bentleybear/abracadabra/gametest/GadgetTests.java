@@ -1,0 +1,223 @@
+package net.bentleybear.abracadabra.gametest;
+
+import static net.bentleybear.abracadabra.gametest.GameTests.add;
+import static net.bentleybear.abracadabra.gametest.GameTests.player;
+import static net.bentleybear.abracadabra.gametest.GameTests.useOn;
+
+import net.bentleybear.abracadabra.gadget.CreatureCatcherItem;
+import net.bentleybear.abracadabra.gadget.Gadgets;
+import net.bentleybear.abracadabra.gadget.GunPortal;
+import net.bentleybear.abracadabra.gadget.TimeWandItem;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.world.phys.Vec3;
+
+/** Tests for the wands and gadgets. */
+final class GadgetTests {
+
+    private GadgetTests() {
+    }
+
+    static void register() {
+        add("time_wand_speeds_up_furnace", helper -> {
+            BlockPos pos = new BlockPos(5, 1, 5);
+            helper.setBlock(pos, Blocks.FURNACE);
+            FurnaceBlockEntity furnace = helper.getBlockEntity(pos, FurnaceBlockEntity.class);
+            furnace.setItem(0, new ItemStack(Items.RAW_IRON, 2));
+            furnace.setItem(1, new ItemStack(Items.COAL));
+            ItemStack wand = new ItemStack(Gadgets.TIME_WAND.get());
+            ServerPlayer player = player(helper, 3.5, 1, 5.5);
+            for (int i = 0; i < 4; i++) useOn(helper, player, wand, pos, Direction.UP);
+            helper.assertTrue(TimeWandItem.charge(wand) == TimeWandItem.CRYSTAL - 2 - 4 - 8 - 16, "wrong cost: " + TimeWandItem.charge(wand));
+            // 200 ticks an ingot, 16 times as fast.
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(furnace.getItem(2).getCount() == 2, "smelted " + furnace.getItem(2));
+                helper.succeed();
+            });
+        });
+        add("time_wand_needs_charge", helper -> {
+            BlockPos pos = new BlockPos(5, 1, 5);
+            helper.setBlock(pos, Blocks.FURNACE);
+            ItemStack wand = new ItemStack(Gadgets.TIME_WAND.get());
+            wand.set(Gadgets.TIME_CHARGE.get(), 1);
+            useOn(helper, player(helper, 3.5, 1, 5.5), wand, pos, Direction.UP);
+            helper.assertEntityNotPresent(Gadgets.TIME_ACCELERATOR.get());
+            useOn(helper, player(helper, 3.5, 1, 5.5), new ItemStack(Gadgets.TIME_WAND.get()), new BlockPos(5, 0, 7), Direction.UP);
+            helper.assertEntityNotPresent(Gadgets.TIME_ACCELERATOR.get());
+            helper.succeed();
+        });
+
+        add("portals_link_and_teleport", helper -> {
+            helper.setBlock(new BlockPos(12, 1, 5), Blocks.STONE);
+            helper.setBlock(new BlockPos(12, 2, 5), Blocks.STONE);
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            ItemStack gun = new ItemStack(Gadgets.PORTAL_GUN.get());
+            shoot(helper, player, gun, 0);
+            // The second one goes on the floor behind the player.
+            helper.runAfterDelay(15, () -> {
+                player.setYRot(90);
+                shoot(helper, player, gun, 40);
+            });
+            helper.runAfterDelay(30, () -> {
+                helper.assertEntitiesPresent(Gadgets.GUN_PORTAL.get(), 2);
+                Entity pig = helper.spawn(EntityTypes.ARMOR_STAND, new Vec3(11.7, 1, 5.5));
+                helper.runAfterDelay(5, () -> {
+                    helper.assertTrue(helper.relativeVec(pig.position()).x < 4.5, "did not travel: " + helper.relativeVec(pig.position()));
+                    player.setShiftKeyDown(true);
+                    gun.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+                    helper.runAfterDelay(3, () -> {
+                        helper.assertEntityNotPresent(Gadgets.GUN_PORTAL.get());
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+        add("portals_keep_speed", helper -> {
+            for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(12, y, 5), Blocks.STONE);
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            ItemStack gun = new ItemStack(Gadgets.PORTAL_GUN.get());
+            shoot(helper, player, gun, 0);
+            helper.runAfterDelay(15, () -> shoot(helper, player, gun, 60));
+            helper.runAfterDelay(30, () -> {
+                helper.assertEntitiesPresent(Gadgets.GUN_PORTAL.get(), 2);
+                GunPortal floor = helper.getEntities(Gadgets.GUN_PORTAL.get()).stream().filter(portal -> portal.facing() == Direction.UP).findFirst().orElseThrow();
+                Vec3 at = helper.relativeVec(floor.position());
+                Entity stand = helper.spawn(EntityTypes.ARMOR_STAND, new Vec3(at.x, 8, at.z));
+                helper.succeedWhen(() -> {
+                    Vec3 now = helper.relativeVec(stand.position());
+                    // Falls in, flies out of the wall towards -X.
+                    helper.assertTrue(stand.getDeltaMovement().x < -0.3 && now.x > at.x, "at " + now + " moving " + stand.getDeltaMovement());
+                });
+            });
+        });
+
+        add("creature_catcher_round_trip", helper -> {
+            Mob sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new BlockPos(8, 1, 5));
+            sheep.setCustomName(Component.literal("Dolly"));
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gadgets.CREATURE_CATCHER.get()));
+            player.setXRot(10);
+            player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            helper.runAfterDelay(10, () -> {
+                helper.assertEntityNotPresent(EntityTypes.SHEEP);
+                var drop = helper.getEntities(EntityTypes.ITEM).getFirst();
+                ItemStack full = drop.getItem().copy();
+                drop.discard();
+                helper.assertTrue(CreatureCatcherItem.caught(full) == EntityTypes.SHEEP, "holds " + CreatureCatcherItem.caught(full));
+                player.setItemInHand(InteractionHand.MAIN_HAND, full);
+                player.setXRot(40);
+                player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+                helper.runAfterDelay(20, () -> {
+                    helper.assertEntitiesPresent(EntityTypes.SHEEP, 1);
+                    helper.assertTrue("Dolly".equals(helper.getEntities(EntityTypes.SHEEP).getFirst().getName().getString()), "lost its name");
+                    helper.assertTrue(CreatureCatcherItem.caught(helper.getEntities(EntityTypes.ITEM).getFirst().getItem()) == null, "still full");
+                    helper.succeed();
+                });
+            });
+        });
+
+        add("voidshift_stops_at_wall", helper -> {
+            for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(15, y, 5), Blocks.STONE);
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            use(helper, player, new ItemStack(Gadgets.VOIDSHIFT_WAND.get()));
+            Vec3 at = helper.relativeVec(player.position());
+            helper.assertTrue(at.x > 14 && at.x < 15, "went to " + at);
+            helper.assertTrue(helper.getLevel().noCollision(player), "stuck in a block");
+            helper.succeed();
+        });
+        add("blazejet_launches", helper -> {
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            use(helper, player, new ItemStack(Gadgets.BLAZEJET_WAND.get()));
+            helper.assertTrue(player.getDeltaMovement().x > 2.9, "moved " + player.getDeltaMovement());
+            helper.succeed();
+        });
+
+        add("eclipsegate_opens_and_restores", helper -> {
+            for (BlockPos pos : BlockPos.betweenClosed(6, 1, 3, 9, 4, 7)) helper.setBlock(pos, Blocks.STONE);
+            helper.setBlock(new BlockPos(7, 2, 5), Blocks.CHEST);
+            helper.setBlock(new BlockPos(8, 2, 5), Blocks.BEDROCK);
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            useOn(helper, player, new ItemStack(Gadgets.ECLIPSEGATE_WAND.get()), new BlockPos(6, 2, 5), Direction.WEST);
+            helper.assertBlockPresent(Gadgets.ECLIPSE_GATE.get(), new BlockPos(6, 2, 5));
+            helper.assertBlockPresent(Gadgets.ECLIPSE_GATE.get(), new BlockPos(9, 3, 6));
+            helper.assertBlockPresent(Blocks.CHEST, new BlockPos(7, 2, 5));
+            helper.assertBlockPresent(Blocks.BEDROCK, new BlockPos(8, 2, 5));
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(6, 4, 5));
+            helper.runAfterDelay(110, () -> {
+                helper.assertBlockPresent(Blocks.STONE, new BlockPos(6, 2, 5));
+                helper.assertBlockPresent(Blocks.STONE, new BlockPos(9, 3, 6));
+                helper.assertEntityNotPresent(EntityTypes.ITEM);
+                helper.succeed();
+            });
+        });
+
+        add("polymorph_keeps_kind", helper -> {
+            Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(6, 1, 5));
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            ItemStack wand = new ItemStack(Gadgets.POLYMORPHIC_WAND.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, wand);
+            player.interactOn(cow, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            helper.assertTrue(cow.isRemoved(), "the cow is still there");
+            helper.assertEntityNotPresent(EntityTypes.COW);
+            Mob next = helper.getLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(4)).getFirst();
+            helper.assertTrue(next.is(Gadgets.POLYMORPH_PEACEFUL), "became " + next);
+            helper.succeed();
+        });
+        add("polymorph_into_chosen", helper -> {
+            Mob creeper = helper.spawnWithNoFreeWill(EntityTypes.CREEPER, new BlockPos(6, 1, 5));
+            Mob spider = helper.spawnWithNoFreeWill(EntityTypes.SPIDER, new BlockPos(6, 1, 7));
+            ServerPlayer player = player(helper, 4.5, 1, 5.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gadgets.POLYMORPHIC_WAND.get()));
+            player.setShiftKeyDown(true);
+            player.interactOn(spider, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            player.setShiftKeyDown(false);
+            player.interactOn(creeper, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            helper.assertEntitiesPresent(EntityTypes.SPIDER, 2);
+            helper.assertEntityNotPresent(EntityTypes.CREEPER);
+            helper.succeed();
+        });
+
+        add("death_recall_returns", helper -> {
+            ServerPlayer player = player(helper, 7.5, 1, 9.5);
+            player.getInventory().setItem(12, new ItemStack(Gadgets.TOTEM_OF_DEATH_RECALL.get()));
+            player.die(player.damageSources().genericKill());
+            ServerPlayer respawned = helper.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+            // Normally done by the packet handler that asks for the respawn.
+            respawned.connection.player = respawned;
+            helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(respawned));
+            ItemStack totem = ItemStack.EMPTY;
+            for (ItemStack stack : respawned.getInventory()) if (stack.is(Gadgets.TOTEM_OF_DEATH_RECALL.get())) totem = stack;
+            GlobalPos point = totem.get(Gadgets.DEATH_POINT.get());
+            helper.assertTrue(point != null && point.pos().equals(helper.absolutePos(new BlockPos(7, 1, 9))), "bound to " + point);
+            totem.finishUsingItem(helper.getLevel(), respawned);
+            helper.assertTrue(helper.relativeVec(respawned.position()).distanceTo(new Vec3(7.5, 1, 9.5)) < 0.1, "at " + helper.relativeVec(respawned.position()));
+            helper.assertTrue(totem.isEmpty(), "not used up");
+            helper.succeed();
+        });
+    }
+
+    private static void use(GameTestHelper helper, ServerPlayer player, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.gameMode.useItem(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND);
+    }
+
+    private static void shoot(GameTestHelper helper, ServerPlayer player, ItemStack gun, float pitch) {
+        player.setXRot(pitch);
+        // Cooldowns don't run down for a test player.
+        player.getCooldowns().removeCooldown(Gadgets.PORTAL_GUN.getId());
+        use(helper, player, gun);
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "b": "#c:ingots/allthemodium",
+    "i": "minecraft:blaze_rod",
+    "t": "abracadabra:time_crystal"
+  },
+  "pattern": [
+    " bt",
+    " ib",
+    "i  "
+  ],
+  "result": {
+    "id": "abracadabra:time_wand"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "c": "#c:ingots/vibranium",
+    "e": "minecraft:ender_eye",
+    "i": "minecraft:blaze_rod"
+  },
+  "pattern": [
+    "  c",
+    " i ",
+    "e  "
+  ],
+  "result": {
+    "id": "abracadabra:voidshift_wand"
+  }
+}
