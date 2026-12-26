@@ -13,6 +13,10 @@ import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.gadget.TimeWandItem;
+import net.bentleybear.abracadabra.machine.MachineBlock;
+import net.bentleybear.abracadabra.machine.MachineMenu;
+import net.bentleybear.abracadabra.machine.MachineType;
+import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 
 import net.minecraft.ChatFormatting;
@@ -21,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
 import net.neoforged.api.distmarker.Dist;
@@ -109,6 +114,19 @@ public final class AbilityClient {
             tooltip.add(Component.translatable("tooltip.abracadabra.time_charge", TimeWandItem.charge(stack), TimeWandItem.CAPACITY)
                     .withStyle(ChatFormatting.GREEN));
             tooltip.add(Component.translatable("tooltip.abracadabra.time_wand_hint").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+
+        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof MachineBlock machine) {
+            tooltip.add(Component.translatable("block.abracadabra." + machine.type.id() + ".desc").withStyle(ChatFormatting.GRAY));
+            if (machine.type == MachineType.SIMPLE_SWAPPER || machine.type == MachineType.ADVANCED_SWAPPER) {
+                tooltip.add(Component.translatable("tooltip.abracadabra.swapper_link").withStyle(ChatFormatting.DARK_GRAY));
+            }
+            Integer experience = stack.get(Machines.STORED_EXPERIENCE.get());
+            if (experience != null) {
+                tooltip.add(Component.translatable("tooltip.abracadabra.stored_experience", MachineMenu.levelFor(experience), experience)
+                        .withStyle(ChatFormatting.GREEN));
+            }
             return;
         }
 

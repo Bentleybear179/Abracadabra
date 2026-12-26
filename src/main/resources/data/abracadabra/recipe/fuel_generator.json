@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "c": "minecraft:coal",
+    "f": "minecraft:blast_furnace",
+    "i": "#c:ingots/iron",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "iri",
+    "cfc",
+    "iri"
+  ],
+  "result": {
+    "id": "abracadabra:fuel_generator"
+  }
+}

@@ -167,6 +167,9 @@ for path, data in documents.items():
                 ref_check(path, entry[1:], f'tags/{kind}')
     if '/loot_table/blocks/' in location:
         for value in values(data):
+            # The Experience Holder's item copies this data component, which isn't an item.
+            if value == 'abracadabra:stored_experience':
+                continue
             if value.startswith('abracadabra:') and not value.startswith('abracadabra:blocks/'):
                 check(value.split(':',1)[1] in items or value.split(':',1)[1] in blocks, path, f'unknown local loot item {value}')
     if '/data_maps/block/transformables.json' in location:

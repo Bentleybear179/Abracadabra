@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "d": "minecraft:redstone",
+    "f": "#c:ingots/iron",
+    "l": "minecraft:lapis_lazuli",
+    "o": "minecraft:dropper",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "fdf",
+    "lol",
+    "frf"
+  ],
+  "result": {
+    "id": "abracadabra:simple_dropper"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "d": "minecraft:diamond",
+    "e": "minecraft:ender_pearl",
+    "f": "#c:ingots/iron",
+    "h": "minecraft:hopper"
+  },
+  "pattern": [
+    " d ",
+    "heh",
+    "fff"
+  ],
+  "result": {
+    "id": "abracadabra:item_collector"
+  }
+}

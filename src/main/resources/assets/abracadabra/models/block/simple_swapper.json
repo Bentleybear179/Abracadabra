@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "abracadabra:block/simple_swapper_top",
+    "side": "abracadabra:block/simple_swapper_side",
+    "bottom": "abracadabra:block/simple_swapper_bottom"
+  }
+}

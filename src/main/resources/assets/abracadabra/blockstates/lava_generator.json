@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "abracadabra:block/lava_generator"
+    }
+  }
+}

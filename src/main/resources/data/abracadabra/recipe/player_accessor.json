@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "d": "minecraft:ender_eye",
+    "f": "#c:ingots/allthemodium",
+    "l": "minecraft:ender_pearl",
+    "o": "minecraft:dispenser",
+    "r": "minecraft:lapis_lazuli"
+  },
+  "pattern": [
+    "fdf",
+    "lol",
+    "frf"
+  ],
+  "result": {
+    "id": "abracadabra:player_accessor"
+  }
+}

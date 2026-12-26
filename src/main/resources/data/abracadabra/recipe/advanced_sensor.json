@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "d": "minecraft:ender_eye",
+    "f": "#c:ingots/allthemodium",
+    "o": "abracadabra:simple_sensor",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "fdf",
+    "dod",
+    "frf"
+  ],
+  "result": {
+    "id": "abracadabra:advanced_sensor"
+  }
+}

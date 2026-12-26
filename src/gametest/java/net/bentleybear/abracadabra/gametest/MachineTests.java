@@ -1,0 +1,417 @@
+package net.bentleybear.abracadabra.gametest;
+
+import static net.bentleybear.abracadabra.gametest.GameTests.add;
+import static net.bentleybear.abracadabra.gametest.GameTests.player;
+
+import net.bentleybear.abracadabra.machine.MachineBlock;
+import net.bentleybear.abracadabra.machine.MachineBlockEntity;
+import net.bentleybear.abracadabra.machine.MachineMenu;
+import net.bentleybear.abracadabra.machine.MachineSetting;
+import net.bentleybear.abracadabra.machine.MachineType;
+import net.bentleybear.abracadabra.machine.Machines;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+/** Each machine doing its job, in its simple and advanced form, plus the screen. */
+final class MachineTests {
+
+    private MachineTests() {
+    }
+
+    private static final BlockPos AT = new BlockPos(5, 2, 5);
+    private static final BlockPos FRONT = AT.east();
+
+    /** A machine facing east, placed the way a player's would be, and full of power if it needs any. */
+    private static MachineBlockEntity place(GameTestHelper helper, MachineType type, BlockPos pos, Direction facing, Player owner) {
+        Block block = Machines.block(type);
+        helper.setBlock(pos, block.defaultBlockState().setValue(MachineBlock.FACING, facing));
+        BlockPos at = helper.absolutePos(pos);
+        block.setPlacedBy(helper.getLevel(), at, helper.getLevel().getBlockState(at), owner, new ItemStack(block));
+        MachineBlockEntity machine = helper.getBlockEntity(pos, MachineBlockEntity.class);
+        machine.set(MachineSetting.SPEED, 1);
+        if (type.isAdvanced()) {
+            var energy = helper.getLevel().getCapability(Capabilities.Energy.BLOCK, at, null);
+            try (Transaction transaction = Transaction.openRoot()) {
+                energy.insert(MachineBlockEntity.ENERGY_CAPACITY, transaction);
+                transaction.commit();
+            }
+        }
+        return machine;
+    }
+
+    private static MachineBlockEntity place(GameTestHelper helper, MachineType type) {
+        return place(helper, type, AT, Direction.EAST, null);
+    }
+
+    private static int power(GameTestHelper helper, BlockPos pos) {
+        return helper.getLevel().getCapability(Capabilities.Energy.BLOCK, helper.absolutePos(pos), null).getAmountAsInt();
+    }
+
+    private static void fill(GameTestHelper helper, BlockPos pos, FluidResource fluid, int amount) {
+        var tank = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), null);
+        try (Transaction transaction = Transaction.openRoot()) {
+            tank.insert(fluid, amount, transaction);
+            transaction.commit();
+        }
+    }
+
+    private static int fluid(GameTestHelper helper, BlockPos pos) {
+        return helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), null).getAmountAsInt(0);
+    }
+
+    private static void openedBy(GameTestHelper helper, ServerPlayer player, BlockPos pos, boolean sneaking) {
+        player.setShiftKeyDown(sneaking);
+        BlockPos at = helper.absolutePos(pos);
+        player.gameMode.useItemOn(player, helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        player.setShiftKeyDown(false);
+    }
+
+    /** Opens a machine's menu without the packet for its screen, which a test player can't receive. */
+    private static MachineMenu menu(ServerPlayer player, MachineBlockEntity machine) {
+        MachineMenu menu = (MachineMenu) machine.createMenu(1, player.getInventory(), player);
+        player.containerMenu = menu;
+        return menu;
+    }
+
+    static void register() {
+        add("breaker_breaks_and_wears_tool", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.SIMPLE_BLOCK_BREAKER);
+            helper.setBlock(FRONT, Blocks.STONE);
+            helper.setBlock(AT.west(), Blocks.STONE);
+            machine.setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+            helper.succeedWhen(() -> {
+                helper.assertBlockPresent(Blocks.AIR, FRONT);
+                helper.assertItemEntityPresent(Items.COBBLESTONE);
+                helper.assertBlockPresent(Blocks.STONE, AT.west());
+                helper.assertTrue(machine.getItem(0).getDamageValue() == 1, "damage " + machine.getItem(0).getDamageValue());
+            });
+        });
+        add("breaker_needs_the_right_tool", helper -> {
+            place(helper, MachineType.SIMPLE_BLOCK_BREAKER).setItem(0, new ItemStack(Items.WOODEN_PICKAXE));
+            helper.setBlock(FRONT, Blocks.DIAMOND_ORE);
+            helper.runAfterDelay(60, () -> {
+                helper.assertBlockPresent(Blocks.DIAMOND_ORE, FRONT);
+                helper.succeed();
+            });
+        });
+        add("advanced_breaker_area_and_filter", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_BLOCK_BREAKER);
+            machine.setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+            machine.set(MachineSetting.RADIUS_Z, 1);
+            helper.setBlock(FRONT, Blocks.STONE);
+            helper.setBlock(FRONT.north(), Blocks.BRICKS);
+            helper.setBlock(FRONT.south(), Blocks.STONE);
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            MachineMenu menu = menu(player, machine);
+            // The first filter slot follows the tool slot.
+            menu.setCarried(new ItemStack(Items.BRICKS, 5));
+            menu.clicked(1, 0, ContainerInput.PICKUP, player);
+            helper.assertTrue(menu.getCarried().getCount() == 5, "the filter took the item");
+            helper.succeedWhen(() -> {
+                helper.assertBlockPresent(Blocks.AIR, FRONT);
+                helper.assertBlockPresent(Blocks.AIR, FRONT.south());
+                helper.assertBlockPresent(Blocks.BRICKS, FRONT.north());
+                helper.assertTrue(power(helper, AT) == MachineBlockEntity.ENERGY_CAPACITY - 100, "power " + power(helper, AT));
+            });
+        });
+        add("advanced_machine_needs_power", helper -> {
+            helper.setBlock(AT, Machines.block(MachineType.ADVANCED_BLOCK_PLACER).defaultBlockState().setValue(MachineBlock.FACING, Direction.EAST));
+            MachineBlockEntity machine = helper.getBlockEntity(AT, MachineBlockEntity.class);
+            machine.set(MachineSetting.OFFSET_X, 1);
+            machine.setItem(0, new ItemStack(Items.STONE, 8));
+            helper.runAfterDelay(40, () -> {
+                helper.assertBlockPresent(Blocks.AIR, FRONT);
+                helper.succeed();
+            });
+        });
+        add("placer_places", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.SIMPLE_BLOCK_PLACER);
+            machine.setItem(0, new ItemStack(Items.FURNACE, 3));
+            helper.succeedWhen(() -> {
+                helper.assertBlockPresent(Blocks.FURNACE, FRONT);
+                helper.assertTrue(machine.getItem(0).getCount() == 2, "left " + machine.getItem(0));
+            });
+        });
+        add("advanced_placer_fills_area", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_BLOCK_PLACER);
+            machine.set(MachineSetting.RADIUS_Z, 1);
+            machine.setItem(0, new ItemStack(Items.STONE, 2));
+            machine.setItem(3, new ItemStack(Items.BRICKS, 2));
+            helper.succeedWhen(() -> {
+                for (BlockPos pos : new BlockPos[] {FRONT, FRONT.north(), FRONT.south()}) helper.assertBlockNotPresent(Blocks.AIR, pos);
+                helper.assertTrue(machine.getItem(0).isEmpty() && machine.getItem(3).getCount() == 1, "left " + machine.getItem(3));
+            });
+        });
+        add("pulse_runs_once", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.SIMPLE_DROPPER);
+            machine.set(MachineSetting.REDSTONE, 3);
+            machine.setItem(0, new ItemStack(Items.EMERALD, 10));
+            machine.set(MachineSetting.DROP_COUNT, 3);
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(machine.getItem(0).getCount() == 10, "ran without a pulse");
+                helper.setBlock(AT.west(), Blocks.REDSTONE_BLOCK);
+            });
+            helper.runAfterDelay(40, () -> {
+                helper.assertTrue(machine.getItem(0).getCount() == 7, "left " + machine.getItem(0).getCount());
+                helper.assertItemEntityCountIs(Items.EMERALD, FRONT, 3, 3);
+                helper.succeed();
+            });
+        });
+        add("advanced_dropper_drops_at_offset", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_DROPPER);
+            machine.set(MachineSetting.OFFSET_X, 0);
+            machine.set(MachineSetting.OFFSET_Z, 3);
+            machine.setItem(4, new ItemStack(Items.EMERALD, 1));
+            helper.succeedWhen(() -> helper.assertItemEntityCountIs(Items.EMERALD, AT.south(3), 1.5, 1));
+        });
+        add("clicker_uses_blocks", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.SIMPLE_CLICKER);
+            machine.setItem(0, new ItemStack(Items.IRON_HOE));
+            helper.setBlock(FRONT, Blocks.GRASS_BLOCK);
+            helper.succeedWhen(() -> {
+                helper.assertBlockPresent(Blocks.FARMLAND, FRONT);
+                helper.assertTrue(machine.getItem(0).getDamageValue() == 1, "damage " + machine.getItem(0).getDamageValue());
+            });
+        });
+        add("clicker_fills_bucket", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.SIMPLE_CLICKER);
+            machine.setItem(0, new ItemStack(Items.BUCKET));
+            helper.setBlock(FRONT.below(), Blocks.STONE);
+            helper.setBlock(FRONT, Blocks.LAVA);
+            helper.succeedWhen(() -> helper.assertTrue(machine.getItem(0).is(Items.LAVA_BUCKET), "holds " + machine.getItem(0)));
+        });
+        add("clicker_attacks_mobs", helper -> {
+            helper.setBlock(FRONT.below(), Blocks.STONE);
+            Mob zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, FRONT);
+            Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, FRONT);
+            MachineBlockEntity machine = place(helper, MachineType.SIMPLE_CLICKER);
+            machine.setItem(0, new ItemStack(Items.DIAMOND_SWORD));
+            machine.set(MachineSetting.CLICK_TYPE, 1);
+            machine.set(MachineSetting.CLICK_TARGET, 3); // monsters
+            helper.succeedWhen(() -> {
+                // More than a fist would do: the sword's damage counts.
+                float lost = zombie.getMaxHealth() - zombie.getHealth();
+                helper.assertTrue(lost >= 5, "lost " + lost);
+                helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "hit the cow");
+            });
+        });
+        add("advanced_clicker_breeds_animals", helper -> {
+            helper.setBlock(FRONT.below(), Blocks.STONE);
+            Animal one = (Animal) helper.spawnWithNoFreeWill(EntityTypes.COW, FRONT);
+            Animal two = (Animal) helper.spawnWithNoFreeWill(EntityTypes.COW, FRONT.east());
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_CLICKER);
+            machine.setItem(0, new ItemStack(Items.WHEAT, 8));
+            machine.set(MachineSetting.RADIUS_X, 2);
+            machine.set(MachineSetting.RADIUS_Y, 2);
+            machine.set(MachineSetting.CLICK_TARGET, 5); // grown animals
+            helper.succeedWhen(() -> {
+                helper.assertTrue(one.isInLove() && two.isInLove(), "not both fed");
+                helper.assertTrue(machine.getItem(0).getCount() == 6, "left " + machine.getItem(0));
+            });
+        });
+        add("swapper_swaps_chest", helper -> {
+            ServerPlayer player = player(helper, 5.5, 1, 7.5);
+            BlockPos other = new BlockPos(5, 2, 9);
+            MachineBlockEntity machine = place(helper, MachineType.SIMPLE_SWAPPER, AT, Direction.EAST, player);
+            MachineBlockEntity second = place(helper, MachineType.SIMPLE_SWAPPER, other, Direction.EAST, player);
+            machine.set(MachineSetting.REDSTONE, 3);
+            second.set(MachineSetting.REDSTONE, 3);
+            helper.setBlock(FRONT, Blocks.CHEST);
+            helper.getBlockEntity(FRONT, net.minecraft.world.level.block.entity.ChestBlockEntity.class).setItem(4, new ItemStack(Items.DIAMOND, 7));
+            helper.setBlock(other.east(), Blocks.BRICKS);
+            openedBy(helper, player, AT, true);
+            openedBy(helper, player, other, true);
+            helper.runAfterDelay(5, () -> helper.setBlock(AT.west(), Blocks.REDSTONE_BLOCK));
+            helper.runAfterDelay(30, () -> {
+                helper.assertBlockPresent(Blocks.BRICKS, FRONT);
+                helper.assertBlockPresent(Blocks.CHEST, other.east());
+                Container chest = helper.getBlockEntity(other.east(), net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+                helper.assertTrue(chest.getItem(4).getCount() == 7, "chest has " + chest.getItem(4));
+                helper.assertEntityNotPresent(EntityTypes.ITEM);
+                helper.succeed();
+            });
+        });
+        add("advanced_swapper_swaps_mobs", helper -> {
+            ServerPlayer player = player(helper, 3.5, 1, 7.5);
+            BlockPos other = new BlockPos(5, 2, 9);
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_SWAPPER, AT, Direction.EAST, player);
+            MachineBlockEntity second = place(helper, MachineType.ADVANCED_SWAPPER, other, Direction.EAST, player);
+            for (MachineBlockEntity swapper : new MachineBlockEntity[] {machine, second}) {
+                swapper.set(MachineSetting.REDSTONE, 3);
+                swapper.set(MachineSetting.SWAP_BLOCKS, 0);
+                swapper.set(MachineSetting.SWAP_ENTITIES, 2);
+                swapper.set(MachineSetting.RADIUS_Y, 1);
+            }
+            Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, FRONT.below());
+            Mob pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, other.east().below());
+            openedBy(helper, player, AT, true);
+            openedBy(helper, player, other, true);
+            helper.runAfterDelay(5, () -> helper.setBlock(AT.west(), Blocks.REDSTONE_BLOCK));
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(helper.relativeVec(cow.position()).z > 8.5, "cow at " + helper.relativeVec(cow.position()));
+                helper.assertTrue(helper.relativeVec(pig.position()).z < 6.5, "pig at " + helper.relativeVec(pig.position()));
+                helper.succeed();
+            });
+        });
+        add("sensor_powers_lamp", helper -> {
+            place(helper, MachineType.SIMPLE_SENSOR);
+            helper.setBlock(AT.west(), Blocks.REDSTONE_LAMP);
+            helper.runAfterDelay(10, () -> {
+                helper.assertBlockProperty(AT.west(), net.minecraft.world.level.block.RedstoneLampBlock.LIT, false);
+                helper.setBlock(FRONT, Blocks.STONE);
+            });
+            helper.runAfterDelay(30, () -> {
+                helper.assertBlockProperty(AT.west(), net.minecraft.world.level.block.RedstoneLampBlock.LIT, true);
+                helper.setBlock(AT, Blocks.AIR);
+            });
+            helper.runAfterDelay(50, () -> {
+                helper.assertBlockProperty(AT.west(), net.minecraft.world.level.block.RedstoneLampBlock.LIT, false);
+                helper.succeed();
+            });
+        });
+        add("advanced_sensor_counts_items", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_SENSOR);
+            machine.set(MachineSetting.RADIUS_X, 2);
+            machine.set(MachineSetting.RADIUS_Y, 2);
+            machine.set(MachineSetting.SENSE_TARGET, 8); // items
+            machine.set(MachineSetting.COMPARE, 2);
+            machine.set(MachineSetting.SENSE_AMOUNT, 5);
+            helper.setBlock(AT.west(), Blocks.REDSTONE_LAMP);
+            helper.spawnItem(Items.EMERALD, new Vec3(6.5, 1, 5.5)).getItem().setCount(5);
+            helper.succeedWhen(() -> helper.assertBlockProperty(AT.west(), net.minecraft.world.level.block.RedstoneLampBlock.LIT, true));
+        });
+        add("item_collector_fills_chest", helper -> {
+            helper.setBlock(AT.below(), Blocks.CHEST);
+            MachineBlockEntity machine = place(helper, MachineType.ITEM_COLLECTOR, AT, Direction.DOWN, null);
+            machine.set(MachineSetting.RADIUS_X, 3);
+            helper.spawnItem(Items.EMERALD, new Vec3(7.5, 1, 7.5));
+            Container chest = helper.getBlockEntity(AT.below(), net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(chest.getItem(0).is(Items.EMERALD), "chest has " + chest.getItem(0));
+                helper.assertEntityNotPresent(EntityTypes.ITEM);
+            });
+        });
+        add("fluid_collector_and_placer", helper -> {
+            place(helper, MachineType.SIMPLE_FLUID_COLLECTOR);
+            helper.setBlock(FRONT, Blocks.LAVA);
+            BlockPos placer = new BlockPos(5, 2, 9);
+            place(helper, MachineType.SIMPLE_FLUID_PLACER, placer, Direction.EAST, null);
+            fill(helper, placer, FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA), 2500);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(fluid(helper, AT) == 1000, "collected " + fluid(helper, AT));
+                helper.assertTrue(helper.getBlockState(placer.east()).getFluidState().isSource(), "nothing placed");
+                helper.assertTrue(fluid(helper, placer) == 1500, "left " + fluid(helper, placer));
+            });
+        });
+        add("advanced_fluid_collector_drains_area", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_FLUID_COLLECTOR);
+            machine.set(MachineSetting.RADIUS_Z, 1);
+            for (BlockPos pos : new BlockPos[] {FRONT, FRONT.north(), FRONT.south()}) {
+                helper.setBlock(pos.below(), Blocks.STONE);
+                helper.setBlock(pos, Blocks.LAVA);
+            }
+            helper.succeedWhen(() -> helper.assertTrue(fluid(helper, AT) == 3000, "collected " + fluid(helper, AT)));
+        });
+        add("experience_holder_stores_and_keeps", helper -> {
+            ServerPlayer player = player(helper, 5.5, 1, 6.5);
+            helper.setBlock(AT.below(), Blocks.STONE);
+            MachineBlockEntity machine = place(helper, MachineType.EXPERIENCE_HOLDER, AT, Direction.DOWN, player);
+            player.giveExperienceLevels(30);
+            MachineMenu menu = menu(player, machine);
+            int store = MachineMenu.buttonId(menu.type.settings.indexOf(MachineSetting.STORE_XP), false, true);
+            menu.clickMenuButton(player, store);
+            helper.assertTrue(player.experienceLevel == 20, "player level " + player.experienceLevel);
+            // Levels 21 to 30 take 1395 - 550 points.
+            helper.assertTrue(menu.status() == 845, "stored " + menu.status());
+            ExperienceOrb.award(helper.getLevel(), helper.absoluteVec(new Vec3(6.5, 1, 4.5)), 55);
+            machine.set(MachineSetting.TARGET_LEVEL, 25);
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(player.experienceLevel == 25, "now level " + player.experienceLevel);
+                int kept = menu.status();
+                helper.assertTrue(kept == 900 - (910 - 550), "kept " + kept);
+                helper.getLevel().destroyBlock(helper.absolutePos(AT), true);
+                ItemEntity drop = helper.getEntities(EntityTypes.ITEM).getFirst();
+                helper.assertTrue(drop.getItem().getOrDefault(Machines.STORED_EXPERIENCE.get(), 0) == kept, "item has " + drop.getItem());
+                helper.succeed();
+            });
+        });
+        add("player_accessor_reaches_inventory", helper -> {
+            ServerPlayer player = player(helper, 9.5, 1, 9.5);
+            place(helper, MachineType.PLAYER_ACCESSOR, AT, Direction.UP, player).set(MachineSetting.SIDE_NORTH, 1);
+            BlockPos at = helper.absolutePos(AT);
+            var top = helper.getLevel().getCapability(Capabilities.Item.BLOCK, at, Direction.UP);
+            var north = helper.getLevel().getCapability(Capabilities.Item.BLOCK, at, Direction.NORTH);
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertTrue(top.insert(ItemResource.of(Items.EMERALD), 5, transaction) == 5, "no room at the top");
+                helper.assertTrue(north.insert(ItemResource.of(Items.EMERALD), 5, transaction) == 0, "emeralds in the armor slots");
+                helper.assertTrue(north.insert(ItemResource.of(Items.IRON_HELMET), 1, transaction) == 1, "no helmet");
+                transaction.commit();
+            }
+            helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 5, "no emeralds");
+            helper.assertTrue(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET), "not wearing it");
+            ServerPlayer stranger = player(helper, 4.5, 1, 6.5);
+            openedBy(helper, stranger, AT, false);
+            helper.assertTrue(stranger.containerMenu == stranger.inventoryMenu, "a stranger opened it");
+            helper.succeed();
+        });
+        add("generators_power_machines", helper -> {
+            place(helper, MachineType.FUEL_GENERATOR, AT, Direction.UP, null).setItem(0, new ItemStack(Items.COAL, 2));
+            helper.setBlock(AT.east(), Machines.block(MachineType.ADVANCED_SENSOR));
+            BlockPos lava = new BlockPos(5, 2, 9);
+            place(helper, MachineType.LAVA_GENERATOR, lava, Direction.UP, null);
+            fill(helper, lava, FluidResource.of(net.minecraft.world.level.material.Fluids.WATER), 1000);
+            helper.assertTrue(fluid(helper, lava) == 0, "took water");
+            fill(helper, lava, FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA), 1000);
+            helper.runAfterDelay(41, () -> {
+                int made = power(helper, AT.east()) + power(helper, AT);
+                helper.assertTrue(made >= 1400 && made <= 1700, "coal made " + made);
+                int hot = power(helper, lava);
+                helper.assertTrue(hot >= 15600 && hot <= 16800, "lava made " + hot);
+                helper.succeed();
+            });
+        });
+        add("machine_settings_survive_reload", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.ADVANCED_CLICKER);
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            MachineMenu menu = menu(player, machine);
+            // Shift-right-click on the speed goes ten down from 1, so it stays; then shift-left to 10.
+            int speed = menu.type.settings.indexOf(MachineSetting.SPEED);
+            menu.clickMenuButton(player, MachineMenu.buttonId(speed, true, true));
+            helper.assertTrue(machine.get(MachineSetting.SPEED) == 1, "speed " + machine.get(MachineSetting.SPEED));
+            menu.clickMenuButton(player, MachineMenu.buttonId(speed, false, true));
+            menu.clickMenuButton(player, MachineMenu.buttonId(menu.type.settings.indexOf(MachineSetting.OFFSET_Y), true, false));
+            menu.setCarried(new ItemStack(Items.STONE));
+            menu.clicked(1, 0, ContainerInput.PICKUP, player);
+            var registries = helper.getLevel().registryAccess();
+            var tag = machine.saveWithFullMetadata(registries);
+            var copy = (MachineBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(machine.getBlockPos(), machine.getBlockState(), tag, registries);
+            helper.assertTrue(copy.get(MachineSetting.SPEED) == 10 && copy.get(MachineSetting.OFFSET_Y) == -1 && copy.get(MachineSetting.OFFSET_X) == 1, "settings lost");
+            helper.assertTrue(copy.saveWithFullMetadata(registries).equals(tag), "saved " + tag);
+            helper.succeed();
+        });
+    }
+}

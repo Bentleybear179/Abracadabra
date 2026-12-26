@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "d": "minecraft:ender_eye",
+    "f": "#c:ingots/allthemodium",
+    "l": "minecraft:lapis_lazuli",
+    "o": "minecraft:observer",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "fdf",
+    "lol",
+    "frf"
+  ],
+  "result": {
+    "id": "abracadabra:simple_swapper"
+  }
+}

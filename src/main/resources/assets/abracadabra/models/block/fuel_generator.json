@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "abracadabra:block/fuel_generator_top",
+    "side": "abracadabra:block/fuel_generator_side",
+    "bottom": "abracadabra:block/fuel_generator_bottom"
+  }
+}

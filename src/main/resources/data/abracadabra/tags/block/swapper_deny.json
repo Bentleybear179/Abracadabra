@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#minecraft:portals",
+    "#minecraft:beds",
+    "#minecraft:doors",
+    "minecraft:moving_piston",
+    "minecraft:piston_head",
+    "#c:relocation_not_supported"
+  ]
+}
