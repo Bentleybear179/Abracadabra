@@ -594,6 +594,102 @@ final class MachineTests {
             });
             helper.succeed();
         });
+        add("fluid_slot_empties_and_fills_buckets", helper -> {
+            var level = helper.getLevel();
+            FluidResource lava = FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA);
+            for (MachineType type : new MachineType[] {MachineType.SIMPLE_FLUID_PLACER, MachineType.ADVANCED_FLUID_PLACER, MachineType.SIMPLE_FLUID_COLLECTOR,
+                    MachineType.ADVANCED_FLUID_COLLECTOR, MachineType.LAVA_GENERATOR}) {
+                helper.setBlock(AT, Blocks.AIR);
+                MachineBlockEntity machine = place(helper, type, AT, Direction.UP, null);
+                machine.set(MachineSetting.REDSTONE, 2);
+                int slot = type.fluidSlot();
+                machine.setItem(slot, new ItemStack(Items.LAVA_BUCKET));
+                helper.assertFalse(machine.canTakeItemThroughFace(slot, machine.getItem(slot), Direction.DOWN), type + ": hopper takes it too soon");
+                tick(machine, level);
+                helper.assertTrue(fluid(helper, AT) == 1000 && machine.getItem(slot).is(Items.BUCKET), type + ": " + fluid(helper, AT) + " and " + machine.getItem(slot));
+                helper.assertTrue(machine.canTakeItemThroughFace(slot, machine.getItem(slot), Direction.DOWN), type + ": hopper leaves the empty bucket");
+                // It isn't filled again, not even after the machine was saved and loaded.
+                for (int i = 0; i < 5; i++) tick(machine, level);
+                var registries = level.registryAccess();
+                machine.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registries, machine.saveWithFullMetadata(registries)));
+                tick(machine, level);
+                helper.assertTrue(fluid(helper, AT) == 1000 && machine.getItem(slot).is(Items.BUCKET), type + ": filled the bucket again");
+                // A new empty one is filled, and stays full.
+                machine.setItem(slot, ItemStack.EMPTY);
+                tick(machine, level);
+                machine.setItem(slot, new ItemStack(Items.BUCKET));
+                for (int i = 0; i < 5; i++) tick(machine, level);
+                helper.assertTrue(fluid(helper, AT) == 0 && machine.getItem(slot).is(Items.LAVA_BUCKET), type + ": not filled, " + fluid(helper, AT));
+                helper.assertTrue(machine.canTakeItemThroughFace(slot, machine.getItem(slot), Direction.DOWN), type + ": hopper leaves the full bucket");
+                // Where there is no room or not enough for a bucket, nothing happens.
+                fill(helper, AT, lava, 7500);
+                machine.setItem(slot, ItemStack.EMPTY);
+                tick(machine, level);
+                machine.setItem(slot, new ItemStack(Items.LAVA_BUCKET));
+                tick(machine, level);
+                helper.assertTrue(fluid(helper, AT) == 7500 && machine.getItem(slot).is(Items.LAVA_BUCKET), type + ": overfull, " + fluid(helper, AT));
+                machine.setItem(slot, ItemStack.EMPTY);
+            }
+            helper.succeed();
+        });
+        add("fluid_slot_takes_one_from_pipes", helper -> {
+            MachineBlockEntity machine = place(helper, MachineType.SIMPLE_FLUID_COLLECTOR, AT, Direction.UP, null);
+            var pipe = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(AT), Direction.NORTH);
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertTrue(pipe.insert(ItemResource.of(Items.STONE), 1, transaction) == 0, "took a stone");
+                helper.assertTrue(pipe.insert(ItemResource.of(Items.BUCKET), 16, transaction) == 1, "not one bucket");
+                helper.assertTrue(pipe.insert(ItemResource.of(Items.BUCKET), 16, transaction) == 0, "a second bucket");
+                transaction.commit();
+            }
+            fill(helper, AT, FluidResource.of(net.minecraft.world.level.material.Fluids.WATER), 2000);
+            tick(machine, helper.getLevel());
+            // Trying to take it out changes nothing.
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertTrue(pipe.extract(ItemResource.of(Items.WATER_BUCKET), 1, transaction) == 1, "no full bucket: " + machine.getItem(0));
+            }
+            tick(machine, helper.getLevel());
+            helper.assertTrue(machine.getItem(0).is(Items.WATER_BUCKET) && fluid(helper, AT) == 1000, "now " + fluid(helper, AT));
+            helper.succeed();
+        });
+        add("fluid_slot_of_experience_holder_and_time_wand", helper -> {
+            MachineBlockEntity holder = place(helper, MachineType.EXPERIENCE_HOLDER, AT, Direction.UP, null);
+            holder.setItem(0, new ItemStack(ModFluids.LIQUID_EXPERIENCE.bucket().get()));
+            tick(holder, helper.getLevel());
+            helper.assertTrue(fluid(helper, AT) == 1000 && holder.getItem(0).is(Items.BUCKET), "stored " + fluid(helper, AT));
+            BlockPos other = new BlockPos(5, 2, 9);
+            MachineBlockEntity placer = place(helper, MachineType.SIMPLE_FLUID_PLACER, other, Direction.UP, null);
+            placer.set(MachineSetting.REDSTONE, 2);
+            fill(helper, other, FluidResource.of(ModFluids.TIME_FLUID.fluid().get()), 3000);
+            placer.setItem(0, new ItemStack(Gadgets.TIME_WAND.get()));
+            tick(placer, helper.getLevel());
+            int left = fluid(helper, other);
+            // A new wand already has a bucket in it, but it can't give any back.
+            helper.assertTrue(left == 0 && placer.getItem(0).getOrDefault(Gadgets.TIME_FLUID.get(), 0) == 4000, "left " + left);
+            helper.succeed();
+        });
+        add("forger_has_fluid_and_charging_slots", helper -> {
+            MachineBlockEntity forger = place(helper, MachineType.FORGER, AT, Direction.UP, null);
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            MachineMenu menu = menu(player, forger);
+            int charge = MachineType.FORGER.chargeSlot();
+            int bucket = MachineType.FORGER.fluidSlot();
+            forger.setItem(3, new ItemStack(Items.BUDDING_AMETHYST));
+            var things = new ItemStack[] {new ItemStack(Items.BUDDING_AMETHYST), new ItemStack(Gadgets.VOIDSHIFT_WAND.get()), new ItemStack(ModFluids.LIQUID_EXPERIENCE.bucket().get())};
+            for (int i = 0; i < 3; i++) {
+                player.getInventory().setItem(i, things[i].copy());
+                menu.quickMoveStack(player, menu.slots.size() - 9 + i);
+            }
+            helper.assertTrue(forger.getItem(0).is(Items.BUDDING_AMETHYST) && forger.getItem(3).getCount() == 1, "ingredient in the wrong slot");
+            helper.assertTrue(forger.getItem(charge).is(Gadgets.VOIDSHIFT_WAND.get()), "no wand: " + forger.getItem(charge));
+            helper.assertTrue(forger.getItem(bucket).is(ModFluids.LIQUID_EXPERIENCE.bucket().get()), "no bucket: " + forger.getItem(bucket));
+            int before = power(helper, AT);
+            tick(forger, helper.getLevel());
+            int charged = WandItem.power(forger.getItem(charge));
+            helper.assertTrue(charged > 0 && power(helper, AT) == before - charged, "charged " + charged + " with " + (before - power(helper, AT)));
+            helper.assertTrue(fluid(helper, AT) == 1000 && forger.getItem(bucket).is(Items.BUCKET), "not emptied: " + fluid(helper, AT));
+            helper.assertFalse(forger.canTakeItemThroughFace(charge, forger.getItem(charge), Direction.DOWN), "hopper takes an empty wand");
+            helper.succeed();
+        });
         add("budding_time_crystal_grows", helper -> {
             helper.setBlock(AT, ModCrystals.BUDDING_TIME_CRYSTAL.get());
             BlockPos at = helper.absolutePos(AT);

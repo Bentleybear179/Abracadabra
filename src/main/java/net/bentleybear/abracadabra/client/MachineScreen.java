@@ -3,6 +3,7 @@ package net.bentleybear.abracadabra.client;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item;
 import net.minecraft.util.Util;
 import net.minecraft.core.Holder;
@@ -155,7 +156,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     private int fluidBarX() {
-        return !type.hasEnergy() ? leftPos + 5 : type.isAdvanced() ? leftPos + 204 : leftPos + 24;
+        return leftPos + menu.fluidBarX();
     }
 
     // --------------------------------------------------
@@ -236,7 +237,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         ItemStack[] ghosts = new ItemStack[type.slots];
         ForgingRecipe recipe = shownRecipe();
         if (recipe == null) return ghosts;
-        int output = type.inputSlots();
+        int output = type.outputSlot();
         for (SizedIngredient ingredient : recipe.ingredients()) {
             int free = -1;
             boolean there = false;
@@ -267,6 +268,12 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return Component.translatable("screen.abracadabra.forger.fluid", number(fluid.getAmount()), fluid.getHoverName()).withStyle(ChatFormatting.GRAY);
     }
 
+    /** An item in an empty slot, to show what goes there. */
+    private static void faint(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
+        graphics.fakeItem(stack, x, y);
+        graphics.fill(x, y, x + 16, y + 16, 0x908B8B8B);
+    }
+
     private void forger(GuiGraphicsExtractor graphics) {
         int x = screenX(ARROW_X);
         int y = screenY(ARROW_Y);
@@ -279,8 +286,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             if (ghosts[i] == null) continue;
             int slotX = leftPos + menu.slots.get(i).x;
             int slotY = topPos + menu.slots.get(i).y;
-            graphics.fakeItem(ghosts[i], slotX, slotY);
-            graphics.fill(slotX, slotY, slotX + 16, slotY + 16, 0x908B8B8B);
+            faint(graphics, ghosts[i], slotX, slotY);
             graphics.itemDecorations(font, ghosts[i], slotX, slotY);
             if (menu.getCarried().isEmpty() && hovering(graphics, slotX, slotY, 16, 16)) {
                 graphics.setTooltipForNextFrame(font, ghosts[i], graphics.mouseX(), graphics.mouseY());
@@ -454,6 +460,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         panel(graphics, leftPos, topPos + MachineMenu.PANEL_Y, imageWidth, MachineMenu.PANEL_HEIGHT);
         for (Slot slot : menu.slots) {
             graphics.blit(GuiPipeline.TEXTURED, SLOT, leftPos + slot.x - 1, topPos + slot.y - 1, slotPicture(slot), 0, 18, 18, 256, 256);
+            if (slot.index == type.fluidSlot() && !slot.hasItem()) faint(graphics, new ItemStack(Items.BUCKET), leftPos + slot.x, topPos + slot.y);
         }
         if (type == MachineType.FUEL_GENERATOR) flame(graphics);
         if (type == MachineType.FORGER) forger(graphics);
@@ -643,6 +650,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         Slot hovered = getHoveredSlot() == null ? null : getHoveredSlot().slot();
         if (hovered != null && hovered.index == type.chargeSlot() && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_charge_slot"));
+        }
+        if (hovered != null && hovered.index == type.fluidSlot() && !hovered.hasItem() && menu.getCarried().isEmpty()) {
+            tooltip(graphics, Component.translatable("screen.abracadabra.machine_fluid_slot"));
         }
         if (hovered instanceof MachineMenu.FilterSlot && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_filter_slot"));

@@ -25,6 +25,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
 import net.neoforged.bus.api.IEventBus;
+import net.minecraft.core.Direction;
+import org.jspecify.annotations.Nullable;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -35,7 +37,9 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /** The machines from Just Dire Things, and the Forger. They share one block entity type, one menu and one screen; see MachineType. */
 @EventBusSubscriber(modid = Abracadabra.MODID)
@@ -117,12 +121,32 @@ public final class Machines {
         event.sendRecipes(FORGING.get());
     }
 
+    /** The slots for pipes, which put only one bucket or tank in the fluid slot, like {@link MachineMenu}. */
+    private static class MachineItems extends WorldlyContainerWrapper {
+        private final int fluidSlot;
+
+        MachineItems(MachineBlockEntity machine, @Nullable Direction side) {
+            super(machine, side);
+            fluidSlot = machine.type.fluidSlot();
+        }
+
+        @Override
+        public long getCapacityAsLong(int index, ItemResource resource) {
+            return index == fluidSlot ? 1 : super.getCapacityAsLong(index, resource);
+        }
+
+        @Override
+        public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+            return super.insert(index, resource, index == fluidSlot ? Math.min(amount, 1) : amount, transaction);
+        }
+    }
+
     /** Lets hoppers, pipes and cables use the machines. */
     @SubscribeEvent
     static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Item.BLOCK, ENTITY.get(), (machine, side) ->
                 machine instanceof PlayerAccessorEntity accessor ? accessor.inventory(side)
-                        : machine.type.slots > 0 ? new WorldlyContainerWrapper(machine, side) : null);
+                        : machine.type.slots > 0 ? new MachineItems(machine, side) : null);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ENTITY.get(), (machine, side) -> machine.energy);
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ENTITY.get(), (machine, side) -> machine.fluids());
     }

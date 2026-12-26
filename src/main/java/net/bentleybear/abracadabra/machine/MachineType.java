@@ -26,16 +26,16 @@ public enum MachineType {
     ADVANCED_SWAPPER(BlockSwapperEntity::new, 0, 9, REDSTONE, SPEED, SWAP_BLOCKS, SWAP_ENTITIES),
     SIMPLE_SENSOR(SensorEntity::new, 0, 1, SPEED, SENSE_TARGET, COMPARE, SENSE_AMOUNT, STRONG_SIGNAL),
     ADVANCED_SENSOR(SensorEntity::new, 0, 9, SPEED, SENSE_TARGET, COMPARE, SENSE_AMOUNT, STRONG_SIGNAL),
-    SIMPLE_FLUID_COLLECTOR(FluidCollectorEntity::new, 0, 0, REDSTONE, SPEED),
-    ADVANCED_FLUID_COLLECTOR(FluidCollectorEntity::new, 0, 9, REDSTONE, SPEED),
-    SIMPLE_FLUID_PLACER(FluidPlacerEntity::new, 0, 0, REDSTONE, SPEED),
-    ADVANCED_FLUID_PLACER(FluidPlacerEntity::new, 0, 0, REDSTONE, SPEED),
+    SIMPLE_FLUID_COLLECTOR(FluidCollectorEntity::new, 1, 0, REDSTONE, SPEED),
+    ADVANCED_FLUID_COLLECTOR(FluidCollectorEntity::new, 1, 9, REDSTONE, SPEED),
+    SIMPLE_FLUID_PLACER(FluidPlacerEntity::new, 1, 0, REDSTONE, SPEED),
+    ADVANCED_FLUID_PLACER(FluidPlacerEntity::new, 1, 0, REDSTONE, SPEED),
     ITEM_COLLECTOR(ItemCollectorEntity::new, 0, 9, REDSTONE, SPEED, PICKUP_DELAY),
-    EXPERIENCE_HOLDER(ExperienceHolderEntity::new, 0, 0, REDSTONE, STORE_XP, TAKE_XP, TARGET_LEVEL, COLLECT_ORBS, OWNER_ONLY),
+    EXPERIENCE_HOLDER(ExperienceHolderEntity::new, 1, 0, REDSTONE, STORE_XP, TAKE_XP, TARGET_LEVEL, COLLECT_ORBS, OWNER_ONLY),
     PLAYER_ACCESSOR(PlayerAccessorEntity::new, 0, 0, SIDE_DOWN, SIDE_UP, SIDE_NORTH, SIDE_SOUTH, SIDE_WEST, SIDE_EAST),
     FUEL_GENERATOR(GeneratorEntity::new, 2, 0, REDSTONE),
-    LAVA_GENERATOR(GeneratorEntity::new, 1, 0, REDSTONE),
-    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 1, 0, REDSTONE);
+    LAVA_GENERATOR(GeneratorEntity::new, 2, 0, REDSTONE),
+    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 3, 0, REDSTONE);
 
     interface Factory {
         MachineBlockEntity create(MachineType type, BlockPos pos, BlockState state);
@@ -88,14 +88,24 @@ public enum MachineType {
         return isAdvanced() ? 100_000 : 1_000_000;
     }
 
-    /** The slots items can be put in. They come before an output slot. */
-    public int inputSlots() {
-        return this == FORGER ? ForgerEntity.OUTPUT : slots;
+    /** The slot for what the machine makes, or -1. Nothing can be put in it. */
+    public int outputSlot() {
+        return this == FORGER ? ForgerEntity.OUTPUT : -1;
     }
 
-    /** The slot of a generator that charges the item in it, or -1. */
+    /** The slot that charges the item in it, or -1. */
     public int chargeSlot() {
-        return isGenerator() ? slots - 1 : -1;
+        return switch (this) {
+            case LAVA_GENERATOR -> 0;
+            case FUEL_GENERATOR -> 1;
+            case FORGER -> ForgerEntity.OUTPUT + 1;
+            default -> -1;
+        };
+    }
+
+    /** The slot for a bucket or tank, always the last, or -1. */
+    public int fluidSlot() {
+        return hasFluid() || this == EXPERIENCE_HOLDER ? slots - 1 : -1;
     }
 
     public boolean hasFluid() {
