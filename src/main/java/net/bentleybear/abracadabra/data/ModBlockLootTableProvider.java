@@ -430,6 +430,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
         return ModBlocks.BLOCKS.getEntries()
                 .stream()
+                .filter(entry -> !ModBlocks.CERTUS_ORES.contains(entry.getId().getPath()))
                 .map(entry -> (Block) entry.value())
                 .toList();
     }
