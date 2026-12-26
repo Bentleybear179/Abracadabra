@@ -111,8 +111,12 @@ final class GadgetTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gadgets.CREATURE_CATCHER.get()));
             player.setXRot(10);
             player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            // It hangs in the air for a second before it drops.
             helper.runAfterDelay(10, () -> {
                 helper.assertEntityNotPresent(EntityTypes.SHEEP);
+                helper.assertEntityNotPresent(EntityTypes.ITEM);
+            });
+            helper.runAfterDelay(35, () -> {
                 var drop = helper.getEntities(EntityTypes.ITEM).getFirst();
                 ItemStack full = drop.getItem().copy();
                 drop.discard();
@@ -120,7 +124,7 @@ final class GadgetTests {
                 player.setItemInHand(InteractionHand.MAIN_HAND, full);
                 player.setXRot(40);
                 player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-                helper.runAfterDelay(20, () -> {
+                helper.runAfterDelay(35, () -> {
                     helper.assertEntitiesPresent(EntityTypes.SHEEP, 1);
                     helper.assertTrue("Dolly".equals(helper.getEntities(EntityTypes.SHEEP).getFirst().getName().getString()), "lost its name");
                     helper.assertTrue(CreatureCatcherItem.caught(helper.getEntities(EntityTypes.ITEM).getFirst().getItem()) == null, "still full");

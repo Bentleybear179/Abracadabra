@@ -1,6 +1,18 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "abracadabra:item/creature_catcher"
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "abracadabra:item/creature_catcher"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "abracadabra:item/creature_catcher",
+        "model": {
+          "type": "abracadabra:caught_creature"
+        }
+      }
+    ]
   }
 }

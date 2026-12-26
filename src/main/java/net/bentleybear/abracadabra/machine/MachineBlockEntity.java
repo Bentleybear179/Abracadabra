@@ -3,7 +3,11 @@ package net.bentleybear.abracadabra.machine;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
+import net.bentleybear.abracadabra.gadget.CreatureCatcherItem;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Items;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.NonNullList;
@@ -19,6 +23,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -27,6 +32,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
@@ -235,6 +241,23 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         boolean listed = false;
         for (ItemStack wanted : filter) {
             listed |= wanted.getItem() instanceof BlockItem item && state.is(item.getBlock());
+        }
+        return listed == isSet(MachineSetting.FILTER_MODE);
+    }
+
+    /**
+     * The same for a creature, which is in the filter as a full Creature Catcher, a spawn egg
+     * or, for a player, a name tag with their name; or for a dropped item.
+     */
+    protected boolean allows(Entity entity) {
+        if (entity instanceof ItemEntity item) return allows(item.getItem());
+        if (filter.isEmpty()) return true;
+        boolean listed = false;
+        for (ItemStack wanted : filter) {
+            listed |= wanted.getItem() instanceof CreatureCatcherItem ? CreatureCatcherItem.matches(wanted, entity, isSet(MachineSetting.MATCH_COMPONENTS))
+                    : wanted.getItem() instanceof SpawnEggItem && SpawnEggItem.spawnsEntity(wanted, entity.getType())
+                    || wanted.is(Items.NAME_TAG) && wanted.has(DataComponents.CUSTOM_NAME) && entity instanceof Player player
+                    && wanted.getHoverName().getString().equalsIgnoreCase(player.getGameProfile().name());
         }
         return listed == isSet(MachineSetting.FILTER_MODE);
     }
