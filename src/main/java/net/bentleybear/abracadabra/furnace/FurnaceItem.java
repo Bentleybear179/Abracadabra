@@ -19,15 +19,10 @@ public class FurnaceItem extends BlockItem {
         tier = block.tier;
     }
 
-    /** Ticks as seconds, without trailing zeros. */
-    public static String seconds(int ticks) {
-        return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString();
-    }
-
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, display, tooltip, flag);
-        tooltip.accept(Component.translatable("tooltip.abracadabra.furnace.speed", seconds(tier.cookTime)).withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("tooltip.abracadabra.furnace.speed", tier.cookTime).withStyle(ChatFormatting.GRAY));
         if (tier.batch > 1) tooltip.accept(Component.translatable("tooltip.abracadabra.furnace.batch", tier.batch).withStyle(ChatFormatting.GRAY));
         if (tier != FurnaceTier.RAINBOW) return;
         tooltip.accept(Component.translatable("tooltip.abracadabra.rainbow_furnace.power", String.format("%,d", TierFurnaceEntity.RAINBOW_POWER)).withStyle(ChatFormatting.GRAY));

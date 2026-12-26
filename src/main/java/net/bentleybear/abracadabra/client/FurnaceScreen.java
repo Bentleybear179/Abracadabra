@@ -8,7 +8,6 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 
 import net.bentleybear.abracadabra.Abracadabra;
-import net.bentleybear.abracadabra.furnace.FurnaceItem;
 import net.bentleybear.abracadabra.furnace.FurnaceMenu;
 import net.bentleybear.abracadabra.furnace.FurnaceSetting;
 import net.bentleybear.abracadabra.furnace.FurnaceTier;
@@ -348,10 +347,10 @@ public class FurnaceScreen extends AbstractContainerScreen<FurnaceMenu> {
         if (menu.progress(column) > 0) {
             lines.add(Component.translatable("screen.abracadabra.furnace.progress", 100 * menu.progress(column) / TierFurnaceEntity.FULL));
             if (menu.cookTime() > 0 && menu.mode() == Mode.FURNACE) {
-                lines.add(Component.translatable("screen.abracadabra.furnace.time", FurnaceItem.seconds(menu.cookTime())).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable("tooltip.abracadabra.furnace.speed", menu.cookTime()).withStyle(ChatFormatting.GRAY));
             }
         } else {
-            lines.add(Component.translatable("tooltip.abracadabra.furnace.speed", FurnaceItem.seconds(tier.cookTime)));
+            lines.add(Component.translatable("tooltip.abracadabra.furnace.speed", tier.cookTime));
         }
         if (tier.batch > 1) lines.add(Component.translatable("tooltip.abracadabra.furnace.batch", tier.batch).withStyle(ChatFormatting.GRAY));
         MachineScreen.recipeHint(lines);
