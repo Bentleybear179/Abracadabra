@@ -152,7 +152,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         int next = 0;
         if (menu.type.hasEnergy()) {
-            gauge(graphics, gaugeX(next++), menu.energy(), MachineBlockEntity.ENERGY_CAPACITY, 0xFFD02020,
+            gauge(graphics, gaugeX(next++), menu.energy(), MachineBlockEntity.ENERGY_CAPACITY, 0xFF3FB83F,
                     Component.translatable("screen.abracadabra.machine_energy", menu.energy(), MachineBlockEntity.ENERGY_CAPACITY));
         }
         if (menu.type.hasFluid()) {
@@ -199,7 +199,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             case ITEM_COLLECTOR -> Component.translatable(key + "collector." + status);
             case PLAYER_ACCESSOR -> Component.translatable(key + "accessor." + status);
             case EXPERIENCE_HOLDER -> Component.translatable(key + "experience", MachineMenu.levelFor(status), status);
-            default -> Component.translatable(key + "generator." + (status > 0 ? 1 : 0), type == MachineType.LAVA_GENERATOR ? 400 : 40);
+            default -> Component.translatable(key + "generator." + status, type == MachineType.LAVA_GENERATOR ? 400 : 40);
         };
     }
 }

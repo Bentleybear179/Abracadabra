@@ -29,6 +29,8 @@ class GeneratorEntity extends MachineBlockEntity {
     private static final int OUTPUT = 2000;
 
     private int burnTime;
+    /** Made power in the last tick. */
+    private boolean running;
 
     GeneratorEntity(MachineType type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -40,7 +42,7 @@ class GeneratorEntity extends MachineBlockEntity {
 
     @Override
     protected int status() {
-        return burnTime;
+        return running ? 1 : 0;
     }
 
     @Override
@@ -63,7 +65,8 @@ class GeneratorEntity extends MachineBlockEntity {
     protected void tick(ServerLevel level) {
         int room = ENERGY_CAPACITY - energy.getAmountAsInt();
         if (burnTime == 0 && isActive() && room >= power()) burnTime = consumeFuel(level);
-        if (burnTime > 0 && room >= power()) {
+        running = burnTime > 0 && room >= power();
+        if (running) {
             burnTime--;
             energy.set(energy.getAmountAsInt() + power());
         }
