@@ -240,6 +240,11 @@ public class TierFurnaceEntity extends BaseContainerBlockEntity implements World
                 : recipes == Augment.SMOKING ? RecipePropertySet.SMOKER_INPUT : RecipePropertySet.FURNACE_INPUT).test(stack);
     }
 
+    /** What a generator with a smoking augment makes from a piece of food. */
+    public static int foodPower(ItemStack stack) {
+        return nutrition(stack) * BURN_PER_NUTRITION * POWER_PER_BURN_TICK;
+    }
+
     private static int nutrition(ItemStack stack) {
         var food = stack.get(DataComponents.FOOD);
         return food == null ? 0 : food.nutrition();
@@ -529,7 +534,7 @@ public class TierFurnaceEntity extends BaseContainerBlockEntity implements World
             Integer power = fuel.typeHolder().getData(Furnaces.BLASTING_POWER);
             made = power == null ? 0 : power;
         } else if (recipes == Augment.SMOKING) {
-            made = (long) nutrition(fuel) * BURN_PER_NUTRITION * POWER_PER_BURN_TICK;
+            made = foodPower(fuel);
         } else {
             made = (long) ResolvableInt.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::burnTime, getLootContext(level, fuel), 0) * POWER_PER_BURN_TICK;
         }

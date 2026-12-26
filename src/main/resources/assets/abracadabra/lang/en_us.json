@@ -2431,5 +2431,18 @@
   "furnace_setting.abracadabra.auto_output.description": "Put results into blocks next to it",
   "furnace_setting.abracadabra.auto_split.description": "Spread the inputs evenly over the slots",
   "furnace_setting.abracadabra.side.description": "What this side takes and gives. A generator gives power at output sides",
-  "screen.abracadabra.furnace.progress": "Smelting: %s%%"
+  "screen.abracadabra.furnace.progress": "Smelting: %s%%",
+  "screen.abracadabra.show_recipes": "Click to see recipes",
+  "jei.abracadabra.forging": "Forging",
+  "jei.abracadabra.blasting_generator": "Blasting Generator",
+  "jei.abracadabra.smoking_generator": "Smoking Generator",
+  "jei.abracadabra.power": "%s FE",
+  "jei.abracadabra.not_a_forger": "This machine isn't a Forger",
+  "jei.abracadabra.wrong_furnace.furnace": "Take out the Generator augment first",
+  "jei.abracadabra.wrong_furnace.generator": "Needs the Generator augment",
+  "jei.abracadabra.wrong_furnace.fuel": "A factory uses power instead of fuel",
+  "jei.abracadabra.wrong_furnace.none": "Take out the Blasting or Smoking augment first",
+  "jei.abracadabra.wrong_furnace.blasting": "Needs the Blasting augment",
+  "jei.abracadabra.wrong_furnace.smoking": "Needs the Smoking augment",
+  "jei.abracadabra.rainbow_coal": "Blow up a Rainbow Furnace, for example with TNT, and it turns into Rainbow Coal.\n\nOne piece smelts 5,120 items."
 }

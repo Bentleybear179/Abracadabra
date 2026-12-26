@@ -29,7 +29,9 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.Identifier;
+import net.neoforged.fml.ModList;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -42,6 +44,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     private static final Identifier PANEL = Identifier.fromNamespaceAndPath(Abracadabra.MODID, "machine/background");
     /** An empty slot, then slots with a pickaxe, a block, a hand and a lightning bolt; below them a flame, out and burning. */
+    private static final boolean JEI = ModList.get().isLoaded("jei");
     static final Identifier SLOT = texture("justslot");
     static final Identifier POWER_BAR = texture("powerbar");
     private static final Identifier FLUID_BAR = texture("fluidbar");
@@ -57,6 +60,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 176 + menu.type.extraWidth(), MachineMenu.INVENTORY_Y + MachineMenu.INVENTORY_HEIGHT);
         type = menu.type;
+    }
+
+    /** JEI opens its recipes when these arrows are clicked. */
+    static void recipeHint(List<Component> lines) {
+        if (JEI) lines.add(Component.translatable("screen.abracadabra.show_recipes").withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    /** Where the Forger's arrow is, from the screen's corner. */
+    public Rect2i forgerArrow() {
+        return new Rect2i(menu.left() + ARROW_X, MachineMenu.PANEL_Y + ARROW_Y, 24, 16);
     }
 
     static Identifier texture(String icon) {
@@ -188,8 +201,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private int shownRecipe;
 
     private @Nullable ForgingRecipe shownRecipe() {
-        List<ForgingRecipe> all = ForgerRecipes.all;
-        return all.isEmpty() ? null : all.get(Math.floorMod(shownRecipe, all.size()));
+        var all = ForgerRecipes.all;
+        return all.isEmpty() ? null : all.get(Math.floorMod(shownRecipe, all.size())).value();
     }
 
     /** Shows the next recipe, or the one before. */
@@ -285,6 +298,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             lines.add(Component.translatable("screen.abracadabra.forger.cost", number(recipe.energy()), (recipe.time() + 19) / 20).withStyle(ChatFormatting.GRAY));
             FluidStack fluid = shownFluid();
             if (!fluid.isEmpty()) lines.add(needs(fluid));
+            recipeHint(lines);
         }
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }

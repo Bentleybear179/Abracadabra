@@ -45,6 +45,20 @@ sourceSets {
 }
 
 repositories {
+    // JEI, from its own Maven.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'BlameJared'
+                url = 'https://maven.blamejared.com'
+            }
+        }
+        filter {
+            includeGroup 'mezz.jei'
+            // A library JEI needs.
+            includeGroupAndSubgroups 'net.mezzdev'
+        }
+    }
     // Add here additional repositories if required by some of the dependencies below.
     // GeckoLib (animation library used by the Piglich), from Modrinth's Maven.
     exclusiveContent {
@@ -162,12 +176,10 @@ dependencies {
     // Jade is optional: compiled against, but not needed to run. localRuntime puts it in runClient for testing.
     compileOnly files("libs/Jade-mc26.4-NeoForge-${jade_version}.jar")
     localRuntime files("libs/Jade-mc26.4-NeoForge-${jade_version}.jar")
-    // Example optional mod dependency with JEI
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+    // JEI is optional too: compiled against its API, and the whole mod is put in runClient for testing.
+    compileOnly "mezz.jei:jei-26.4.1-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-26.4.1-neoforge-api:${jei_version}"
+    localRuntime "mezz.jei:jei-26.4.1-neoforge:${jei_version}"
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
