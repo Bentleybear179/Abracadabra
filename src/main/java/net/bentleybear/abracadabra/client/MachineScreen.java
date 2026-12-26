@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     private static final Identifier PANEL = Identifier.fromNamespaceAndPath(Abracadabra.MODID, "machine/background");
-    /** An empty slot, then slots with a pickaxe, a block and a hand; below them a flame, out and burning. */
+    /** An empty slot, then slots with a pickaxe, a block, a hand and a lightning bolt; below them a flame, out and burning. */
     private static final Identifier SLOT = texture("justslot");
     private static final Identifier POWER_BAR = texture("powerbar");
     private static final Identifier FLUID_BAR = texture("fluidbar");
@@ -326,6 +326,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     /** An empty slot shows what goes in it. */
     private int slotPicture(Slot slot) {
         if (slot.index >= type.slots || slot.hasItem()) return 0;
+        if (slot.index == type.chargeSlot()) return 72;
         return switch (type) {
             case SIMPLE_BLOCK_BREAKER, ADVANCED_BLOCK_BREAKER -> 18;
             case SIMPLE_BLOCK_PLACER, ADVANCED_BLOCK_PLACER -> 36;
@@ -370,14 +371,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int x = powerBarX();
         int y = screenY(5);
         graphics.blit(GuiPipeline.TEXTURED, POWER_BAR, x, y, 0, 0, BAR_WIDTH, BAR_HEIGHT, 34, 72);
-        int filled = filled(menu.energy(), MachineBlockEntity.ENERGY_CAPACITY);
+        int filled = filled(menu.energy(), type.energyCapacity());
         if (filled > 0) graphics.blit(GuiPipeline.TEXTURED, POWER_BAR, x + 1, y + 71 - filled, 18, 70 - filled, 16, filled, 34, 72);
         if (!hovering(graphics, x, y, BAR_WIDTH, BAR_HEIGHT)) return;
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("screen.abracadabra.machine_energy", number(menu.energy()), number(MachineBlockEntity.ENERGY_CAPACITY)));
+        lines.add(Component.translatable("screen.abracadabra.machine_energy", number(menu.energy()), number(type.energyCapacity())));
         if (type.isGenerator()) {
             lines.add(Component.translatable("screen.abracadabra.machine_status.generator." + (menu.isGenerating() ? 1 : 0),
-                    type == MachineType.LAVA_GENERATOR ? 400 : 40));
+                    number(menu.power())));
             if (type == MachineType.FUEL_GENERATOR && menu.burnTime() > 0) {
                 lines.add(Component.translatable("screen.abracadabra.machine_status.burn_time", (menu.burnTime() + 19) / 20));
             }
@@ -488,6 +489,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         Slot hovered = getHoveredSlot() == null ? null : getHoveredSlot().slot();
+        if (hovered != null && hovered.index == type.chargeSlot() && !hovered.hasItem() && menu.getCarried().isEmpty()) {
+            tooltip(graphics, Component.translatable("screen.abracadabra.machine_charge_slot"));
+        }
         if (hovered instanceof MachineMenu.FilterSlot && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_filter_slot"));
         }

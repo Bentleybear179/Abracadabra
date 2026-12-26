@@ -8,9 +8,6 @@ import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.ActiveAbilities;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.gadget.WandItem;
-import net.bentleybear.abracadabra.machine.MachineBlockEntity;
-import net.bentleybear.abracadabra.machine.MachineType;
-import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.gadget.CreatureCatcherItem;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.gadget.GunPortal;
@@ -169,21 +166,13 @@ final class GadgetTests {
             helper.succeed();
         });
 
-        add("wand_needs_power_and_generator_gives_it", helper -> {
+        add("wand_needs_power", helper -> {
             ServerPlayer player = player(helper, 4.5, 1, 5.5);
             ItemStack wand = new ItemStack(Gadgets.VOIDSHIFT_WAND.get());
             Vec3 before = player.position();
             use(helper, player, wand);
             helper.assertTrue(player.position().equals(before), "worked without power");
-            BlockPos pos = new BlockPos(6, 1, 5);
-            helper.setBlock(pos, Machines.block(MachineType.FUEL_GENERATOR));
-            helper.getBlockEntity(pos, MachineBlockEntity.class).setItem(0, new ItemStack(Items.COAL));
-            helper.runAfterDelay(20, () -> {
-                useOn(helper, player, wand, pos, Direction.UP);
-                int power = WandItem.power(player.getMainHandItem());
-                helper.assertTrue(power >= 600 && power <= 900, "charged " + power);
-                helper.succeed();
-            });
+            helper.succeed();
         });
         add("wand_left_click_ability", helper -> {
             ServerPlayer player = player(helper, 4.5, 1, 5.5);

@@ -58,7 +58,6 @@ import org.jspecify.annotations.Nullable;
  */
 public abstract class MachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
 
-    public static final int ENERGY_CAPACITY = 100_000;
     public static final int TANK_CAPACITY = 8000;
     /** Power an advanced machine uses for each thing it does. */
     static final int ENERGY_COST = 50;
@@ -72,7 +71,8 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     static final int FLUID_AMOUNT = 3;
     static final int STATUS_LOW = 4;
     static final int STATUS_HIGH = 5;
-    static final int EXTRA_DATA = 6;
+    static final int POWER = 6;
+    static final int EXTRA_DATA = 7;
 
     public final MachineType type;
     private final int[] settings;
@@ -112,7 +112,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
             }
         };
         // Generators only give power and the others only take it.
-        energy = !type.hasEnergy() ? null : new SimpleEnergyHandler(ENERGY_CAPACITY, type.isGenerator() ? 0 : ENERGY_CAPACITY, type.isGenerator() ? ENERGY_CAPACITY : 0) {
+        energy = !type.hasEnergy() ? null : new SimpleEnergyHandler(type.energyCapacity(), type.isGenerator() ? 0 : type.energyCapacity(), type.isGenerator() ? type.energyCapacity() : 0) {
             @Override
             protected void onEnergyChanged(int previous) {
                 setChanged();
@@ -410,6 +410,11 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         return 0;
     }
 
+    /** Power a generator makes per tick with its current fuel. */
+    protected int power() {
+        return 0;
+    }
+
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
@@ -422,6 +427,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
                 case FLUID_AMOUNT -> tank == null ? 0 : tank.getAmountAsInt(0);
                 case STATUS_LOW -> status() & 0xFFFF;
                 case STATUS_HIGH -> status() >>> 16;
+                case POWER -> power();
                 default -> 0;
             };
         }

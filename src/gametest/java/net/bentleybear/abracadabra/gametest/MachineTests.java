@@ -3,6 +3,9 @@ package net.bentleybear.abracadabra.gametest;
 import static net.bentleybear.abracadabra.gametest.GameTests.add;
 import static net.bentleybear.abracadabra.gametest.GameTests.player;
 
+import net.bentleybear.abracadabra.gadget.WandItem;
+import net.bentleybear.abracadabra.gadget.Gadgets;
+import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.machine.MachineBlock;
 import net.bentleybear.abracadabra.machine.MachineBlockEntity;
 import net.bentleybear.abracadabra.machine.MachineMenu;
@@ -55,7 +58,7 @@ final class MachineTests {
         if (type.isAdvanced()) {
             var energy = helper.getLevel().getCapability(Capabilities.Energy.BLOCK, at, null);
             try (Transaction transaction = Transaction.openRoot()) {
-                energy.insert(MachineBlockEntity.ENERGY_CAPACITY, transaction);
+                energy.insert(Integer.MAX_VALUE, transaction);
                 transaction.commit();
             }
         }
@@ -135,7 +138,7 @@ final class MachineTests {
                 helper.assertBlockPresent(Blocks.AIR, FRONT);
                 helper.assertBlockPresent(Blocks.AIR, FRONT.south());
                 helper.assertBlockPresent(Blocks.BRICKS, FRONT.north());
-                helper.assertTrue(power(helper, AT) == MachineBlockEntity.ENERGY_CAPACITY - 100, "power " + power(helper, AT));
+                helper.assertTrue(power(helper, AT) == MachineType.ADVANCED_CLICKER.energyCapacity() - 100, "power " + power(helper, AT));
             });
         });
         add("advanced_machine_needs_power", helper -> {
@@ -432,6 +435,54 @@ final class MachineTests {
                 helper.assertTrue(made >= 1400 && made <= 1700, "coal made " + made);
                 int hot = power(helper, lava);
                 helper.assertTrue(hot >= 15600 && hot <= 16800, "lava made " + hot);
+                helper.succeed();
+            });
+        });
+        add("lava_generator_burns_soul_lava", helper -> {
+            MachineBlockEntity generator = place(helper, MachineType.LAVA_GENERATOR, AT, Direction.UP, null);
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModFluids.SOUL_LAVA.bucket().get()));
+            BlockPos at = helper.absolutePos(AT);
+            player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+            helper.assertTrue(player.getMainHandItem().is(Items.BUCKET), "bucket not emptied");
+            fill(helper, AT, FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA), 1000);
+            helper.assertTrue(fluid(helper, AT) == 1000, "mixed with lava: " + fluid(helper, AT));
+            helper.runAfterDelay(80, () -> {
+                int made = power(helper, AT);
+                int left = fluid(helper, AT);
+                // 3200 per tick, and one millibucket every 8 ticks.
+                helper.assertTrue(made % 3200 == 0 && made >= 78 * 3200 && made <= 82 * 3200, "made " + made);
+                helper.assertTrue(left == 1000 - (made / 3200 + 7) / 8, "left " + left + " after " + made);
+                helper.succeed();
+            });
+        });
+        add("generator_holds_a_million", helper -> {
+            for (MachineType type : new MachineType[] {MachineType.FUEL_GENERATOR, MachineType.LAVA_GENERATOR}) {
+                BlockPos pos = type == MachineType.FUEL_GENERATOR ? AT : new BlockPos(5, 2, 9);
+                place(helper, type, pos, Direction.UP, null);
+                var energy = helper.getLevel().getCapability(Capabilities.Energy.BLOCK, helper.absolutePos(pos), Direction.UP);
+                helper.assertTrue(energy.getCapacityAsInt() == 1_000_000, "holds " + energy.getCapacityAsInt());
+            }
+            helper.succeed();
+        });
+        add("generator_charges_item_in_slot", helper -> {
+            MachineBlockEntity generator = place(helper, MachineType.FUEL_GENERATOR, AT, Direction.UP, null);
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            MachineMenu menu = menu(player, generator);
+            // Shift-click sorts them into the right slots.
+            player.getInventory().setItem(0, new ItemStack(Gadgets.VOIDSHIFT_WAND.get()));
+            player.getInventory().setItem(1, new ItemStack(Items.COAL, 3));
+            for (int slot = menu.slots.size() - 9; slot < menu.slots.size() - 7; slot++) menu.quickMoveStack(player, slot);
+            helper.assertTrue(generator.getItem(0).is(Items.COAL), "no coal: " + generator.getItem(0));
+            helper.assertTrue(generator.getItem(1).is(Gadgets.VOIDSHIFT_WAND.get()), "no wand: " + generator.getItem(1));
+            helper.assertFalse(generator.canTakeItemThroughFace(1, generator.getItem(1), Direction.DOWN), "hopper takes an empty wand");
+            helper.assertFalse(generator.canPlaceItem(1, new ItemStack(Items.COAL)), "coal in the charging slot");
+            helper.runAfterDelay(20, () -> {
+                int power = WandItem.power(generator.getItem(1));
+                helper.assertTrue(power >= 600 && power <= 900, "charged " + power);
+                generator.getItem(1).set(Gadgets.WAND_POWER.get(), 10_000);
+                helper.assertTrue(generator.canTakeItemThroughFace(1, generator.getItem(1), Direction.DOWN), "hopper leaves a full wand");
                 helper.succeed();
             });
         });
