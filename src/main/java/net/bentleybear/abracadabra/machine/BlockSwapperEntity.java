@@ -16,6 +16,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -75,6 +76,14 @@ class BlockSwapperEntity extends MachineBlockEntity {
             other.setChanged();
         }
         partner = null;
+    }
+
+    /** The other one would be left with a link to nothing. */
+    @Override
+    public void wrenched(ItemStack stack, CompoundTag data) {
+        super.wrenched(stack, data);
+        unlink();
+        data.remove("partner");
     }
 
     /** The swapper at a place, if that place is loaded and still has one. */

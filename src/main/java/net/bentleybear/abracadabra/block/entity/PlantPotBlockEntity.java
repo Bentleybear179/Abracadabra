@@ -50,7 +50,7 @@ import org.jspecify.annotations.Nullable;
  * soil and plants in from the top or sides and take the harvest out of the bottom, and the
  * pot also empties its output into a container directly below.
  */
-public class PlantPotBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
+public class PlantPotBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, net.bentleybear.abracadabra.block.Wrenchable {
 
     public static final int SOIL = 0;
     public static final int PLANT = 1;

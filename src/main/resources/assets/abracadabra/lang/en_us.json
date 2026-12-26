@@ -2317,6 +2317,8 @@
   "message.abracadabra.swapper_different": "Both swappers must be the same kind",
   "message.abracadabra.swapper_linked": "Swappers linked",
   "tooltip.abracadabra.swapper_link": "Sneak-right-click two of them with an empty hand to link them",
+  "tooltip.abracadabra.stored_power": "Stored power: %s FE",
+  "tooltip.abracadabra.stored_fluid": "%s: %s mB",
   "tooltip.abracadabra.stored_experience": "Holds level %s (%s points)",
   "block.abracadabra.copper_furnace": "Copper Furnace",
   "block.abracadabra.iron_furnace": "Iron Furnace",

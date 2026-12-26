@@ -59,6 +59,7 @@ public final class GameTests {
         GadgetTests.register();
         MachineTests.register();
         FurnaceTests.register();
+        WrenchTests.register();
     }
 
     private static Identifier id(String name) {
