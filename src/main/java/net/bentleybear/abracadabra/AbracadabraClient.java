@@ -1,5 +1,13 @@
 package net.bentleybear.abracadabra;
 
+import net.bentleybear.abracadabra.buildinggadgets.client.blockentityrenders.RenderBlockBER;
+import net.bentleybear.abracadabra.buildinggadgets.client.blockentityrenders.RenderBlockBERState;
+import net.bentleybear.abracadabra.buildinggadgets.client.particles.fluidparticle.FluidFlowParticle;
+import net.bentleybear.abracadabra.buildinggadgets.client.particles.itemparticle.ItemFlowParticle;
+import net.bentleybear.abracadabra.buildinggadgets.client.screen.TemplateManagerGUI;
+import net.bentleybear.abracadabra.buildinggadgets.common.blockentities.RenderBlockBE;
+import net.bentleybear.abracadabra.buildinggadgets.common.containers.TemplateManagerContainer;
+import net.minecraft.client.particle.ParticleProvider;
 import net.bentleybear.abracadabra.client.MachineAreaRenderer;
 import net.bentleybear.abracadabra.client.WandClient;
 import net.bentleybear.abracadabra.gadget.EclipseGateBlockEntity;
@@ -65,6 +73,8 @@ public class AbracadabraClient {
             DeferredRegister.create(ClientRegistries.BLOCK_ENTITY_RENDERER, Abracadabra.MODID);
     private static final DeferredRegister<MenuScreens.ScreenConstructor<?, ?>> MENU_SCREENS =
             DeferredRegister.create(ClientRegistries.MENU_SCREEN, Abracadabra.MODID);
+    private static final DeferredRegister<ParticleProvider<?>> PARTICLES =
+            DeferredRegister.create(ClientRegistries.PARTICLE_PROVIDER, Abracadabra.MODID);
 
     private static final DeferredRegister<MapCodec<? extends SpecialModelRenderer.Unbaked<?>>> SPECIAL_MODELS =
             DeferredRegister.create(ClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, Abracadabra.MODID);
@@ -83,6 +93,12 @@ public class AbracadabraClient {
                 () -> (BlockEntityRendererProvider<BrushableBlockEntity, BrushableBlockRenderState>) BrushableBlockRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("plant_pot",
                 () -> (BlockEntityRendererProvider<PlantPotBlockEntity, PlantPotRenderer.State>) PlantPotRenderer::new);
+        BLOCK_ENTITY_RENDERERS.register("renderblock",
+                () -> (BlockEntityRendererProvider<RenderBlockBE, RenderBlockBERState>) RenderBlockBER::new);
+        PARTICLES.register("itemflowparticle", () -> ItemFlowParticle.FACTORY);
+        PARTICLES.register("fluidflowparticle", () -> FluidFlowParticle.FACTORY);
+        MENU_SCREENS.register("templatemanager",
+                () -> (MenuScreens.ScreenConstructor<TemplateManagerContainer, TemplateManagerGUI>) TemplateManagerGUI::new);
         BLOCK_ENTITY_RENDERERS.register("machine",
                 () -> (BlockEntityRendererProvider<MachineBlockEntity, MachineAreaRenderer.State>) MachineAreaRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("eclipse_gate",
@@ -101,6 +117,7 @@ public class AbracadabraClient {
         ENTITY_RENDERERS.register(modEventBus);
         BLOCK_ENTITY_RENDERERS.register(modEventBus);
         MENU_SCREENS.register(modEventBus);
+        PARTICLES.register(modEventBus);
         SPECIAL_MODELS.register(modEventBus);
         // Allows NeoForge to create a config screen for this mod's configs.
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.

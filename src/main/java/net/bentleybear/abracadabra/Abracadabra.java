@@ -2,6 +2,7 @@
 package net.bentleybear.abracadabra;
 
 import com.mojang.logging.LogUtils;
+import net.bentleybear.abracadabra.buildinggadgets.BuildingGadgets;
 import net.bentleybear.abracadabra.entity.ModEntities;
 import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.registry.ModBlocks;
@@ -20,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
@@ -35,7 +37,7 @@ public class Abracadabra {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    public Abracadabra(IEventBus modEventBus) {
+    public Abracadabra(IEventBus modEventBus, ModContainer container) {
 
         ModBlocks.register();
         ModTweaks.register();
@@ -48,6 +50,7 @@ public class Abracadabra {
         Gadgets.register(modEventBus);
         Machines.register(modEventBus);
         Furnaces.register(modEventBus);
+        BuildingGadgets.register(modEventBus, container);
 
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);

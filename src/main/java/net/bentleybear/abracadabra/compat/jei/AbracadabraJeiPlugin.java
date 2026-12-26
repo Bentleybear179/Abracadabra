@@ -23,6 +23,7 @@ import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.runtime.IRecipesGui;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.buildinggadgets.client.screen.TemplateManagerGUI;
 import net.bentleybear.abracadabra.client.ForgerRecipes;
 import net.bentleybear.abracadabra.client.FurnaceScreen;
 import net.bentleybear.abracadabra.client.MachineScreen;
@@ -44,7 +45,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
-/** JEI support for the Forger and the furnaces. JEI only loads this class when it is installed. */
+/** JEI support for the Forger, the furnaces and the Template Manager. JEI only loads this class when it is installed. */
 @JeiPlugin
 public final class AbracadabraJeiPlugin implements IModPlugin {
 
@@ -122,6 +123,12 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
             @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(MachineScreen screen, double mouseX, double mouseY) {
                 return screen.getMenu().type == MachineType.FORGER ? List.of(new Area(screen.forgerArrow(), false, List.of(FORGING.get()))) : List.of();
+            }
+        });
+        registration.addGuiContainerHandler(TemplateManagerGUI.class, new IGuiContainerHandler<>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(TemplateManagerGUI screen) {
+                return List.of(screen.buttonsArea());
             }
         });
         registration.addGuiContainerHandler(FurnaceScreen.class, new IGuiContainerHandler<>() {

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "abracadabra:block/template_manager",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "abracadabra:block/template_manager"
+    },
+    "facing=south": {
+      "model": "abracadabra:block/template_manager",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "abracadabra:block/template_manager",
+      "y": 270
+    }
+  }
+}

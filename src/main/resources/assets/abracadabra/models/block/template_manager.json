@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "abracadabra:block/template_manager_bottom",
+    "front": "abracadabra:block/template_manager_front",
+    "side": "abracadabra:block/template_manager_side",
+    "top": "abracadabra:block/template_manager_top"
+  }
+}
