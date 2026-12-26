@@ -12,18 +12,18 @@
   "type": "abracadabra:forging",
   "ingredients": [
     {
+      "ingredient": "minecraft:budding_amethyst",
+      "count": 1
+    },
+    {
       "ingredient": "geore:ancient_debris_block",
       "count": 4
-    },
-    {
-      "ingredient": "minecraft:amethyst_block",
-      "count": 4
-    },
-    {
-      "ingredient": "abracadabra:time_crystal",
-      "count": 1
     }
   ],
+  "fluid": {
+    "ingredient": "#c:experience",
+    "amount": 2000
+  },
   "result": {
     "id": "geore:budding_ancient_debris"
   },

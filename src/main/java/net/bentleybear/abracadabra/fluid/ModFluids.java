@@ -57,15 +57,18 @@ public final class ModFluids {
     public static final List<Definition> ALL = new ArrayList<>();
 
     public static final Definition SOUL_LAVA =
-            create("soul_lava", 5, ParticleTypes.SOUL_FIRE_FLAME, MapColor.COLOR_BLUE, true);
+            create("soul_lava", 5, ParticleTypes.SOUL_FIRE_FLAME, MapColor.COLOR_BLUE, true, FogType.LAVA);
     public static final Definition MOLTEN_ALLTHEMODIUM =
-            create("molten_allthemodium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_YELLOW, false);
+            create("molten_allthemodium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_YELLOW, false, FogType.LAVA);
     public static final Definition MOLTEN_VIBRANIUM =
-            create("molten_vibranium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_GREEN, false);
+            create("molten_vibranium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_GREEN, false, FogType.LAVA);
     public static final Definition MOLTEN_UNOBTAINIUM =
-            create("molten_unobtainium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_PURPLE, false);
+            create("molten_unobtainium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_PURPLE, false, FogType.LAVA);
+    /** Experience from an Experience Holder. Other mods' experience is as good; see the tag c:experience. */
+    public static final Definition LIQUID_EXPERIENCE =
+            create("liquid_experience", 5, ParticleTypes.HAPPY_VILLAGER, MapColor.COLOR_LIGHT_GREEN, false, FogType.WATER);
 
-    private static Definition create(String name, int tickDelay, ParticleOptions drip, MapColor color, boolean lava) {
+    private static Definition create(String name, int tickDelay, ParticleOptions drip, MapColor color, boolean lava, FogType fog) {
         Definition[] self = new Definition[1];
         ResourceKey<Item> bucketKey = ResourceKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath(Abracadabra.MODID, name + "_bucket"));
@@ -77,7 +80,7 @@ public final class ModFluids {
                         .dripParticle(drip)
                         .explosionResistance(100.0F)
                         .drag(0.5F)
-                        .fogType(FogType.LAVA)
+                        .fogType(fog)
                         .fallDistanceMultiplier(0.0F)
                         .descriptionId("block." + Abracadabra.MODID + "." + name)
                         .lightEmission(15)

@@ -5,7 +5,6 @@ import static net.bentleybear.abracadabra.gametest.GameTests.player;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.bentleybear.abracadabra.registry.ModCrystals;
-import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.gadget.WandItem;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.fluid.ModFluids;
@@ -412,6 +411,31 @@ final class MachineTests {
                 helper.succeed();
             });
         });
+        add("experience_holder_gives_fluid", helper -> {
+            ServerPlayer player = player(helper, 5.5, 1, 6.5);
+            helper.setBlock(AT.below(), Blocks.STONE);
+            MachineBlockEntity machine = place(helper, MachineType.EXPERIENCE_HOLDER, AT, Direction.DOWN, player);
+            player.giveExperienceLevels(10);
+            MachineMenu menu = menu(player, machine);
+            menu.clickMenuButton(player, MachineMenu.buttonId(menu.type.settings.indexOf(MachineSetting.STORE_XP), true, false));
+            helper.assertTrue(menu.status() == 160 && fluid(helper, AT) == 3200, "stored " + menu.status());
+            // A bucket takes 50 points, and gives them back.
+            BlockPos at = helper.absolutePos(AT);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+            for (int points : new int[] {110, 160}) {
+                player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+                helper.assertTrue(menu.status() == points, "now " + menu.status());
+                helper.assertTrue(player.getMainHandItem().is(points == 110 ? ModFluids.LIQUID_EXPERIENCE.bucket().get() : Items.BUCKET), "holding " + player.getMainHandItem());
+            }
+            // Half points stay, and a cancelled transfer changes nothing.
+            var tank = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, at, null);
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertTrue(tank.extract(tank.getResource(0), 110, transaction) == 100, "wrong amount");
+            }
+            helper.assertTrue(menu.status() == 160, "cancelled, but " + menu.status());
+            helper.succeed();
+        });
         add("player_accessor_reaches_inventory", helper -> {
             ServerPlayer player = player(helper, 9.5, 1, 9.5);
             place(helper, MachineType.PLAYER_ACCESSOR, AT, Direction.UP, player).set(MachineSetting.SIDE_NORTH, 1);
@@ -499,18 +523,25 @@ final class MachineTests {
             MachineBlockEntity forger = place(helper, MachineType.FORGER, AT, Direction.UP, null);
             ServerPlayer player = player(helper, 4.5, 1, 6.5);
             MachineMenu menu = menu(player, forger);
-            // One more amethyst block than it takes. Dirt isn't an ingredient of anything.
-            ItemStack[] items = {new ItemStack(Items.ECHO_SHARD, 4), new ItemStack(Items.AMETHYST_BLOCK, 9), new ItemStack(ModCrystals.TIME_CRYSTAL_BLOCK.get()), new ItemStack(Items.DIRT)};
+            // One more than it takes. Dirt isn't an ingredient of anything.
+            ItemStack[] items = {new ItemStack(Items.BUDDING_AMETHYST, 2), new ItemStack(Items.DIRT)};
             for (int i = 0; i < items.length; i++) {
                 player.getInventory().setItem(i, items[i]);
                 menu.quickMoveStack(player, menu.slots.size() - 9 + i);
             }
-            helper.assertTrue(player.getInventory().getItem(3).is(Items.DIRT), "took dirt");
-            helper.assertTrue(forger.getItem(0).is(Items.ECHO_SHARD) && forger.getItem(1).is(Items.AMETHYST_BLOCK) && !forger.getItem(2).isEmpty(), "not all in");
-            helper.assertFalse(forger.canPlaceItem(2, new ItemStack(Items.ECHO_SHARD)), "the same item in two slots");
-            helper.assertFalse(forger.canPlaceItem(3, new ItemStack(Items.ECHO_SHARD)), "into the output");
+            helper.assertTrue(player.getInventory().getItem(1).is(Items.DIRT), "took dirt");
+            helper.assertTrue(forger.getItem(0).is(Items.BUDDING_AMETHYST), "not in");
+            helper.assertFalse(forger.canPlaceItem(2, new ItemStack(Items.BUDDING_AMETHYST)), "the same item in two slots");
+            helper.assertFalse(forger.canPlaceItem(3, new ItemStack(Items.AMETHYST_BLOCK)), "into the output");
             helper.assertFalse(forger.canTakeItemThroughFace(0, forger.getItem(0), Direction.DOWN), "hopper takes ingredients");
             helper.assertTrue(forger.canTakeItemThroughFace(3, ItemStack.EMPTY, Direction.DOWN), "hopper can't take the result");
+            fill(helper, AT, FluidResource.of(net.minecraft.world.level.material.Fluids.WATER), 1000);
+            helper.assertTrue(fluid(helper, AT) == 0, "took water");
+            FluidResource experience = FluidResource.of(ModFluids.LIQUID_EXPERIENCE.fluid().get());
+            fill(helper, AT, experience, 3999);
+            for (int i = 0; i < 20; i++) tick(forger, helper.getLevel());
+            helper.assertTrue(power(helper, AT) == MachineType.FORGER.energyCapacity(), "started with too little experience");
+            fill(helper, AT, experience, 501);
             helper.runAfterDelay(20, () -> {
                 int used = MachineType.FORGER.energyCapacity() - power(helper, AT);
                 helper.assertTrue(used >= 18_000 && used <= 22_000, "used " + used);
@@ -522,7 +553,7 @@ final class MachineTests {
                 helper.getLevel().setBlockEntity(copy);
                 for (int i = 0; i < 600; i++) tick(copy, helper.getLevel());
                 helper.assertTrue(copy.getItem(3).is(ModCrystals.BUDDING_TIME_CRYSTAL.get().asItem()) && copy.getItem(3).getCount() == 1, "made " + copy.getItem(3));
-                helper.assertTrue(copy.getItem(0).isEmpty() && copy.getItem(1).getCount() == 1 && copy.getItem(2).isEmpty(), "ingredients left");
+                helper.assertTrue(copy.getItem(0).getCount() == 1 && fluid(helper, AT) == 500, "ingredients left");
                 helper.assertTrue(power(helper, AT) == 0, "power left " + power(helper, AT));
                 helper.succeed();
             });
@@ -530,16 +561,15 @@ final class MachineTests {
         add("forger_waits_for_power", helper -> {
             helper.setBlock(AT, Machines.block(MachineType.FORGER));
             MachineBlockEntity forger = helper.getBlockEntity(AT, MachineBlockEntity.class);
-            forger.setItem(0, new ItemStack(ModCrystals.TIME_CRYSTAL_BLOCK.get()));
-            forger.setItem(1, new ItemStack(Items.AMETHYST_BLOCK, 8));
-            forger.setItem(2, new ItemStack(Items.ECHO_SHARD, 4));
+            forger.setItem(0, new ItemStack(Items.BUDDING_AMETHYST));
+            fill(helper, AT, FluidResource.of(ModFluids.LIQUID_EXPERIENCE.fluid().get()), 4000);
             for (int i = 0; i < 1100; i++) tick(forger, helper.getLevel());
-            helper.assertTrue(forger.getItem(3).isEmpty() && forger.getItem(1).getCount() == 8, "worked without power");
+            helper.assertTrue(forger.getItem(3).isEmpty() && fluid(helper, AT) == 4000, "worked without power");
             helper.succeed();
         });
         add("forger_recipes_of_missing_mods_are_left_out", helper -> {
             var recipes = helper.getLevel().recipeAccess().recipeMap().byType(Machines.FORGING.get());
-            helper.assertTrue(recipes.size() == 1, "recipes: " + recipes);
+            helper.assertTrue(recipes.size() == 2, "recipes: " + recipes);
             helper.succeed();
         });
         add("budding_time_crystal_grows", helper -> {
@@ -550,8 +580,11 @@ final class MachineTests {
                 BlockState state = helper.getBlockState(AT.relative(side));
                 helper.assertTrue(state.is(ModCrystals.GROWTH.getLast().get()) && state.getValue(MachineBlock.FACING) == side, side + ": " + state);
             }
-            var drops = Block.getDrops(helper.getBlockState(AT.above()), helper.getLevel(), at.above(), null, null, ItemStack.EMPTY);
-            helper.assertTrue(drops.size() == 1 && drops.getFirst().is(ModAbilities.TIME_CRYSTAL.get()), "drops " + drops);
+            for (boolean pickaxe : new boolean[] {true, false}) {
+                var drops = Block.getDrops(helper.getBlockState(AT.above()), helper.getLevel(), at.above(), null, null,
+                        pickaxe ? new ItemStack(Items.IRON_PICKAXE) : ItemStack.EMPTY);
+                helper.assertTrue(drops.size() == 1 && drops.getFirst().is(ModCrystals.TIME_SHARD.get()) && drops.getFirst().getCount() == (pickaxe ? 4 : 2), "drops " + drops);
+            }
             helper.succeed();
         });
         add("machine_settings_survive_reload", helper -> {

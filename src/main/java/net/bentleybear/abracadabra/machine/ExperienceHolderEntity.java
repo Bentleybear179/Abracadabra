@@ -1,5 +1,11 @@
 package net.bentleybear.abracadabra.machine;
 
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.common.Tags;
+import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -99,6 +105,81 @@ class ExperienceHolderEntity extends MachineBlockEntity {
         }
         // It works all the time, so a pulse is only good for one go.
         finishRound();
+    }
+
+    // --------------------------------------------------
+    // AS A FLUID: pipes and buckets move the experience as Liquid Experience, whole points at a time
+    // --------------------------------------------------
+
+    /** What most mods use. */
+    private static final int MILLIBUCKETS_PER_POINT = 20;
+
+    private final ResourceHandler<FluidResource> fluids = new ResourceHandler<>() {
+
+        private final SnapshotJournal<Integer> journal = new SnapshotJournal<>() {
+            @Override
+            protected Integer createSnapshot() {
+                return stored;
+            }
+
+            @Override
+            protected void revertToSnapshot(Integer snapshot) {
+                stored = snapshot;
+            }
+
+            @Override
+            protected void onRootCommit(Integer original) {
+                setChanged();
+            }
+        };
+
+        @Override
+        public int size() {
+            return 1;
+        }
+
+        @Override
+        public FluidResource getResource(int index) {
+            return stored == 0 ? FluidResource.EMPTY : FluidResource.of(ModFluids.LIQUID_EXPERIENCE.fluid().get());
+        }
+
+        @Override
+        public long getAmountAsLong(int index) {
+            return (long) stored * MILLIBUCKETS_PER_POINT;
+        }
+
+        @Override
+        public long getCapacityAsLong(int index, FluidResource resource) {
+            return (long) Integer.MAX_VALUE * MILLIBUCKETS_PER_POINT;
+        }
+
+        /** Takes other mods' experience too, but gives its own. */
+        @Override
+        public boolean isValid(int index, FluidResource resource) {
+            return resource.getFluid().defaultFluidState().is(Tags.Fluids.EXPERIENCE);
+        }
+
+        @Override
+        public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+            return isValid(index, resource) ? move(Math.min(amount / MILLIBUCKETS_PER_POINT, Integer.MAX_VALUE - stored), 1, transaction) : 0;
+        }
+
+        @Override
+        public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
+            return resource.equals(getResource(index)) ? move(Math.min(amount / MILLIBUCKETS_PER_POINT, stored), -1, transaction) : 0;
+        }
+
+        private int move(int points, int sign, TransactionContext transaction) {
+            if (points <= 0) return 0;
+            journal.updateSnapshots(transaction);
+            stored += sign * points;
+            return points * MILLIBUCKETS_PER_POINT;
+        }
+    };
+
+    @Override
+    ResourceHandler<FluidResource> fluids() {
+        return fluids;
     }
 
     @Override

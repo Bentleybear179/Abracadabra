@@ -99,7 +99,7 @@ public enum MachineType {
     }
 
     public boolean hasFluid() {
-        return this == LAVA_GENERATOR || name().contains("FLUID");
+        return this == LAVA_GENERATOR || this == FORGER || name().contains("FLUID");
     }
 
     /** Sits on the block it was placed against and faces it, like a collector on a chest. */

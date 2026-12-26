@@ -1,5 +1,9 @@
 package net.bentleybear.abracadabra.machine;
 
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.neoforged.neoforge.fluids.FluidStack;
+import com.mojang.serialization.DataResult;
+import java.util.Optional;
 import java.util.List;
 
 import com.mojang.serialization.Codec;
@@ -26,8 +30,8 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A recipe of the Forger: one to three ingredients, in any slots, and what they become. {@code energy} is the FE
- * it takes in all, and {@code time} the ticks. In a data pack:
+ * A recipe of the Forger: one to three ingredients, in any slots, maybe a fluid, and what they become. {@code energy}
+ * is the FE it takes in all, {@code time} the ticks and the fluid's {@code amount} the millibuckets. In a data pack:
  *
  * <pre>
  * {
@@ -36,18 +40,20 @@ import org.jspecify.annotations.Nullable;
  *     { "ingredient": "minecraft:amethyst_block", "count": 4 },
  *     { "ingredient": "#c:gems/diamond" }
  *   ],
+ *   "fluid": { "ingredient": "#c:experience", "amount": 1000 },
  *   "result": { "id": "minecraft:budding_amethyst", "count": 1 },
  *   "energy": 100000,
  *   "time": 200
  * }
  * </pre>
  */
-public record ForgingRecipe(List<SizedIngredient> ingredients, ItemStackTemplate result, int energy, int time) implements Recipe<ForgingRecipe.Input> {
+public record ForgingRecipe(List<SizedIngredient> ingredients, Optional<SizedFluidIngredient> fluid, ItemStackTemplate result, int energy,
+                            int time) implements Recipe<ForgingRecipe.Input> {
 
     public static final int MAX_INGREDIENTS = 3;
 
-    /** The items in the input slots, empty ones included. */
-    public record Input(List<ItemStack> items) implements RecipeInput {
+    /** The items in the input slots, empty ones included, and what is in the tank. */
+    public record Input(List<ItemStack> items, FluidStack fluid) implements RecipeInput {
 
         @Override
         public ItemStack getItem(int index) {
@@ -62,6 +68,8 @@ public record ForgingRecipe(List<SizedIngredient> ingredients, ItemStackTemplate
 
     public static final MapCodec<ForgingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             SizedIngredient.NESTED_CODEC.listOf(1, MAX_INGREDIENTS).fieldOf("ingredients").forGetter(ForgingRecipe::ingredients),
+            SizedFluidIngredient.CODEC.validate(fluid -> fluid.amount() <= MachineBlockEntity.TANK_CAPACITY ? DataResult.success(fluid)
+                    : DataResult.error(() -> "The Forger only holds " + MachineBlockEntity.TANK_CAPACITY + " mB")).optionalFieldOf("fluid").forGetter(ForgingRecipe::fluid),
             ItemStackTemplate.CODEC.fieldOf("result").forGetter(ForgingRecipe::result),
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("energy", 100_000).forGetter(ForgingRecipe::energy),
             // The screen gets it as a short.
@@ -70,6 +78,7 @@ public record ForgingRecipe(List<SizedIngredient> ingredients, ItemStackTemplate
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ForgingRecipe> STREAM_CODEC = StreamCodec.composite(
             SizedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_INGREDIENTS)), ForgingRecipe::ingredients,
+            ByteBufCodecs.optional(SizedFluidIngredient.STREAM_CODEC), ForgingRecipe::fluid,
             ItemStackTemplate.STREAM_CODEC, ForgingRecipe::result,
             ByteBufCodecs.VAR_INT, ForgingRecipe::energy,
             ByteBufCodecs.VAR_INT, ForgingRecipe::time,
@@ -78,6 +87,7 @@ public record ForgingRecipe(List<SizedIngredient> ingredients, ItemStackTemplate
     /** Which slot each ingredient comes from, or null if they aren't all there or something else is too. */
     int @Nullable [] slots(Input input) {
         if (input.items().stream().filter(stack -> !stack.isEmpty()).count() != ingredients.size()) return null;
+        if (fluid.isPresent() && !fluid.get().test(input.fluid())) return null;
         int[] slots = new int[ingredients.size()];
         return assign(input, slots, 0) ? slots : null;
     }
@@ -97,6 +107,11 @@ public record ForgingRecipe(List<SizedIngredient> ingredients, ItemStackTemplate
     /** Whether an item, in any amount, is part of this. */
     boolean uses(ItemStack stack) {
         return ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(stack));
+    }
+
+    /** Whether a fluid, in any amount, is part of this. */
+    boolean uses(FluidStack stack) {
+        return fluid.isPresent() && fluid.get().ingredient().test(stack);
     }
 
     @Override

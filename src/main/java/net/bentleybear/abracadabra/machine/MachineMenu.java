@@ -93,7 +93,7 @@ public class MachineMenu extends AbstractContainerMenu {
     private void addMachineSlots() {
         for (int i = 0; i < type.slots; i++) {
             if (type == MachineType.FORGER) {
-                addMachineSlot(i, i < type.inputSlots() ? 32 + 18 * i : 124, 39);
+                addMachineSlot(i, i < type.inputSlots() ? 48 + 18 * i : 138, 39);
             } else if (i == type.chargeSlot()) {
                 addMachineSlot(i, 134, 39);
             } else if (type == MachineType.FUEL_GENERATOR) {

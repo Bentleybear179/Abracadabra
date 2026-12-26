@@ -235,6 +235,7 @@ public class Abracadabra {
                             output.accept(ModBlocks.UNOBTAINIUM_GROWTH_UPGRADE.get());
                             output.accept(ModAbilities.POTION_CANISTER.get());
                             Gadgets.items().forEach(item -> output.accept(item.get()));
+                            output.accept(ModCrystals.TIME_SHARD.get());
                             ModCrystals.ITEMS.forEach(item -> output.accept(item.get()));
                             Machines.items().forEach(item -> output.accept(item.get()));
                             output.accept(ModAbilities.BLANK.get());

@@ -124,6 +124,6 @@ public final class Machines {
                 machine instanceof PlayerAccessorEntity accessor ? accessor.inventory(side)
                         : machine.type.slots > 0 ? new WorldlyContainerWrapper(machine, side) : null);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ENTITY.get(), (machine, side) -> machine.energy);
-        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ENTITY.get(), (machine, side) -> machine.tank);
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ENTITY.get(), (machine, side) -> machine.fluids());
     }
 }

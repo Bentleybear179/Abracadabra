@@ -1,5 +1,6 @@
 package net.bentleybear.abracadabra.registry;
 
+import net.minecraft.world.item.Item;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 
-/** Time crystals as blocks: the storage block, the budding block the Forger makes, and what grows on it. */
+/** Time crystals as blocks: the storage block, the budding block the Forger makes, and what grows on it and drops. */
 public final class ModCrystals {
 
     private ModCrystals() {
@@ -35,6 +36,9 @@ public final class ModCrystals {
             block("medium_time_crystal_bud", properties -> new AmethystClusterBlock(4, 10, properties), Blocks.MEDIUM_AMETHYST_BUD),
             block("large_time_crystal_bud", properties -> new AmethystClusterBlock(5, 10, properties), Blocks.LARGE_AMETHYST_BUD),
             block("time_crystal_cluster", properties -> new AmethystClusterBlock(7, 10, properties), Blocks.AMETHYST_CLUSTER));
+
+    /** What clusters drop. Four make a Time Crystal. */
+    public static final DeferredItem<Item> TIME_SHARD = ModItems.ITEMS.registerItem("time_shard", Item::new);
 
     private static DeferredBlock<Block> block(String name, Function<BlockBehaviour.Properties, Block> factory, Block like) {
         DeferredBlock<Block> block = ModBlocks.BLOCKS.registerBlock(name, factory,

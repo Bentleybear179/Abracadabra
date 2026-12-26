@@ -2,18 +2,14 @@
   "type": "abracadabra:forging",
   "ingredients": [
     {
-      "ingredient": "abracadabra:time_crystal_block",
+      "ingredient": "minecraft:budding_amethyst",
       "count": 1
-    },
-    {
-      "ingredient": "minecraft:amethyst_block",
-      "count": 8
-    },
-    {
-      "ingredient": "minecraft:echo_shard",
-      "count": 4
     }
   ],
+  "fluid": {
+    "ingredient": "#c:experience",
+    "amount": 4000
+  },
   "result": {
     "id": "abracadabra:budding_time_crystal"
   },

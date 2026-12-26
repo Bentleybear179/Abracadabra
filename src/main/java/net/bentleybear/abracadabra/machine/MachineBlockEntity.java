@@ -1,5 +1,6 @@
 package net.bentleybear.abracadabra.machine;
 
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -133,6 +134,11 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
 
     protected boolean acceptsFluid(FluidResource resource) {
         return true;
+    }
+
+    /** What pipes and buckets fill and empty, if anything. */
+    @Nullable ResourceHandler<FluidResource> fluids() {
+        return tank;
     }
 
     /** Called when somebody places the machine. */

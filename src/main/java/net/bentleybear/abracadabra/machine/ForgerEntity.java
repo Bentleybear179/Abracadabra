@@ -1,5 +1,6 @@
 package net.bentleybear.abracadabra.machine;
 
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -53,6 +54,13 @@ class ForgerEntity extends MachineBlockEntity {
         return server.recipeAccess().recipeMap().byType(Machines.FORGING.get()).stream().anyMatch(holder -> holder.value().uses(stack));
     }
 
+    /** Only what some recipe needs. */
+    @Override
+    protected boolean acceptsFluid(FluidResource resource) {
+        return !(level instanceof ServerLevel server) || server.recipeAccess().recipeMap().byType(Machines.FORGING.get()).stream()
+                .anyMatch(holder -> holder.value().uses(resource.toStack(1)));
+    }
+
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
         return slot == OUTPUT;
@@ -61,7 +69,7 @@ class ForgerEntity extends MachineBlockEntity {
     @Override
     protected void tick(ServerLevel level) {
         using = 0;
-        var input = new ForgingRecipe.Input(getItems().subList(0, OUTPUT));
+        var input = new ForgingRecipe.Input(getItems().subList(0, OUTPUT), tank.getResource(0).toStack(tank.getAmountAsInt(0)));
         RecipeHolder<ForgingRecipe> found = input.isEmpty() ? null
                 : level.recipeAccess().getRecipeFor(Machines.FORGING.get(), input, level, recipe).orElse(null);
         if (found == null) {
@@ -90,6 +98,10 @@ class ForgerEntity extends MachineBlockEntity {
         progress = 0;
         int[] slots = making.slots(input);
         for (int i = 0; i < slots.length; i++) getItem(slots[i]).shrink(making.ingredients().get(i).count());
+        making.fluid().ifPresent(fluid -> {
+            int left = tank.getAmountAsInt(0) - fluid.amount();
+            tank.set(0, left == 0 ? FluidResource.EMPTY : tank.getResource(0), left);
+        });
         ItemStack output = getItem(OUTPUT);
         if (output.isEmpty()) setItem(OUTPUT, made);
         else output.grow(made.getCount());
