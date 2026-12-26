@@ -473,9 +473,10 @@ public class AbilitySettingsScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
-        // While waiting for a key any click is bound, except on the buttons that stop the waiting.
-        if (listening && selectedAbility != null
-                && children().stream().noneMatch(child -> child instanceof OptionButton button && button.isMouseOver(mouseX, mouseY))) {
+        // While waiting for a key any click is bound, except a left-click on the buttons, which stops the waiting.
+        // The mouse is usually still on one of them, so other mouse buttons have to work there.
+        if (listening && selectedAbility != null && (event.button() != InputConstants.MOUSE_BUTTON_LEFT
+                || children().stream().noneMatch(child -> child instanceof OptionButton button && button.isMouseOver(mouseX, mouseY)))) {
             bind(ModAbilities.mouseCode(event.button()));
             return true;
         }
