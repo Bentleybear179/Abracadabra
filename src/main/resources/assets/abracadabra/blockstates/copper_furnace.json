@@ -1,0 +1,274 @@
+{
+  "variants": {
+    "facing=north,kind=normal,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace"
+    },
+    "facing=east,kind=normal,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace",
+      "y": 90
+    },
+    "facing=south,kind=normal,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace",
+      "y": 180
+    },
+    "facing=west,kind=normal,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace",
+      "y": 270
+    },
+    "facing=north,kind=normal,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on"
+    },
+    "facing=east,kind=normal,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on",
+      "y": 90
+    },
+    "facing=south,kind=normal,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on",
+      "y": 180
+    },
+    "facing=west,kind=normal,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on",
+      "y": 270
+    },
+    "facing=north,kind=smoking,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace_smoke"
+    },
+    "facing=east,kind=smoking,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace_smoke",
+      "y": 90
+    },
+    "facing=south,kind=smoking,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace_smoke",
+      "y": 180
+    },
+    "facing=west,kind=smoking,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace_smoke",
+      "y": 270
+    },
+    "facing=north,kind=smoking,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on_smoke"
+    },
+    "facing=east,kind=smoking,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on_smoke",
+      "y": 90
+    },
+    "facing=south,kind=smoking,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on_smoke",
+      "y": 180
+    },
+    "facing=west,kind=smoking,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on_smoke",
+      "y": 270
+    },
+    "facing=north,kind=blasting,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace_blast"
+    },
+    "facing=east,kind=blasting,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace_blast",
+      "y": 90
+    },
+    "facing=south,kind=blasting,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace_blast",
+      "y": 180
+    },
+    "facing=west,kind=blasting,lit=false,skin=none": {
+      "model": "abracadabra:block/copper_furnace_blast",
+      "y": 270
+    },
+    "facing=north,kind=blasting,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on_blast"
+    },
+    "facing=east,kind=blasting,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on_blast",
+      "y": 90
+    },
+    "facing=south,kind=blasting,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on_blast",
+      "y": 180
+    },
+    "facing=west,kind=blasting,lit=true,skin=none": {
+      "model": "abracadabra:block/copper_furnace_on_blast",
+      "y": 270
+    },
+    "facing=north,kind=normal,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace"
+    },
+    "facing=east,kind=normal,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace",
+      "y": 90
+    },
+    "facing=south,kind=normal,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace",
+      "y": 180
+    },
+    "facing=west,kind=normal,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace",
+      "y": 270
+    },
+    "facing=north,kind=normal,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on"
+    },
+    "facing=east,kind=normal,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on",
+      "y": 90
+    },
+    "facing=south,kind=normal,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on",
+      "y": 180
+    },
+    "facing=west,kind=normal,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on",
+      "y": 270
+    },
+    "facing=north,kind=smoking,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_smoke"
+    },
+    "facing=east,kind=smoking,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_smoke",
+      "y": 90
+    },
+    "facing=south,kind=smoking,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_smoke",
+      "y": 180
+    },
+    "facing=west,kind=smoking,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_smoke",
+      "y": 270
+    },
+    "facing=north,kind=smoking,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on_smoke"
+    },
+    "facing=east,kind=smoking,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on_smoke",
+      "y": 90
+    },
+    "facing=south,kind=smoking,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on_smoke",
+      "y": 180
+    },
+    "facing=west,kind=smoking,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on_smoke",
+      "y": 270
+    },
+    "facing=north,kind=blasting,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_blast"
+    },
+    "facing=east,kind=blasting,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_blast",
+      "y": 90
+    },
+    "facing=south,kind=blasting,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_blast",
+      "y": 180
+    },
+    "facing=west,kind=blasting,lit=false,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_blast",
+      "y": 270
+    },
+    "facing=north,kind=blasting,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on_blast"
+    },
+    "facing=east,kind=blasting,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on_blast",
+      "y": 90
+    },
+    "facing=south,kind=blasting,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on_blast",
+      "y": 180
+    },
+    "facing=west,kind=blasting,lit=true,skin=spooky": {
+      "model": "abracadabra:block/spooky_furnace_on_blast",
+      "y": 270
+    },
+    "facing=north,kind=normal,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace"
+    },
+    "facing=east,kind=normal,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace",
+      "y": 90
+    },
+    "facing=south,kind=normal,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace",
+      "y": 180
+    },
+    "facing=west,kind=normal,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace",
+      "y": 270
+    },
+    "facing=north,kind=normal,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on"
+    },
+    "facing=east,kind=normal,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on",
+      "y": 90
+    },
+    "facing=south,kind=normal,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on",
+      "y": 180
+    },
+    "facing=west,kind=normal,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on",
+      "y": 270
+    },
+    "facing=north,kind=smoking,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_smoke"
+    },
+    "facing=east,kind=smoking,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_smoke",
+      "y": 90
+    },
+    "facing=south,kind=smoking,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_smoke",
+      "y": 180
+    },
+    "facing=west,kind=smoking,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_smoke",
+      "y": 270
+    },
+    "facing=north,kind=smoking,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on_smoke"
+    },
+    "facing=east,kind=smoking,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on_smoke",
+      "y": 90
+    },
+    "facing=south,kind=smoking,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on_smoke",
+      "y": 180
+    },
+    "facing=west,kind=smoking,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on_smoke",
+      "y": 270
+    },
+    "facing=north,kind=blasting,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_blast"
+    },
+    "facing=east,kind=blasting,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_blast",
+      "y": 90
+    },
+    "facing=south,kind=blasting,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_blast",
+      "y": 180
+    },
+    "facing=west,kind=blasting,lit=false,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_blast",
+      "y": 270
+    },
+    "facing=north,kind=blasting,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on_blast"
+    },
+    "facing=east,kind=blasting,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on_blast",
+      "y": 90
+    },
+    "facing=south,kind=blasting,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on_blast",
+      "y": 180
+    },
+    "facing=west,kind=blasting,lit=true,skin=festive": {
+      "model": "abracadabra:block/festive_furnace_on_blast",
+      "y": 270
+    }
+  }
+}

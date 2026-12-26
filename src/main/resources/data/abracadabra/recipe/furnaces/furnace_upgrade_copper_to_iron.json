@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/iron",
+    "X": "#c:ingots/copper",
+    "G": "#c:glass_blocks/colorless"
+  },
+  "pattern": [
+    "###",
+    "GXG",
+    "###"
+  ],
+  "result": {
+    "id": "abracadabra:furnace_upgrade_copper_to_iron"
+  }
+}

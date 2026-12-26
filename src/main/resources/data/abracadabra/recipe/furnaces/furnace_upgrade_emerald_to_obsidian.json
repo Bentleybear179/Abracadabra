@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:obsidians",
+    "X": "#c:gems/emerald",
+    "Y": "#c:rods/blaze"
+  },
+  "pattern": [
+    "#Y#",
+    "YXY",
+    "#Y#"
+  ],
+  "result": {
+    "id": "abracadabra:furnace_upgrade_emerald_to_obsidian"
+  }
+}

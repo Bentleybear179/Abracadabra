@@ -1,0 +1,17 @@
+{
+  "values": [
+    "#c:furnaces/copper",
+    "#c:furnaces/iron",
+    "#c:furnaces/silver",
+    "#c:furnaces/gold",
+    "#c:furnaces/diamond",
+    "#c:furnaces/emerald",
+    "#c:furnaces/crystal",
+    "#c:furnaces/obsidian",
+    "#c:furnaces/netherite",
+    "#c:furnaces/allthemodium",
+    "#c:furnaces/vibranium",
+    "#c:furnaces/unobtainium",
+    "#c:furnaces/rainbow"
+  ]
+}

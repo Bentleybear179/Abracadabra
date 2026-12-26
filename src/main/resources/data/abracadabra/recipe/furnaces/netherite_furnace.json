@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "minecraft:magma_cream",
+    "X": "abracadabra:obsidian_furnace",
+    "S": "#minecraft:soul_fire_base_blocks",
+    "N": "#c:ingots/netherite"
+  },
+  "pattern": [
+    "N#N",
+    "#X#",
+    "NSN"
+  ],
+  "result": {
+    "id": "abracadabra:netherite_furnace"
+  }
+}

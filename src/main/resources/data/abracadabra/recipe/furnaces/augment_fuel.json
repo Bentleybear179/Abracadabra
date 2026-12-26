@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:stones",
+    "P": "minecraft:paper",
+    "R": "#c:dusts/redstone",
+    "X": "minecraft:coal"
+  },
+  "pattern": [
+    "#R#",
+    "PXP",
+    "#R#"
+  ],
+  "result": {
+    "id": "abracadabra:augment_fuel"
+  }
+}

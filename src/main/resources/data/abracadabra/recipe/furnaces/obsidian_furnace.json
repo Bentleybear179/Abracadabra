@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:obsidians",
+    "X": "abracadabra:emerald_furnace",
+    "Y": "#c:rods/blaze"
+  },
+  "pattern": [
+    "#Y#",
+    "YXY",
+    "#Y#"
+  ],
+  "result": {
+    "id": "abracadabra:obsidian_furnace"
+  }
+}

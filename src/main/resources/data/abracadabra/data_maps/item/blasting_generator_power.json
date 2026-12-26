@@ -1,0 +1,16 @@
+{
+  "values": {
+    "#c:gems/amethyst": 40000,
+    "#c:ingots/copper": 10000,
+    "#c:gems/diamond": 500000,
+    "#c:gems/emerald": 125000,
+    "#c:ingots/gold": 40000,
+    "#c:ingots/iron": 20000,
+    "#c:gems/lapis": 40000,
+    "#c:nether_stars": 1000000,
+    "#c:ingots/netherite": 750000,
+    "minecraft:prismarine_shard": 40000,
+    "#c:gems/quartz": 40000,
+    "#c:dusts/redstone": 10000
+  }
+}

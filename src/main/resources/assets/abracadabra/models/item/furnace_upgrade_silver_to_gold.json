@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "abracadabra:item/furnace_upgrade_silver_to_gold"
+  }
+}

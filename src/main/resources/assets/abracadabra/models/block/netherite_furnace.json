@@ -1,0 +1,8 @@
+{
+  "parent": "block/orientable",
+  "textures": {
+    "top": "abracadabra:block/netherite_furnace_side",
+    "front": "abracadabra:block/netherite_furnace_front",
+    "side": "abracadabra:block/netherite_furnace_side"
+  }
+}

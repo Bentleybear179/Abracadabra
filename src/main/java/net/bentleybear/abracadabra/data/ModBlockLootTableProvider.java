@@ -9,6 +9,8 @@ import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import java.util.Set;
 
+import net.bentleybear.abracadabra.furnace.FurnaceTier;
+import net.bentleybear.abracadabra.furnace.Furnaces;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.block.TeleportPadBlock;
@@ -139,6 +141,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                 .when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(items, ItemTags.CLUSTER_MAX_HARVESTABLES)))
                 .otherwise(applyExplosionDecay(cluster, LootItem.lootTableItem(ModCrystals.TIME_SHARD.get())
                         .apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(2)))))));
+        for (FurnaceTier tier : FurnaceTier.values()) dropSelf(Furnaces.block(tier));
         for (MachineType type : MachineType.values()) {
             Block machine = Machines.block(type);
             // An Experience Holder keeps its experience.

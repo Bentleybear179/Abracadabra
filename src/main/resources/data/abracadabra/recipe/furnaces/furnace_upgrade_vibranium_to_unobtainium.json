@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/unobtainium",
+    "B": "#c:storage_blocks/unobtainium",
+    "X": "#c:ingots/vibranium"
+  },
+  "pattern": [
+    "B#B",
+    "#X#",
+    "B#B"
+  ],
+  "result": {
+    "id": "abracadabra:furnace_upgrade_vibranium_to_unobtainium"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "abracadabra:copper_furnace",
+    "abracadabra:iron_furnace",
+    "abracadabra:silver_furnace",
+    "abracadabra:gold_furnace",
+    "abracadabra:diamond_furnace",
+    "abracadabra:emerald_furnace",
+    "abracadabra:crystal_furnace",
+    "abracadabra:obsidian_furnace",
+    "abracadabra:netherite_furnace"
+  ],
+  "result": {
+    "id": "abracadabra:rainbow_plating"
+  }
+}

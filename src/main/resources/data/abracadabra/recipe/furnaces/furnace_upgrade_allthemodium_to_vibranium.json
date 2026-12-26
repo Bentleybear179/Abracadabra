@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/vibranium",
+    "B": "#c:storage_blocks/vibranium",
+    "X": "#c:ingots/allthemodium"
+  },
+  "pattern": [
+    "B#B",
+    "#X#",
+    "B#B"
+  ],
+  "result": {
+    "id": "abracadabra:furnace_upgrade_allthemodium_to_vibranium"
+  }
+}

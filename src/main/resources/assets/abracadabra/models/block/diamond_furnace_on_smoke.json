@@ -1,0 +1,9 @@
+{
+  "parent": "block/orientable",
+  "textures": {
+    "top": "abracadabra:block/diamond_furnace_top_smoke",
+    "bottom": "abracadabra:block/diamond_furnace_side",
+    "front": "abracadabra:block/diamond_furnace_front_on_smoke",
+    "side": "abracadabra:block/diamond_furnace_side"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "R": "minecraft:red_stained_glass",
+    "O": "minecraft:orange_stained_glass",
+    "Y": "minecraft:yellow_stained_glass",
+    "F": "abracadabra:netherite_furnace",
+    "G": "minecraft:green_stained_glass",
+    "B": "minecraft:blue_stained_glass",
+    "P": "minecraft:purple_stained_glass",
+    "M": "minecraft:magenta_stained_glass"
+  },
+  "pattern": [
+    "ROY",
+    "FGF",
+    "BPM"
+  ],
+  "result": {
+    "id": "abracadabra:rainbow_core"
+  }
+}

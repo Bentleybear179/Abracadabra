@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/allthemodium",
+    "X": "abracadabra:netherite_furnace",
+    "B": "#c:storage_blocks/allthemodium"
+  },
+  "pattern": [
+    "B#B",
+    "#X#",
+    "B#B"
+  ],
+  "result": {
+    "id": "abracadabra:allthemodium_furnace"
+  }
+}

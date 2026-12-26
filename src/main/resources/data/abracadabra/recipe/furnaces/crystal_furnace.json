@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:glass_blocks/colorless",
+    "X": "abracadabra:diamond_furnace",
+    "E": "minecraft:ender_eye"
+  },
+  "pattern": [
+    "###",
+    "#X#",
+    "#E#"
+  ],
+  "result": {
+    "id": "abracadabra:crystal_furnace"
+  }
+}

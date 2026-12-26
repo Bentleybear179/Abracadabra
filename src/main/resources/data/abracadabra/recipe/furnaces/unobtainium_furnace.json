@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/unobtainium",
+    "X": "abracadabra:vibranium_furnace",
+    "B": "#c:storage_blocks/unobtainium"
+  },
+  "pattern": [
+    "B#B",
+    "#X#",
+    "B#B"
+  ],
+  "result": {
+    "id": "abracadabra:unobtainium_furnace"
+  }
+}

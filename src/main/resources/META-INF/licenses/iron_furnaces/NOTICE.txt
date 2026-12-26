@@ -1,0 +1,5 @@
+The furnaces, their upgrades and augments in Abracadabra are based on the mod Iron Furnaces 4.4.2
+by Qelifern (pizzaatime), XenoMustache and Astryxion, which is under the Apache License 2.0 (see LICENSE.txt).
+
+Taken from it, under names of our own, are the pictures and models of the furnaces, upgrades, augments and other
+items, parts of its screens' pictures, its recipes and numbers. The code was written anew for Abracadabra.

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/silver",
+    "X": "abracadabra:iron_furnace",
+    "G": "#c:glass_blocks/colorless"
+  },
+  "pattern": [
+    "#G#",
+    "GXG",
+    "#G#"
+  ],
+  "result": {
+    "id": "abracadabra:silver_furnace"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:glass_blocks/colorless",
+    "X": "abracadabra:silver_furnace",
+    "Y": "#c:storage_blocks/gold"
+  },
+  "pattern": [
+    "###",
+    "#X#",
+    "#Y#"
+  ],
+  "result": {
+    "id": "abracadabra:gold_furnace"
+  }
+}
