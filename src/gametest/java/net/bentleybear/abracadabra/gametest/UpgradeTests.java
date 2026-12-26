@@ -1,5 +1,7 @@
 package net.bentleybear.abracadabra.gametest;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.bentleybear.abracadabra.ability.Abilities;
 import static net.bentleybear.abracadabra.gametest.GameTests.add;
 import static net.bentleybear.abracadabra.gametest.GameTests.gear;
 import static net.bentleybear.abracadabra.gametest.GameTests.player;
@@ -43,6 +45,44 @@ final class UpgradeTests {
             helper.succeed();
         });
 
+        add("tool_abilities_on_right_click", helper -> {
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            player.setHealth(4);
+            ItemStack sword = gear("unobtainium_sword", Ability.CAUTERIZE_WOUNDS);
+            player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+            // A shield goes first, and so does a key.
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            player.gameMode.useItem(player, helper.getLevel(), sword, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getHealth() == 4, "used instead of the shield");
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            sword.set(ModAbilities.ABILITY_KEYS.get(), Abilities.NONE.with(Ability.CAUTERIZE_WOUNDS, 71));
+            player.gameMode.useItem(player, helper.getLevel(), sword, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getHealth() == 4, "used by right-click with a key set");
+            sword.remove(ModAbilities.ABILITY_KEYS.get());
+            player.gameMode.useItem(player, helper.getLevel(), sword, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "not used by right-click");
+            player.setHealth(4);
+            player.gameMode.useItem(player, helper.getLevel(), sword, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getHealth() == 4, "used while on cooldown");
+            helper.succeed();
+        });
+        add("speed_keeps_its_level", helper -> {
+            ItemStack legs = gear("unobtainium_leggings", Ability.WALK_SPEED);
+            int max = ModAbilities.maxSetting(legs, Ability.WALK_SPEED);
+            legs.set(ModAbilities.ABILITIES.get(), ModAbilities.get(legs).set(Ability.WALK_SPEED, 2).cycle(Ability.WALK_SPEED, max));
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            player.setItemSlot(EquipmentSlot.LEGS, legs);
+            double normal = player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+            helper.runAfterDelay(3, () -> {
+                player.doTick();
+                helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - normal) < 1.0E-6, "changes the speed while off");
+                legs.set(ModAbilities.ABILITIES.get(), ModAbilities.get(legs).cycle(Ability.WALK_SPEED, max));
+                helper.assertTrue(ModAbilities.get(legs).setting(Ability.WALK_SPEED) == 2, "forgot its level");
+                player.doTick();
+                helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) > normal * 1.15, "no faster when on");
+                helper.succeed();
+            });
+        });
         add("phase_walks_through_walls", helper -> walk(helper, true));
         add("no_phase_stops_at_walls", helper -> walk(helper, false));
         add("phase_stands_on_floor", helper -> {

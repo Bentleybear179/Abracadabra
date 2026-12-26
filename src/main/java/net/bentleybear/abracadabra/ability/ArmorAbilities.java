@@ -46,11 +46,11 @@ public final class ArmorAbilities {
         Abilities boots = ModAbilities.get(player.getItemBySlot(EquipmentSlot.FEET));
 
         // Attributes run on both sides so movement feels right straight away.
-        modifier(player, Attributes.MOVEMENT_SPEED, Ability.WALK_SPEED, legs.setting(Ability.WALK_SPEED) * 0.1);
-        modifier(player, Attributes.MOVEMENT_SPEED, Ability.RUN_SPEED, player.isSprinting() ? legs.setting(Ability.RUN_SPEED) * 0.15 : 0);
-        modifier(player, NeoForgeMod.SWIM_SPEED, Ability.SWIM_SPEED, legs.setting(Ability.SWIM_SPEED) * 0.5);
+        modifier(player, Attributes.MOVEMENT_SPEED, Ability.WALK_SPEED, legs.level(Ability.WALK_SPEED) * 0.1);
+        modifier(player, Attributes.MOVEMENT_SPEED, Ability.RUN_SPEED, player.isSprinting() ? legs.level(Ability.RUN_SPEED) * 0.15 : 0);
+        modifier(player, NeoForgeMod.SWIM_SPEED, Ability.SWIM_SPEED, legs.level(Ability.SWIM_SPEED) * 0.5);
         modifier(player, Attributes.STEP_HEIGHT, Ability.STEP_HEIGHT, boots.isOn(Ability.STEP_HEIGHT) ? 0.5 : 0);
-        modifier(player, Attributes.JUMP_STRENGTH, Ability.JUMP_BOOST, boots.setting(Ability.JUMP_BOOST) * 0.1);
+        modifier(player, Attributes.JUMP_STRENGTH, Ability.JUMP_BOOST, boots.level(Ability.JUMP_BOOST) * 0.1);
         modifier(player, NeoForgeMod.CREATIVE_FLIGHT, Ability.FLIGHT, chest.isOn(Ability.FLIGHT) ? 1 : 0);
 
         if (player.level().isClientSide()) return;

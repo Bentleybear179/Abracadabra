@@ -1,5 +1,7 @@
 package net.bentleybear.abracadabra.ability;
 
+import net.minecraft.world.entity.player.Player;
+import java.util.function.BiConsumer;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -74,12 +76,12 @@ public final class ModAbilities {
             COMPONENTS.registerComponentType("ability_keys",
                     builder -> builder.persistent(Abilities.CODEC).networkSynchronized(Abilities.STREAM_CODEC));
 
-    /** Switches of the wands' abilities, for each a combination of {@link #ANYWHERE} and {@link #HIDE_PREVIEW}. */
+    /** Switches of abilities, for each a combination of {@link #ANYWHERE} and {@link #HIDE_PREVIEW}. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Abilities>> ABILITY_OPTIONS =
             COMPONENTS.registerComponentType("ability_options",
                     builder -> builder.persistent(Abilities.CODEC).networkSynchronized(Abilities.STREAM_CODEC));
 
-    /** The ability's key works while the wand is anywhere in the inventory. */
+    /** The ability's key works while the item is anywhere in the inventory. */
     public static final int ANYWHERE = 1;
     /** Don't show where Void Shift goes. */
     public static final int HIDE_PREVIEW = 2;
@@ -134,6 +136,10 @@ public final class ModAbilities {
 
     /** Opens the settings screen for the item in a hand. Set by the client; does nothing on a server. */
     public static Consumer<InteractionHand> openSettings = hand -> {
+    };
+
+    /** Shows what an ore or mob scanner found. Set by the client; does nothing on a server. */
+    public static BiConsumer<Player, Ability> showScan = (player, ability) -> {
     };
 
     /** Called once from the Abracadabra constructor. */
@@ -245,6 +251,12 @@ public final class ModAbilities {
     /** The key code bound to each ability on this item. */
     public static Abilities keys(ItemStack stack) {
         return stack.getOrDefault(ABILITY_KEYS.get(), Abilities.NONE);
+    }
+
+    /** Whether a click with this button code uses an ability; without a key, a right-click does. */
+    public static boolean usedBy(ItemStack stack, Ability ability, int code) {
+        Abilities keys = keys(stack);
+        return ability.usedWithClick() && isOn(stack, ability) && (keys.has(ability) ? keys.setting(ability) : RIGHT_CLICK) == code;
     }
 
     /** Whether {@code stack} has {@code ability} installed and switched on. */

@@ -17,6 +17,11 @@ import net.minecraft.world.item.equipment.Equippable;
 public enum GearKind {
     PICKAXE, AXE, SHOVEL, HOE, SWORD, HELMET, CHESTPLATE, LEGGINGS, BOOTS, BOW;
 
+    /** Tools and swords, which are held and do little on right-click. */
+    public boolean isTool() {
+        return ordinal() <= SWORD.ordinal();
+    }
+
     /** A paxel counts as a pickaxe, axe and shovel, and a crossbow as a bow. */
     public static Set<GearKind> of(ItemStack stack) {
         Set<GearKind> kinds = EnumSet.noneOf(GearKind.class);

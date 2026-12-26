@@ -36,9 +36,14 @@ public record Abilities(Map<Ability, Integer> settings) {
         return settings.containsKey(ability);
     }
 
-    /** The current setting, 0 or less if off (Fortune keeps its level as a negative), 0 if not installed. */
+    /** The current setting, 0 or less if off (those with a slider keep their level as a negative), 0 if not installed. */
     public int setting(Ability ability) {
         return settings.getOrDefault(ability, 0);
+    }
+
+    /** The current setting, 0 if off or not installed. */
+    public int level(Ability ability) {
+        return Math.max(0, setting(ability));
     }
 
     public boolean isOn(Ability ability) {

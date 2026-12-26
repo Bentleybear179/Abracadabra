@@ -7,7 +7,6 @@ import com.mojang.math.Axis;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.ModAbilities;
-import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
 import net.bentleybear.abracadabra.gadget.EclipseGateBlockEntity;
 import net.bentleybear.abracadabra.gadget.WandAbilities;
 import net.bentleybear.abracadabra.gadget.WandItem;
@@ -33,10 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import org.jspecify.annotations.Nullable;
 
@@ -45,33 +41,6 @@ import org.jspecify.annotations.Nullable;
 public final class WandClient {
 
     private WandClient() {
-    }
-
-    /** The attack key is still down since it last used the wand. */
-    private static boolean held;
-
-    /** Abilities set to left-click are used once per click, instead of hitting or breaking something. Not while sneaking. */
-    @SubscribeEvent
-    static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
-        Player player = Minecraft.getInstance().player;
-        if (!event.isAttack() || player == null || player.isShiftKeyDown()) return;
-        ItemStack wand = player.getMainHandItem();
-        if (!(wand.getItem() instanceof WandItem)) return;
-        boolean used = false;
-        for (Ability ability : ModAbilities.get(wand).settings().keySet()) {
-            if (!WandItem.usedBy(wand, ability, ModAbilities.LEFT_CLICK)) continue;
-            used = true;
-            if (!held) ClientPacketDistributor.sendToServer(new ToggleAbilityPayload.Activate(player.getInventory().getSelectedSlot(), ability));
-        }
-        if (!used) return;
-        event.setCanceled(true);
-        event.setSwingHand(!held);
-        held = true;
-    }
-
-    @SubscribeEvent
-    static void onClientTick(ClientTickEvent.Post event) {
-        if (!Minecraft.getInstance().options.keyAttack.isDown()) held = false;
     }
 
     /** A see-through copy of the player where Void Shift would take them. */

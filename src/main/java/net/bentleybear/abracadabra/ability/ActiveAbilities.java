@@ -1,5 +1,8 @@
 package net.bentleybear.abracadabra.ability;
 
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.item.BlockItem;
+import net.bentleybear.abracadabra.gadget.WandItem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -75,6 +78,26 @@ public final class ActiveAbilities {
         if (use(player, level, ability)) {
             ModAbilities.startCooldown(stack, ability, level.getGameTime());
         }
+    }
+
+    /**
+     * Uses what is set to right-click on a tool in the main hand. Not while it is on cooldown, or when the click is
+     * for the other hand: a block to place, or a shield, food and the like. Runs on both sides.
+     */
+    static boolean rightClick(Player player, ItemStack tool) {
+        if (tool.getItem() instanceof WandItem) return false; // see there
+        ItemStack other = player.getOffhandItem();
+        if (other.getUseDuration(player) > 0 || other.getItem() instanceof BlockItem
+                && player.pick(player.blockInteractionRange(), 1.0F, false).getType() == HitResult.Type.BLOCK) return false;
+        boolean used = false;
+        for (Ability ability : ModAbilities.get(tool).settings().keySet()) {
+            if (!ModAbilities.usedBy(tool, ability, ModAbilities.RIGHT_CLICK)
+                    || ModAbilities.cooldownLeft(tool, ability, player.level().getGameTime()) > 0) continue;
+            used = true;
+            if (player instanceof ServerPlayer serverPlayer) activate(serverPlayer, tool, ability);
+            else ModAbilities.showScan.accept(player, ability);
+        }
+        return used;
     }
 
     /** Does the ability's effect; false if there was nothing to do, so no cooldown starts. */
