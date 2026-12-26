@@ -15,9 +15,6 @@ import net.bentleybear.abracadabra.furnace.FurnaceTier;
 import net.bentleybear.abracadabra.furnace.Furnaces;
 import net.bentleybear.abracadabra.furnace.TierFurnaceBlock;
 import net.bentleybear.abracadabra.furnace.TierFurnaceEntity;
-import net.bentleybear.abracadabra.machine.MachineBlockEntity;
-import net.bentleybear.abracadabra.machine.MachineType;
-import net.bentleybear.abracadabra.machine.Machines;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -365,21 +362,6 @@ final class FurnaceTests {
             helper.assertBlockProperty(AT, TierFurnaceBlock.SKIN, TierFurnaceBlock.Skin.NONE);
             helper.succeed();
         });
-        add("heat_transmitter_fuels_furnace", helper -> {
-            helper.setBlock(AT, Machines.block(MachineType.HEAT_TRANSMITTER));
-            MachineBlockEntity transmitter = helper.getBlockEntity(AT, MachineBlockEntity.class);
-            check(helper, "charge", charge(helper, AT), 1_000_000);
-            transmitter.setItem(0, new ItemStack(Furnaces.HEAT_RECEIVER.get()));
-            TierFurnaceEntity furnace = place(helper, FurnaceTier.NETHERITE, AT.east(2), null);
-            furnace.setItem(TierFurnaceEntity.INPUT, new ItemStack(Items.RAW_IRON, 3));
-            helper.runAfterDelay(5, () -> furnace.setItem(TierFurnaceEntity.FUEL, transmitter.removeItem(0, 1)));
-            helper.runAfterDelay(40, () -> {
-                check(helper, furnace.getItem(TierFurnaceEntity.OUTPUT), Items.IRON_INGOT, 3);
-                check(helper, furnace.getItem(TierFurnaceEntity.FUEL), Furnaces.HEAT_RECEIVER.get(), 1);
-                check(helper, "power", power(helper, AT), 1_000_000 - 3 * 2000);
-                helper.succeed();
-            });
-        });
         add("rainbow_coal_comes_from_explosions", helper -> {
             place(helper, FurnaceTier.RAINBOW).setItem(TierFurnaceEntity.INPUT, new ItemStack(Items.RAW_IRON));
             BlockPos at = helper.absolutePos(AT);
@@ -414,8 +396,12 @@ final class FurnaceTests {
                 check(helper, furnace.getItem(slots[i]), items[i], furnace.getItem(slots[i]).is(Items.RAW_IRON) || i == 1 ? 2 : 1);
                 player.getInventory().setItem(9, ItemStack.EMPTY);
             }
-            menu.clickMenuButton(player, FurnaceMenu.buttonId(FurnaceSetting.REDSTONE, true));
+            menu.clickMenuButton(player, FurnaceMenu.buttonId(FurnaceSetting.REDSTONE, 2));
             check(helper, "redstone", furnace.get(FurnaceSetting.REDSTONE), 2);
+            menu.clickMenuButton(player, FurnaceMenu.CLEAR_SIDES);
+            check(helper, "top", furnace.get(FurnaceSetting.SIDE_UP), 0);
+            check(helper, "redstone after clearing the sides", furnace.get(FurnaceSetting.REDSTONE), 2);
+            helper.assertFalse(menu.clickMenuButton(player, FurnaceMenu.buttonId(FurnaceSetting.REDSTONE, 3)), "takes a value there isn't");
             helper.succeed();
         });
         add("furnace_recipes_have_no_twins", helper -> {
@@ -438,7 +424,7 @@ final class FurnaceTests {
                 helper.assertTrue(matches.size() == 1, holder.id().identifier() + " matches " + matches);
                 tested++;
             }
-            check(helper, "recipes", tested, 46);
+            check(helper, "recipes", tested, 44);
             helper.succeed();
         });
     }

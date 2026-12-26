@@ -126,6 +126,11 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         });
         registration.addGuiContainerHandler(FurnaceScreen.class, new IGuiContainerHandler<>() {
             @Override
+            public List<Rect2i> getGuiExtraAreas(FurnaceScreen screen) {
+                return List.of(screen.settingsArea());
+            }
+
+            @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(FurnaceScreen screen, double mouseX, double mouseY) {
                 // A generator's flame has no tooltip of its own.
                 boolean tooltip = screen.getMenu().mode() == Mode.GENERATOR;

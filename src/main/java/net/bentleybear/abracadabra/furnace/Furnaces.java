@@ -11,7 +11,6 @@ import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 
-import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -42,8 +41,7 @@ import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
 
 /**
- * The furnaces from the mod Iron Furnaces, with its upgrades and augments. The Wireless Heat Transmitter is
- * one of the {@link net.bentleybear.abracadabra.machine.Machines}.
+ * The furnaces from the mod Iron Furnaces, with its upgrades and augments.
  */
 @EventBusSubscriber(modid = Abracadabra.MODID)
 public final class Furnaces {
@@ -60,10 +58,6 @@ public final class Furnaces {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<List<Integer>>> SETTINGS =
             COMPONENTS.registerComponentType("furnace_settings", builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT.listOf())
                     .networkSynchronized(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list())));
-
-    /** The transmitter a heat receiver is linked to. */
-    static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> HEAT_SOURCE =
-            COMPONENTS.registerComponentType("heat_source", builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
 
     /** The power a generator with a blasting augment makes from an item. See data_maps/item/blasting_generator_power.json. */
     public static final DataMapType<Item, Integer> BLASTING_POWER = DataMapType.builder(
@@ -104,7 +98,6 @@ public final class Furnaces {
         for (Augment augment : Augment.values()) AUGMENTS.put(augment, item(augment.id(), properties -> new AugmentItem(augment, properties)));
     }
 
-    public static final DeferredItem<HeatReceiverItem> HEAT_RECEIVER = item("heat_receiver", properties -> new HeatReceiverItem(properties.stacksTo(1)));
     public static final DeferredItem<SettingsLinkerItem> SETTINGS_LINKER = item("furnace_settings_linker", properties -> new SettingsLinkerItem(properties.stacksTo(1)));
     public static final DeferredItem<FurnaceSkinItem> SPOOKY_SKIN =
             item("furnace_spookalator", properties -> new FurnaceSkinItem(TierFurnaceBlock.Skin.SPOOKY, properties));

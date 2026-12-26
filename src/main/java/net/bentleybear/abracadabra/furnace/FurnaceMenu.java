@@ -16,15 +16,14 @@ import net.minecraft.world.level.Level;
 
 import org.jspecify.annotations.Nullable;
 
-/** A furnace's slots and settings, laid out like a machine's. Which slots there are changes with the augments. */
+/** A furnace's slots and settings, where Iron Furnaces has them. Which slots there are changes with the augments. */
 public class FurnaceMenu extends AbstractContainerMenu {
 
-    /** How much wider the furnace's panel is than the inventory's, on each side. */
-    public static final int LEFT = 54;
-    public static final int PANEL_Y = 20;
-    public static final int PANEL_HEIGHT = 90;
-    public static final int INVENTORY_Y = PANEL_Y + PANEL_HEIGHT - 1;
-    public static final int INVENTORY_HEIGHT = 93;
+    /** The number of the click that sets all sides to nothing; see {@link #buttonId}. */
+    public static final int CLEAR_SIDES = FurnaceSetting.values().length * 8;
+
+    /** The augments are on a page of their own. Only the client needs to know which one is shown. */
+    public boolean augmentPage;
 
     public final FurnaceTier tier;
     private final Container furnace;
@@ -43,14 +42,14 @@ public class FurnaceMenu extends AbstractContainerMenu {
         this.furnace = furnace;
         this.data = data;
         level = inventory.player.level();
-        add(TierFurnaceEntity.INPUT, 56, 16, Slot.Section.INPUT);
-        add(TierFurnaceEntity.FUEL, 56, 56, Slot.Section.FUEL);
-        add(inventory.player, TierFurnaceEntity.OUTPUT, 116, 36);
-        for (int i = 0; i < 3; i++) add(TierFurnaceEntity.AUGMENT_RECIPES + i, 208, 16 + 20 * i, Slot.Section.EQUIPMENT);
-        add(TierFurnaceEntity.GENERATOR_FUEL, 80, 24, Slot.Section.FUEL);
-        for (int i = 0; i < TierFurnaceEntity.FACTORY_COLUMNS; i++) add(TierFurnaceEntity.FACTORY_INPUT + i, columnX(i), 11, Slot.Section.INPUT);
-        for (int i = 0; i < TierFurnaceEntity.FACTORY_COLUMNS; i++) add(inventory.player, TierFurnaceEntity.FACTORY_OUTPUT + i, columnX(i), 61);
-        addStandardInventorySlots(inventory, LEFT + 8, INVENTORY_Y + 9);
+        add(TierFurnaceEntity.INPUT, 56, 17, Slot.Section.INPUT);
+        add(TierFurnaceEntity.FUEL, 56, 53, Slot.Section.FUEL);
+        add(inventory.player, TierFurnaceEntity.OUTPUT, 116, 35);
+        for (int i = 0; i < 3; i++) add(TierFurnaceEntity.AUGMENT_RECIPES + i, 26 + 54 * i, 35, Slot.Section.EQUIPMENT);
+        add(TierFurnaceEntity.GENERATOR_FUEL, 56, 40, Slot.Section.FUEL);
+        for (int i = 0; i < TierFurnaceEntity.FACTORY_COLUMNS; i++) add(TierFurnaceEntity.FACTORY_INPUT + i, columnX(i), 6, Slot.Section.INPUT);
+        for (int i = 0; i < TierFurnaceEntity.FACTORY_COLUMNS; i++) add(inventory.player, TierFurnaceEntity.FACTORY_OUTPUT + i, columnX(i), 55);
+        addStandardInventorySlots(inventory, 8, 84);
         addDataSlots(data);
     }
 
@@ -59,7 +58,7 @@ public class FurnaceMenu extends AbstractContainerMenu {
     }
 
     private void add(int index, int x, int y, Slot.Section section) {
-        addSlot(new Slot(furnace, index, LEFT + x, PANEL_Y + y, section) {
+        addSlot(new Slot(furnace, index, x, y, section) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return TierFurnaceEntity.accepts(level, tier, furnace, index, stack);
@@ -67,7 +66,7 @@ public class FurnaceMenu extends AbstractContainerMenu {
 
             @Override
             public boolean isActive() {
-                return hasSlot(index);
+                return isShown(index);
             }
 
             @Override
@@ -78,10 +77,10 @@ public class FurnaceMenu extends AbstractContainerMenu {
     }
 
     private void add(Player player, int index, int x, int y) {
-        addSlot(new FurnaceResultSlot(player, furnace, index, LEFT + x, PANEL_Y + y) {
+        addSlot(new FurnaceResultSlot(player, furnace, index, x, y) {
             @Override
             public boolean isActive() {
-                return hasSlot(index);
+                return isShown(index);
             }
 
             @Override
@@ -95,6 +94,10 @@ public class FurnaceMenu extends AbstractContainerMenu {
     // --------------------------------------------------
     // VALUES
     // --------------------------------------------------
+
+    private boolean isShown(int index) {
+        return augmentPage == TierFurnaceEntity.isAugmentSlot(index) && hasSlot(index);
+    }
 
     public boolean hasSlot(int index) {
         return TierFurnaceEntity.hasSlot(tier, mode(), index);
@@ -154,17 +157,21 @@ public class FurnaceMenu extends AbstractContainerMenu {
     // CLICKS
     // --------------------------------------------------
 
-    /** The number a click on a setting is sent as. */
-    public static int buttonId(FurnaceSetting setting, boolean right) {
-        return setting.ordinal() * 2 + (right ? 1 : 0);
+    /** The number that a click which sets a setting is sent as. */
+    public static int buttonId(FurnaceSetting setting, int value) {
+        return setting.ordinal() * 8 + value;
     }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id < 0 || id / 2 >= FurnaceSetting.values().length || !(furnace instanceof TierFurnaceEntity entity)) return false;
-        FurnaceSetting setting = FurnaceSetting.values()[id / 2];
-        if (!has(setting)) return false;
-        entity.set(setting, Math.floorMod(entity.get(setting) + (id % 2 == 0 ? 1 : -1), setting.max + 1));
+        if (id < 0 || id > CLEAR_SIDES || !(furnace instanceof TierFurnaceEntity entity)) return false;
+        if (id == CLEAR_SIDES) {
+            entity.clearSides();
+            return true;
+        }
+        FurnaceSetting setting = FurnaceSetting.values()[id / 8];
+        if (id % 8 > setting.max || !has(setting)) return false;
+        entity.set(setting, id % 8);
         return true;
     }
 
