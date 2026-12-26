@@ -45,15 +45,15 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final Identifier PANEL = Identifier.fromNamespaceAndPath(Abracadabra.MODID, "machine/background");
     /** An empty slot, then slots with a pickaxe, a block, a hand and a lightning bolt; below them a flame, out and burning. */
     private static final boolean JEI = ModList.get().isLoaded("jei");
-    static final Identifier SLOT = texture("justslot");
-    static final Identifier POWER_BAR = texture("powerbar");
+    private static final Identifier SLOT = texture("justslot");
+    private static final Identifier POWER_BAR = texture("powerbar");
     private static final Identifier FLUID_BAR = texture("fluidbar");
     private static final Identifier EXPERIENCE_BAR = Identifier.withDefaultNamespace("hud/experience_bar_background");
     private static final Identifier EXPERIENCE_PROGRESS = Identifier.withDefaultNamespace("hud/experience_bar_progress");
     static final int TEXT = 0xFF404040;
-    static final int OFF_TINT = 0xFF545454;
-    static final int BAR_WIDTH = 18;
-    static final int BAR_HEIGHT = 72;
+    private static final int OFF_TINT = 0xFF545454;
+    private static final int BAR_WIDTH = 18;
+    private static final int BAR_HEIGHT = 72;
 
     private final MachineType type;
 
@@ -193,8 +193,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     // FORGER: the arrow, and its recipes shown as faint items in the empty slots
     // --------------------------------------------------
 
-    static final Identifier ARROW = Identifier.withDefaultNamespace("textures/gui/container/furnace.png");
-    static final Identifier ARROW_PROGRESS = Identifier.withDefaultNamespace("container/furnace/burn_progress");
+    private static final Identifier ARROW = Identifier.withDefaultNamespace("textures/gui/container/furnace.png");
+    private static final Identifier ARROW_PROGRESS = Identifier.withDefaultNamespace("container/furnace/burn_progress");
     private static final int ARROW_X = 107;
     private static final int ARROW_Y = 39;
 
@@ -433,7 +433,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     // BACKGROUND
     // --------------------------------------------------
 
-    static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+    private static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         graphics.blitSprite(GuiPipeline.TEXTURED, PANEL, x, y, width, height);
     }
 
@@ -592,7 +592,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (hovering(graphics, x, y, 16, 16)) tooltip(graphics, text);
     }
 
-    static int filled(int amount, int capacity) {
+    private static int filled(int amount, int capacity) {
         return amount == 0 ? 0 : Math.clamp(70L * amount / capacity, 1, 70);
     }
 

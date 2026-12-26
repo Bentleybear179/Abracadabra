@@ -9,7 +9,6 @@ import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.furnace.FurnaceTier;
 import net.bentleybear.abracadabra.furnace.Furnaces;
-import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModCrystals;
@@ -277,10 +276,8 @@ public class Abracadabra {
                 () -> CreativeModeTab.builder()
                         .title(Component.translatable("itemGroup.abracadabra.furnaces"))
                         .icon(() -> new ItemStack(Furnaces.block(FurnaceTier.IRON)))
-                        .displayItems((parameters, output) -> {
-                            Furnaces.items().forEach(item -> output.accept(item.get()));
-                            output.accept(Machines.block(MachineType.HEAT_TRANSMITTER));
-                        })
+                        .displayItems((parameters, output) ->
+                                Furnaces.items().forEach(item -> output.accept(item.get())))
                         .build()
         );
 

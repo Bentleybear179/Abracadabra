@@ -77,7 +77,7 @@ record FurnaceTransfer<R>(IRecipeTransferHandlerHelper helper, IRecipeType<R> ty
             return wetSponge(recipe) ? List.of(input, menu.slots.get(TierFurnaceEntity.FUEL)) : List.of(input);
         }
         // An empty slot of the factory, or else the first.
-        List<Slot> inputs = menu.slots.subList(TierFurnaceEntity.FACTORY_INPUT, TierFurnaceEntity.FACTORY_OUTPUT).stream().filter(Slot::isActive).toList();
+        List<Slot> inputs = menu.slots.subList(TierFurnaceEntity.FACTORY_INPUT, TierFurnaceEntity.FACTORY_OUTPUT).stream().filter(slot -> menu.hasSlot(slot.index)).toList();
         Slot input = inputs.stream().filter(slot -> !slot.hasItem()).findFirst().orElse(inputs.getFirst());
         return wetSponge(recipe) ? inputs : List.of(input);
     }

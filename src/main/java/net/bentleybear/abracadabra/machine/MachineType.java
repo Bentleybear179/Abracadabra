@@ -35,8 +35,7 @@ public enum MachineType {
     PLAYER_ACCESSOR(PlayerAccessorEntity::new, 0, 0, SIDE_DOWN, SIDE_UP, SIDE_NORTH, SIDE_SOUTH, SIDE_WEST, SIDE_EAST),
     FUEL_GENERATOR(GeneratorEntity::new, 2, 0, REDSTONE),
     LAVA_GENERATOR(GeneratorEntity::new, 1, 0, REDSTONE),
-    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 1, 0, REDSTONE),
-    HEAT_TRANSMITTER(HeatTransmitterEntity::new, 1, 0);
+    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 1, 0, REDSTONE);
 
     interface Factory {
         MachineBlockEntity create(MachineType type, BlockPos pos, BlockState state);
@@ -81,7 +80,7 @@ public enum MachineType {
     }
 
     public boolean hasEnergy() {
-        return isAdvanced() || isGenerator() || this == FORGER || this == HEAT_TRANSMITTER;
+        return isAdvanced() || isGenerator() || this == FORGER;
     }
 
     /** The most power it holds. */

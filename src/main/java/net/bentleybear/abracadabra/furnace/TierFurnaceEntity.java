@@ -13,8 +13,6 @@ import com.mojang.serialization.Codec;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 
-import net.bentleybear.abracadabra.machine.HeatTransmitterEntity;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -89,8 +87,6 @@ public class TierFurnaceEntity extends BaseContainerBlockEntity implements World
     private static final int BURN_PER_NUTRITION = 800;
     /** Power a factory uses for each tick a stone furnace would take. */
     private static final int FACTORY_POWER_PER_TICK = 20;
-    /** Smelting one thing with heat from a transmitter takes this much. */
-    static final int HEAT_POWER = 2000;
     static final int RAINBOW_POWER = 50_000;
     /** How often to look for items to move while nothing gets done. */
     private static final int MOVE_TICKS = 20;
@@ -233,7 +229,7 @@ public class TierFurnaceEntity extends BaseContainerBlockEntity implements World
         }
         if (slot == FUEL) {
             // An empty bucket is for a wet sponge, as in any furnace.
-            return stack.has(DataComponents.COOKING_FUEL) || stack.getItem() instanceof HeatReceiverItem
+            return stack.has(DataComponents.COOKING_FUEL)
                     || stack.is(Items.BUCKET) && !container.getItem(FUEL).is(Items.BUCKET);
         }
         return level.recipeAccess().propertySet(recipes == Augment.BLASTING ? RecipePropertySet.BLAST_FURNACE_INPUT
@@ -265,6 +261,10 @@ public class TierFurnaceEntity extends BaseContainerBlockEntity implements World
     public void set(FurnaceSetting setting, int value) {
         settings[setting.ordinal()] = Math.clamp(value, 0, setting.max);
         setChanged();
+    }
+
+    void clearSides() {
+        for (FurnaceSetting setting : FurnaceSetting.values()) if (setting.isSide()) set(setting, FurnaceSetting.NONE);
     }
 
     private boolean isSet(FurnaceSetting setting) {
@@ -430,29 +430,15 @@ public class TierFurnaceEntity extends BaseContainerBlockEntity implements World
     private int light(ServerLevel level, int cookTime) {
         ItemStack fuel = getItem(FUEL);
         if (fuel.isEmpty()) return 0;
-        long burn;
-        if (fuel.getItem() instanceof HeatReceiverItem) {
-            fuelSpeed = 1;
-            burn = takeHeat(level, fuel) ? 200 : 0;
-        } else {
-            var context = getLootContext(level, fuel);
-            burn = ResolvableInt.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::burnTime, context, 0);
-            if (burn > 0) {
-                float speed = ResolvableFloat.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::speedMultiplier, context, 1);
-                fuelSpeed = speed > 0 ? speed : 1;
-                consume(FUEL);
-            }
-        }
+        var context = getLootContext(level, fuel);
+        long burn = ResolvableInt.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::burnTime, context, 0);
         if (burn <= 0) return 0;
+        float speed = ResolvableFloat.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::speedMultiplier, context, 1);
+        fuelSpeed = speed > 0 ? speed : 1;
+        consume(FUEL);
         Augment augment = augment(AUGMENT_SPEED);
         burn = burn * cookTime * (augment == Augment.FUEL ? 2 : 1) / (augment == Augment.SPEED ? 400 : 200);
         return (int) Math.clamp(burn, 1, Integer.MAX_VALUE);
-    }
-
-    private static boolean takeHeat(ServerLevel level, ItemStack receiver) {
-        GlobalPos source = receiver.get(Furnaces.HEAT_SOURCE.get());
-        return source != null && source.dimension() == level.dimension() && level.isLoaded(source.pos())
-                && level.getBlockEntity(source.pos()) instanceof HeatTransmitterEntity transmitter && transmitter.take(HEAT_POWER);
     }
 
     private void consume(int slot) {
