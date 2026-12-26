@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "b": "minecraft:bucket",
+    "f": "abracadabra:fuel_generator",
+    "i": "#c:ingots/allthemodium",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "iri",
+    "bfb",
+    "iri"
+  ],
+  "result": {
+    "id": "abracadabra:lava_generator"
+  }
+}

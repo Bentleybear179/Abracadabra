@@ -1,0 +1,125 @@
+package net.bentleybear.abracadabra.machine;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
+
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+
+/** Makes power from furnace fuel, or ten times as fast from lava, and sends it to the blocks next to it. */
+class GeneratorEntity extends MachineBlockEntity {
+
+    /** Power per tick. A bucket of lava gives the same in either generator. */
+    static final int FUEL_POWER = 40;
+    static final int LAVA_POWER = 400;
+    private static final int MILLIBUCKETS_PER_STEP = 1;
+    private static final int TICKS_PER_STEP = 2;
+    private static final int OUTPUT = 2000;
+
+    private int burnTime;
+    /** Made power in the last tick. */
+    private boolean running;
+
+    GeneratorEntity(MachineType type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    private int power() {
+        return type == MachineType.LAVA_GENERATOR ? LAVA_POWER : FUEL_POWER;
+    }
+
+    @Override
+    protected int status() {
+        return running ? 1 : 0;
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return stack.has(DataComponents.COOKING_FUEL);
+    }
+
+    /** Hoppers can take empty buckets out, but not the fuel. */
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return !canPlaceItem(slot, stack);
+    }
+
+    @Override
+    protected boolean acceptsFluid(FluidResource resource) {
+        return resource.getFluid().defaultFluidState().is(FluidTags.LAVA);
+    }
+
+    @Override
+    protected void tick(ServerLevel level) {
+        int room = ENERGY_CAPACITY - energy.getAmountAsInt();
+        if (burnTime == 0 && isActive() && room >= power()) burnTime = consumeFuel(level);
+        running = burnTime > 0 && room >= power();
+        if (running) {
+            burnTime--;
+            energy.set(energy.getAmountAsInt() + power());
+        }
+        if (energy.getAmountAsInt() == 0) return;
+        for (Direction side : Direction.values()) {
+            BlockPos next = worldPosition.relative(side);
+            if (!level.isLoaded(next)) continue;
+            EnergyHandler target = level.getCapability(Capabilities.Energy.BLOCK, next, side.getOpposite());
+            if (target != null) EnergyHandlerUtil.move(energy, target, OUTPUT, null);
+        }
+    }
+
+    /** Use up some fuel and return how many ticks it burns. */
+    private int consumeFuel(ServerLevel level) {
+        if (type == MachineType.LAVA_GENERATOR) {
+            int amount = tank.getAmountAsInt(0);
+            if (amount < MILLIBUCKETS_PER_STEP) return 0;
+            FluidResource lava = tank.getResource(0);
+            tank.set(0, amount == MILLIBUCKETS_PER_STEP ? FluidResource.EMPTY : lava, amount - MILLIBUCKETS_PER_STEP);
+            return TICKS_PER_STEP;
+        }
+        ItemStack fuel = getItem(0);
+        if (fuel.isEmpty()) return 0;
+        int time = ResolvableInt.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::burnTime, getLootContext(level, fuel), 0);
+        if (time <= 0) return 0;
+        ItemStackTemplate remainder = fuel.getCraftingRemainder();
+        fuel.shrink(1);
+        if (remainder != null) {
+            if (fuel.isEmpty()) {
+                setItem(0, remainder.create());
+            } else {
+                dropItem(level, net.minecraft.world.phys.Vec3.atCenterOf(worldPosition.above()), net.minecraft.world.phys.Vec3.ZERO, remainder.create());
+            }
+        }
+        setChanged();
+        return time;
+    }
+
+    @Override
+    protected int run(ServerLevel level) {
+        finishRound();
+        return 0;
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("burn_time", burnTime);
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        burnTime = input.getIntOr("burn_time", 0);
+    }
+}

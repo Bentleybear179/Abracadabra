@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "abracadabra:block/advanced_block_breaker"
+    },
+    "facing=down": {
+      "model": "abracadabra:block/advanced_block_breaker",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "abracadabra:block/advanced_block_breaker",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "abracadabra:block/advanced_block_breaker",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "abracadabra:block/advanced_block_breaker",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "abracadabra:block/advanced_block_breaker",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

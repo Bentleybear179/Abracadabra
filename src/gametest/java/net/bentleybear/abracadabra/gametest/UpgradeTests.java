@@ -1,0 +1,252 @@
+package net.bentleybear.abracadabra.gametest;
+
+import static net.bentleybear.abracadabra.gametest.GameTests.add;
+import static net.bentleybear.abracadabra.gametest.GameTests.gear;
+import static net.bentleybear.abracadabra.gametest.GameTests.player;
+
+import net.bentleybear.abracadabra.ability.Ability;
+import net.bentleybear.abracadabra.ability.ActiveAbilities;
+import net.bentleybear.abracadabra.ability.ModAbilities;
+import net.bentleybear.abracadabra.entity.UpgradedArrow;
+import net.bentleybear.abracadabra.item.PotionCanisterItem;
+import net.bentleybear.abracadabra.item.TimeCrystalItem;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Tests for the tool, armor and bow upgrades. */
+final class UpgradeTests {
+
+    private UpgradeTests() {
+    }
+
+    static void register() {
+        add("bows_take_upgrades", helper -> {
+            ItemStack bow = new ItemStack(gear("allthemodium_bow").getItem());
+            helper.assertTrue(Ability.SPLASH.fits(bow), "Splash should fit the allthemodium bow");
+            helper.assertFalse(Ability.EPIC_ARROW.fits(bow), "Epic Arrow should need unobtainium");
+            helper.assertTrue(Ability.EPIC_ARROW.fits(gear("unobtainium_crossbow")), "Epic Arrow should fit the crossbow");
+            helper.assertFalse(Ability.HAMMER.fits(gear("unobtainium_crossbow")), "Hammer should not fit a crossbow");
+            helper.succeed();
+        });
+
+        add("phase_walks_through_walls", helper -> walk(helper, true));
+        add("no_phase_stops_at_walls", helper -> walk(helper, false));
+        add("phase_stands_on_floor", helper -> {
+            ServerPlayer player = player(helper, 5.5, 1, 5.5);
+            player.setItemSlot(EquipmentSlot.LEGS, gear("unobtainium_leggings", Ability.PHASE));
+            player.move(MoverType.SELF, new Vec3(0, -3, 0));
+            helper.assertTrue(Math.abs(player.getY() - helper.absoluteVec(new Vec3(0, 1, 0)).y) < 0.01, "fell through the floor");
+            helper.succeed();
+        });
+        add("phase_blocked_by_bedrock", helper -> {
+            helper.setBlock(new BlockPos(7, 1, 5), Blocks.BEDROCK);
+            helper.setBlock(new BlockPos(7, 2, 5), Blocks.BEDROCK);
+            ServerPlayer player = player(helper, 5.5, 1, 5.5);
+            player.setItemSlot(EquipmentSlot.LEGS, gear("unobtainium_leggings", Ability.PHASE));
+            player.move(MoverType.SELF, new Vec3(4, 0, 0));
+            helper.assertTrue(helper.relativeVec(player.position()).x < 7, "walked through bedrock");
+            helper.succeed();
+        });
+
+        add("mind_fog_hides_from_far_mobs", helper -> {
+            ServerPlayer player = player(helper, 2.5, 1, 5.5);
+            player.setItemSlot(EquipmentSlot.HEAD, gear("unobtainium_helmet", Ability.MIND_FOG));
+            Mob far = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(20, 1, 5));
+            Mob near = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(5, 1, 5));
+            far.setTarget(player);
+            near.setTarget(player);
+            helper.assertTrue(far.getTarget() == null, "far mob should not notice the player");
+            helper.assertTrue(near.getTarget() == player, "near mob should notice the player");
+            helper.succeed();
+        });
+        add("stupefy_makes_mob_forget", helper -> {
+            ServerPlayer player = player(helper, 2.5, 1, 5.5);
+            ItemStack helmet = gear("vibranium_helmet", Ability.STUPEFY);
+            player.setItemSlot(EquipmentSlot.HEAD, helmet);
+            Mob mob = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(8, 1, 5));
+            mob.setTarget(player);
+            helper.assertTrue(mob.getTarget() == player, "zombie should start with a target");
+            ActiveAbilities.activate(player, helmet, Ability.STUPEFY);
+            helper.assertTrue(mob.getTarget() == null, "zombie should forget the player");
+            mob.setTarget(player);
+            helper.assertTrue(mob.getTarget() == null, "zombie should not find the player again");
+            helper.assertTrue(ModAbilities.cooldownLeft(helmet, Ability.STUPEFY, helper.getLevel().getGameTime()) > 0, "no cooldown");
+            helper.succeed();
+        });
+        add("no_ai_freezes_mobs", helper -> {
+            ServerPlayer player = player(helper, 5.5, 1, 5.5);
+            ItemStack helmet = gear("unobtainium_helmet", Ability.NO_AI);
+            player.setItemSlot(EquipmentSlot.HEAD, helmet);
+            Mob near = helper.spawn(EntityTypes.COW, new BlockPos(7, 1, 5));
+            Mob far = helper.spawn(EntityTypes.COW, new BlockPos(18, 1, 5));
+            Mob boss = helper.spawn(EntityTypes.WARDEN, new BlockPos(5, 1, 8));
+            ActiveAbilities.activate(player, helmet, Ability.NO_AI);
+            helper.assertTrue(near.isNoAi(), "near cow should freeze");
+            helper.assertFalse(far.isNoAi(), "far cow should not freeze");
+            helper.assertFalse(boss.isNoAi(), "warden should not freeze");
+            boss.discard();
+            helper.succeed();
+        });
+        add("glowing_lights_up_mobs", helper -> {
+            ServerPlayer player = player(helper, 5.5, 1, 5.5);
+            ItemStack sword = gear("unobtainium_sword", Ability.GLOWING);
+            player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+            Mob cow = helper.spawn(EntityTypes.COW, new BlockPos(12, 1, 5));
+            ActiveAbilities.activate(player, sword, Ability.GLOWING);
+            helper.assertTrue(cow.hasEffect(MobEffects.GLOWING), "cow should glow");
+            helper.succeed();
+        });
+        add("smoker_cooks_drops", helper -> {
+            ServerPlayer player = player(helper, 5.5, 1, 5.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, gear("vibranium_sword", Ability.SMOKER));
+            Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(7, 1, 5));
+            cow.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1000);
+            helper.succeedWhen(() -> {
+                helper.assertItemEntityPresent(Items.COOKED_BEEF);
+                helper.assertItemEntityNotPresent(Items.BEEF);
+            });
+        });
+        add("time_protection_blocks_crystal", helper -> {
+            Mob plain = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(5, 1, 5));
+            Mob safe = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(8, 1, 5));
+            safe.setItemSlot(EquipmentSlot.CHEST, gear("unobtainium_chestplate", Ability.TIME_PROTECTION));
+            TimeCrystalItem.distort(helper.getLevel(), plain);
+            TimeCrystalItem.distort(helper.getLevel(), safe);
+            helper.assertFalse(plain.getActiveEffects().isEmpty(), "crystal should affect an unprotected mob");
+            helper.assertTrue(safe.getActiveEffects().isEmpty(), "Time Protection should block it");
+            helper.succeed();
+        });
+
+        add("potion_canister_fills_and_drains", helper -> {
+            ItemStack canister = new ItemStack(ModAbilities.POTION_CANISTER.get());
+            ItemStack poison = PotionContents.createItemStack(Items.POTION, Potions.POISON);
+            for (int i = 0; i < 4; i++) helper.assertTrue(PotionCanisterItem.fill(canister, poison), "bottle " + i + " should fit");
+            helper.assertFalse(PotionCanisterItem.fill(canister, poison), "a fifth bottle should not fit");
+            PotionCanisterItem.drain(canister, 500);
+            helper.assertFalse(PotionCanisterItem.fill(canister, PotionContents.createItemStack(Items.POTION, Potions.SWIFTNESS)), "potions should not mix");
+            PotionCanisterItem.drain(canister, 500);
+            helper.assertTrue(PotionCanisterItem.contents(canister).equals(PotionContents.EMPTY), "should be empty");
+            helper.succeed();
+        });
+        add("potion_arrow_poisons", helper -> {
+            Mob golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, new BlockPos(12, 1, 5));
+            ServerPlayer player = shoot(helper, gear("unobtainium_crossbow", Ability.POTION_ARROW));
+            helper.assertValueEqual(PotionCanisterItem.amount(player.getInventory().getItem(8)), 225, "potion left");
+            helper.succeedWhen(() -> helper.assertTrue(golem.hasEffect(MobEffects.POISON), "golem should be poisoned"));
+        });
+        add("splash_arrow_hits_neighbours", helper -> {
+            helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(12, 1, 5));
+            Mob other = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(12, 1, 7));
+            shoot(helper, gear("unobtainium_crossbow", Ability.SPLASH));
+            helper.succeedWhen(() -> helper.assertTrue(other.hasEffect(MobEffects.POISON), "the cow next to it should be poisoned"));
+        });
+        add("lingering_arrow_leaves_cloud", helper -> {
+            helper.setBlock(new BlockPos(12, 1, 5), Blocks.STONE);
+            helper.setBlock(new BlockPos(12, 2, 5), Blocks.STONE);
+            shoot(helper, gear("unobtainium_crossbow", Ability.LINGERING));
+            helper.succeedWhen(() -> helper.assertTrue(!helper.getEntities(EntityTypes.AREA_EFFECT_CLOUD).isEmpty(), "no cloud"));
+        });
+        add("homing_arrow_turns", helper -> {
+            // Off to the side of the shot, so only a homing arrow hits it.
+            Mob zombie = helper.spawnWithNoFreeWill(EntityTypes.HUSK, new BlockPos(12, 1, 10));
+            shoot(helper, gear("unobtainium_crossbow", Ability.HOMING));
+            helper.succeedWhen(() -> helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth() || !zombie.isAlive(), "husk not hit"));
+        });
+        add("homing_arrow_ignores_animals", helper -> {
+            Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(12, 1, 10));
+            shoot(helper, gear("unobtainium_crossbow", Ability.HOMING));
+            helper.runAfterDelay(40, () -> {
+                helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "cow should not be hit");
+                helper.succeed();
+            });
+        });
+        add("phase_arrow_flies_through_wall", helper -> {
+            for (int z = 3; z < 9; z++) {
+                for (int y = 1; y < 6; y++) helper.setBlock(new BlockPos(8, y, z), Blocks.STONE);
+            }
+            Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(12, 1, 5));
+            shoot(helper, gear("unobtainium_crossbow", Ability.PHASE));
+            helper.succeedWhen(() -> helper.assertTrue(cow.getHealth() < cow.getMaxHealth() || !cow.isAlive(), "cow not hit"));
+        });
+        add("epic_arrow_hits_several", helper -> {
+            Mob[] mobs = new Mob[3];
+            for (int i = 0; i < 3; i++) {
+                mobs[i] = helper.spawnWithNoFreeWill(EntityTypes.HUSK, new BlockPos(12, 1, 5 + 4 * i));
+            }
+            ItemStack crossbow = gear("unobtainium_crossbow", Ability.EPIC_ARROW);
+            ServerPlayer player = player(helper, 3.5, 1, 5.5);
+            ActiveAbilities.activate(player, crossbow, Ability.EPIC_ARROW);
+            helper.assertTrue(crossbow.has(ModAbilities.EPIC_READY.get()), "epic arrow should be ready");
+            shoot(helper, player, crossbow);
+            helper.assertFalse(crossbow.has(ModAbilities.EPIC_READY.get()), "the shot should use it up");
+            helper.assertTrue(ModAbilities.cooldownLeft(crossbow, Ability.EPIC_ARROW, helper.getLevel().getGameTime()) > 0, "no cooldown");
+            helper.succeedWhen(() -> {
+                for (Mob mob : mobs) helper.assertFalse(mob.isAlive(), "every husk should die");
+            });
+        });
+        add("axe_strips_ancient_logs", helper -> {
+            BlockPos pos = new BlockPos(7, 1, 5);
+            helper.setBlock(pos, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("abracadabra", "ancient_log_0")));
+            GameTests.useOn(helper, player(helper, 5.5, 1, 5.5), new ItemStack(Items.IRON_AXE), pos, net.minecraft.core.Direction.WEST);
+            helper.assertTrue(helper.getBlockState(pos).toString().contains("stripped_ancient_log"), "not stripped");
+            helper.succeed();
+        });
+        add("plain_arrow_unchanged", helper -> {
+            shoot(helper, gear("unobtainium_crossbow"));
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(UpgradedArrow.class, helper.getBounds()).isEmpty(), "should be a vanilla arrow");
+            helper.succeed();
+        });
+    }
+
+    private static void walk(GameTestHelper helper, boolean phase) {
+        for (int x = 7; x < 9; x++) {
+            helper.setBlock(new BlockPos(x, 1, 5), Blocks.STONE);
+            helper.setBlock(new BlockPos(x, 2, 5), Blocks.STONE);
+        }
+        ServerPlayer player = player(helper, 5.5, 1, 5.5);
+        ItemStack leggings = gear("unobtainium_leggings", Ability.PHASE);
+        if (!phase) leggings.set(ModAbilities.ABILITIES.get(), ModAbilities.get(leggings).with(Ability.PHASE, 0));
+        player.setItemSlot(EquipmentSlot.LEGS, leggings);
+        // First into the wall, then out of the far side.
+        player.move(MoverType.SELF, new Vec3(2.5, -0.1, 0));
+        helper.assertValueEqual(player.isInWall(), false, "suffocating");
+        player.move(MoverType.SELF, new Vec3(2.5, -0.1, 0));
+        double x = helper.relativeVec(player.position()).x;
+        helper.assertTrue(phase ? x > 10 : x < 7, "ended at x=" + x);
+        helper.assertTrue(Math.abs(helper.relativeVec(player.position()).y - 1) < 0.01, "did not stay on the floor");
+        helper.succeed();
+    }
+
+    private static ServerPlayer shoot(GameTestHelper helper, ItemStack weapon) {
+        ServerPlayer player = player(helper, 3.5, 1, 5.5);
+        ItemStack canister = new ItemStack(ModAbilities.POTION_CANISTER.get());
+        PotionCanisterItem.fill(canister, PotionContents.createItemStack(Items.POTION, Potions.POISON));
+        player.getInventory().setItem(8, canister);
+        shoot(helper, player, weapon);
+        return player;
+    }
+
+    /** Shoots a loaded crossbow along +X, slightly down so it hits mobs shorter than the player. */
+    private static void shoot(GameTestHelper helper, ServerPlayer player, ItemStack weapon) {
+        player.setXRot(4);
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        weapon.set(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,
+                net.minecraft.world.item.component.ChargedProjectiles.ofNonEmpty(java.util.List.of(new ItemStack(Items.ARROW))));
+        weapon.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    }
+}

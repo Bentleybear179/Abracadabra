@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "b": "#c:ingots/allthemodium",
+    "d": "minecraft:diamond",
+    "e": "minecraft:ender_pearl",
+    "l": "minecraft:lapis_lazuli"
+  },
+  "pattern": [
+    "bdb",
+    "lel",
+    "bdb"
+  ],
+  "result": {
+    "id": "abracadabra:totem_of_death_recall"
+  }
+}

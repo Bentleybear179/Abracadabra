@@ -31,6 +31,19 @@
     "abracadabra:upgrade_earthquake",
     "abracadabra:upgrade_cauterizewounds",
     "abracadabra:upgrade_orescanner",
-    "abracadabra:upgrade_orexray"
+    "abracadabra:upgrade_orexray",
+    "abracadabra:upgrade_mobscanner",
+    "abracadabra:upgrade_glowing",
+    "abracadabra:upgrade_stupefy",
+    "abracadabra:upgrade_noai",
+    "abracadabra:upgrade_smoker",
+    "abracadabra:upgrade_mindfog",
+    "abracadabra:upgrade_timeprotection",
+    "abracadabra:upgrade_phase",
+    "abracadabra:upgrade_potionarrow",
+    "abracadabra:upgrade_splash",
+    "abracadabra:upgrade_lingering",
+    "abracadabra:upgrade_homing",
+    "abracadabra:upgrade_epicarrow"
   ]
 }

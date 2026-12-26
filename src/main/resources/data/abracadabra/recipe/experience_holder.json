@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "d": "minecraft:emerald",
+    "e": "minecraft:ender_pearl",
+    "f": "#c:ingots/allthemodium",
+    "h": "minecraft:book"
+  },
+  "pattern": [
+    " d ",
+    "heh",
+    "fff"
+  ],
+  "result": {
+    "id": "abracadabra:experience_holder"
+  }
+}

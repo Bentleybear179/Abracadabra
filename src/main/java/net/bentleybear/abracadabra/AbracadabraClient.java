@@ -1,5 +1,9 @@
 package net.bentleybear.abracadabra;
 
+import net.bentleybear.abracadabra.client.MachineAreaRenderer;
+import net.bentleybear.abracadabra.client.MachineScreen;
+import net.bentleybear.abracadabra.machine.MachineBlockEntity;
+import net.bentleybear.abracadabra.machine.MachineMenu;
 import net.bentleybear.abracadabra.client.AlloyTridentRenderer;
 import net.bentleybear.abracadabra.client.PiglichRenderer;
 import net.bentleybear.abracadabra.ability.UpgradeStationMenu;
@@ -7,6 +11,13 @@ import net.bentleybear.abracadabra.client.UpgradeStationScreen;
 import net.bentleybear.abracadabra.entity.AlloyTrident;
 import net.bentleybear.abracadabra.entity.PiglichEntity;
 import net.bentleybear.abracadabra.fluid.ModFluids;
+import net.bentleybear.abracadabra.client.GadgetRenderers;
+import net.bentleybear.abracadabra.gadget.GunPortal;
+import net.bentleybear.abracadabra.gadget.PortalShot;
+import net.bentleybear.abracadabra.gadget.ThrownCreatureCatcher;
+import net.bentleybear.abracadabra.gadget.TimeAccelerator;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -17,6 +28,8 @@ import net.bentleybear.abracadabra.client.PlantPotScreen;
 import net.bentleybear.abracadabra.block.PlantPotMenu;
 import net.minecraft.client.renderer.blockentity.state.BrushableBlockRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.TippableArrowRenderer;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.FluidModel;
@@ -50,11 +63,20 @@ public class AbracadabraClient {
     static {
         ENTITY_RENDERERS.register("piglich", () -> (EntityRendererProvider<PiglichEntity>) PiglichRenderer::new);
         ENTITY_RENDERERS.register("alloy_trident", () -> (EntityRendererProvider<AlloyTrident>) AlloyTridentRenderer::new);
+        ENTITY_RENDERERS.register("upgraded_arrow", () -> (EntityRendererProvider<Arrow>) TippableArrowRenderer::new);
+        ENTITY_RENDERERS.register("time_accelerator", () -> (EntityRendererProvider<TimeAccelerator>) GadgetRenderers.TimeAcceleratorRenderer::new);
+        ENTITY_RENDERERS.register("gun_portal", () -> (EntityRendererProvider<GunPortal>) GadgetRenderers.GunPortalRenderer::new);
+        ENTITY_RENDERERS.register("portal_shot", () -> (EntityRendererProvider<PortalShot>) NoopRenderer::new);
+        ENTITY_RENDERERS.register("creature_catcher", () -> (EntityRendererProvider<ThrownCreatureCatcher>) ThrownItemRenderer::new);
         // Suspicious clay and soul sand show the buried item while being brushed.
         BLOCK_ENTITY_RENDERERS.register("brushable_block",
                 () -> (BlockEntityRendererProvider<BrushableBlockEntity, BrushableBlockRenderState>) BrushableBlockRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("plant_pot",
                 () -> (BlockEntityRendererProvider<PlantPotBlockEntity, PlantPotRenderer.State>) PlantPotRenderer::new);
+        BLOCK_ENTITY_RENDERERS.register("machine",
+                () -> (BlockEntityRendererProvider<MachineBlockEntity, MachineAreaRenderer.State>) MachineAreaRenderer::new);
+        MENU_SCREENS.register("machine",
+                () -> (MenuScreens.ScreenConstructor<MachineMenu, MachineScreen>) MachineScreen::new);
         MENU_SCREENS.register("upgrade_station",
                 () -> (MenuScreens.ScreenConstructor<UpgradeStationMenu, UpgradeStationScreen>) UpgradeStationScreen::new);
         MENU_SCREENS.register("plant_pot",

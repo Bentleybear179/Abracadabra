@@ -1,0 +1,142 @@
+package net.bentleybear.abracadabra.gadget;
+
+import java.util.List;
+import java.util.UUID;
+
+import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.ability.ModAbilities;
+import net.bentleybear.abracadabra.entity.ModEntities;
+import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModItems;
+
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
+
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * The wands and gadgets from Just Dire Things. That mod runs them on energy and special fluids;
+ * here the Time Wand is charged with Time Crystals and the others have a cooldown.
+ */
+public final class Gadgets {
+
+    private Gadgets() {
+    }
+
+    private static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Abracadabra.MODID);
+
+    /** Time left in a Time Wand. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TIME_CHARGE =
+            COMPONENTS.registerComponentType("time_charge",
+                    builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** The strength, distance or depth a wand is set to, as an index into its settings. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WAND_SETTING =
+            COMPONENTS.registerComponentType("wand_setting",
+                    builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** Tells portal guns apart, so each has its own pair of portals. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> PORTAL_GUN_ID =
+            COMPONENTS.registerComponentType("portal_gun_id",
+                    builder -> builder.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
+
+    /** Whether the portal gun's next portal is the orange one. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> ORANGE_NEXT =
+            COMPONENTS.registerComponentType("orange_next",
+                    builder -> builder.persistent(com.mojang.serialization.Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
+    /** What a Polymorphic Wand turns mobs into; random if not set. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<EntityType<?>>> POLYMORPH_TARGET =
+            COMPONENTS.registerComponentType("polymorph_target",
+                    builder -> builder.persistent(EntityType.CODEC).networkSynchronized(EntityType.STREAM_CODEC));
+
+    /** Where the owner of a Totem of Death Recall died. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> DEATH_POINT =
+            COMPONENTS.registerComponentType("death_point",
+                    builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+
+    public static final DeferredItem<TimeWandItem> TIME_WAND = ModItems.ITEMS.registerItem("time_wand", TimeWandItem::new,
+            properties -> properties.stacksTo(1).component(TIME_CHARGE.get(), TimeWandItem.CRYSTAL));
+    public static final DeferredItem<PortalGunItem> PORTAL_GUN =
+            ModItems.ITEMS.registerItem("portal_gun", PortalGunItem::new, properties -> properties.stacksTo(1));
+    public static final DeferredItem<CreatureCatcherItem> CREATURE_CATCHER =
+            ModItems.ITEMS.registerItem("creature_catcher", CreatureCatcherItem::new, properties -> properties.stacksTo(16));
+    public static final DeferredItem<BlazejetWandItem> BLAZEJET_WAND =
+            ModItems.ITEMS.registerItem("blazejet_wand", BlazejetWandItem::new, properties -> properties.stacksTo(1));
+    public static final DeferredItem<VoidshiftWandItem> VOIDSHIFT_WAND =
+            ModItems.ITEMS.registerItem("voidshift_wand", VoidshiftWandItem::new, properties -> properties.stacksTo(1));
+    public static final DeferredItem<EclipsegateWandItem> ECLIPSEGATE_WAND =
+            ModItems.ITEMS.registerItem("eclipsegate_wand", EclipsegateWandItem::new, properties -> properties.stacksTo(1));
+    public static final DeferredItem<PolymorphicWandItem> POLYMORPHIC_WAND =
+            ModItems.ITEMS.registerItem("polymorphic_wand", PolymorphicWandItem::new, properties -> properties.stacksTo(1));
+    public static final DeferredItem<DeathRecallTotemItem> TOTEM_OF_DEATH_RECALL =
+            ModItems.ITEMS.registerItem("totem_of_death_recall", DeathRecallTotemItem::new, properties -> properties.stacksTo(1));
+
+    /** Stands in for blocks the Eclipsegate Wand opened. Has no item. */
+    public static final DeferredBlock<EclipseGateBlock> ECLIPSE_GATE = ModBlocks.BLOCKS.registerBlock("eclipse_gate", EclipseGateBlock::new,
+            () -> BlockBehaviour.Properties.of().noCollision().noOcclusion().noLootTable().strength(-1.0F, 3600000.0F)
+                    .pushReaction(PushReaction.IMMOVEABLE).isValidSpawn((state, level, pos, type) -> false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EclipseGateBlockEntity>> ECLIPSE_GATE_ENTITY =
+            ModBlocks.BLOCK_ENTITIES.register("eclipse_gate", () -> new BlockEntityType<>(EclipseGateBlockEntity::new, ECLIPSE_GATE.get()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<TimeAccelerator>> TIME_ACCELERATOR =
+            ModEntities.ENTITIES.register("time_accelerator", id -> EntityType.Builder.<TimeAccelerator>of(TimeAccelerator::new, MobCategory.MISC)
+                    .noLootTable().fireImmune().sized(0.1F, 0.1F).nameTagOffset(0.9F).clientTrackingRange(4).updateInterval(20)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+    public static final DeferredHolder<EntityType<?>, EntityType<PortalShot>> PORTAL_SHOT =
+            ModEntities.ENTITIES.register("portal_shot", id -> EntityType.Builder.<PortalShot>of(PortalShot::new, MobCategory.MISC)
+                    .noLootTable().noSave().sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+    public static final DeferredHolder<EntityType<?>, EntityType<GunPortal>> GUN_PORTAL =
+            ModEntities.ENTITIES.register("gun_portal", id -> EntityType.Builder.<GunPortal>of(GunPortal::new, MobCategory.MISC)
+                    .noLootTable().fireImmune().sized(1.0F, 2.0F).clientTrackingRange(8).updateInterval(20)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+    public static final DeferredHolder<EntityType<?>, EntityType<ThrownCreatureCatcher>> THROWN_CREATURE_CATCHER =
+            ModEntities.ENTITIES.register("creature_catcher", id -> EntityType.Builder.<ThrownCreatureCatcher>of(ThrownCreatureCatcher::new, MobCategory.MISC)
+                    .noLootTable().sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+
+    /** Blocks the Time Wand can't speed up. */
+    public static final TagKey<Block> TIME_WAND_DENY = TagKey.create(Registries.BLOCK, id("time_wand_deny"));
+    /** Blocks the Eclipsegate Wand can't open. */
+    public static final TagKey<Block> ECLIPSE_GATE_DENY = TagKey.create(Registries.BLOCK, id("eclipse_gate_deny"));
+    /** Mobs the Creature Catcher can't pick up. */
+    public static final TagKey<EntityType<?>> CREATURE_CATCHER_DENY = TagKey.create(Registries.ENTITY_TYPE, id("creature_catcher_deny"));
+    /** What the Polymorphic Wand can change, and turn into: animals into animals and monsters into monsters. */
+    public static final TagKey<EntityType<?>> POLYMORPH_PEACEFUL = TagKey.create(Registries.ENTITY_TYPE, id("polymorph_peaceful"));
+    public static final TagKey<EntityType<?>> POLYMORPH_HOSTILE = TagKey.create(Registries.ENTITY_TYPE, id("polymorph_hostile"));
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(Abracadabra.MODID, path);
+    }
+
+    /** In creative tab order. */
+    public static List<DeferredItem<? extends Item>> items() {
+        return List.of(ModAbilities.TIME_CRYSTAL, TIME_WAND, PORTAL_GUN, CREATURE_CATCHER, BLAZEJET_WAND, VOIDSHIFT_WAND, ECLIPSEGATE_WAND,
+                POLYMORPHIC_WAND, TOTEM_OF_DEATH_RECALL);
+    }
+
+    /** Called once from the Abracadabra constructor, before the item, block and entity registers. */
+    public static void register(IEventBus modEventBus) {
+        COMPONENTS.register(modEventBus);
+    }
+}

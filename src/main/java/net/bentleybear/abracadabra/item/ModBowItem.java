@@ -2,6 +2,8 @@ package net.bentleybear.abracadabra.item;
 
 import java.util.List;
 
+import net.bentleybear.abracadabra.ability.BowAbilities;
+
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -9,6 +11,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -56,5 +59,11 @@ public class ModBowItem extends BowItem {
     @Override
     public int getDefaultProjectileRange() {
         return 85;
+    }
+
+    /** Upgrades such as Homing and Splash change the arrow. */
+    @Override
+    public AbstractArrow customArrow(AbstractArrow arrow, ItemStack projectile, ItemStack weapon) {
+        return BowAbilities.upgrade(super.customArrow(arrow, projectile, weapon), weapon);
     }
 }

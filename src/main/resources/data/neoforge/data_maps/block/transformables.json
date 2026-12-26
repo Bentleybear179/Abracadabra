@@ -13,7 +13,9 @@
               },
               "then": {
                 "type": "minecraft:copy_properties",
-                "source": "abracadabra:stripped_ancient_log"
+                "source": {
+                  "id": "abracadabra:stripped_ancient_log"
+                }
               }
             }
           ]
@@ -35,7 +37,9 @@
               },
               "then": {
                 "type": "minecraft:copy_properties",
-                "source": "abracadabra:stripped_ancient_log"
+                "source": {
+                  "id": "abracadabra:stripped_ancient_log"
+                }
               }
             }
           ]
@@ -57,7 +61,9 @@
               },
               "then": {
                 "type": "minecraft:copy_properties",
-                "source": "abracadabra:stripped_ancient_log"
+                "source": {
+                  "id": "abracadabra:stripped_ancient_log"
+                }
               }
             }
           ]
@@ -79,7 +85,9 @@
               },
               "then": {
                 "type": "minecraft:copy_properties",
-                "source": "abracadabra:stripped_soul_log"
+                "source": {
+                  "id": "abracadabra:stripped_soul_log"
+                }
               }
             }
           ]
@@ -101,7 +109,9 @@
               },
               "then": {
                 "type": "minecraft:copy_properties",
-                "source": "abracadabra:stripped_soul_log"
+                "source": {
+                  "id": "abracadabra:stripped_soul_log"
+                }
               }
             }
           ]
@@ -123,7 +133,9 @@
               },
               "then": {
                 "type": "minecraft:copy_properties",
-                "source": "abracadabra:stripped_soul_log"
+                "source": {
+                  "id": "abracadabra:stripped_soul_log"
+                }
               }
             }
           ]
@@ -145,7 +157,9 @@
               },
               "then": {
                 "type": "minecraft:copy_properties",
-                "source": "abracadabra:stripped_demonic_log"
+                "source": {
+                  "id": "abracadabra:stripped_demonic_log"
+                }
               }
             }
           ]

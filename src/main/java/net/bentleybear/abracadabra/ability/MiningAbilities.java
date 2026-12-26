@@ -19,6 +19,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -170,19 +171,21 @@ public final class MiningAbilities {
         ItemStack tool = event.getTool();
         ServerLevel level = event.getLevel();
         if (ModAbilities.isOn(tool, Ability.SMELTER)) {
-            for (ItemEntity drop : event.getDrops()) {
-                ItemStack stack = drop.getItem();
-                level.recipeAccess().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(stack), level)
-                        .ifPresent(recipe -> {
-                            ItemStack smelted = recipe.value().assemble(new SingleRecipeInput(stack));
-                            smelted.setCount(smelted.getCount() * stack.getCount());
-                            drop.setItem(smelted);
-                        });
-            }
+            for (ItemEntity drop : event.getDrops()) cook(level, drop, RecipeType.SMELTING);
         }
         if (ModAbilities.isOn(tool, Ability.DROP_TELEPORT)) {
             teleport(level, tool, event.getDrops());
         }
+    }
+
+    /** Smelts or smokes a drop, if it has a recipe for that. */
+    private static void cook(ServerLevel level, ItemEntity drop, RecipeType<? extends AbstractCookingRecipe> type) {
+        ItemStack stack = drop.getItem();
+        level.recipeAccess().getRecipeFor(type, new SingleRecipeInput(stack), level).ifPresent(recipe -> {
+            ItemStack cooked = recipe.value().assemble(new SingleRecipeInput(stack));
+            cooked.setCount(cooked.getCount() * stack.getCount());
+            drop.setItem(cooked);
+        });
     }
 
     @SubscribeEvent
@@ -190,6 +193,9 @@ public final class MiningAbilities {
         if (!(event.getSource().getEntity() instanceof Player player)) return;
         if (!(player.level() instanceof ServerLevel level)) return;
         ItemStack weapon = player.getMainHandItem();
+        if (ModAbilities.isOn(weapon, Ability.SMOKER)) {
+            for (ItemEntity drop : event.getDrops()) cook(level, drop, RecipeType.SMOKING);
+        }
         if (ModAbilities.isOn(weapon, Ability.DROP_TELEPORT)) teleport(level, weapon, event.getDrops());
     }
 

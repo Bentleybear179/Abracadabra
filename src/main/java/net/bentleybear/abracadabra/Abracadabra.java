@@ -6,6 +6,8 @@ import net.bentleybear.abracadabra.entity.ModEntities;
 import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.ability.ModAbilities;
+import net.bentleybear.abracadabra.gadget.Gadgets;
+import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.bentleybear.abracadabra.registry.ModTweaks;
@@ -39,6 +41,8 @@ public class Abracadabra {
         ModFluids.register(modEventBus);
         ModEntities.register(modEventBus);
         ModAbilities.register(modEventBus);
+        Gadgets.register(modEventBus);
+        Machines.register(modEventBus);
 
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
@@ -227,6 +231,9 @@ public class Abracadabra {
                             output.accept(ModBlocks.ALLTHEMODIUM_GROWTH_UPGRADE.get());
                             output.accept(ModBlocks.VIBRANIUM_GROWTH_UPGRADE.get());
                             output.accept(ModBlocks.UNOBTAINIUM_GROWTH_UPGRADE.get());
+                            output.accept(ModAbilities.POTION_CANISTER.get());
+                            Gadgets.items().forEach(item -> output.accept(item.get()));
+                            Machines.items().forEach(item -> output.accept(item.get()));
                             output.accept(ModAbilities.BLANK.get());
                             ModAbilities.UPGRADES.values().forEach(item -> output.accept(item.get()));
                             output.accept(ModItems.ALLTHEMODIUM_APPLE.get());

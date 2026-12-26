@@ -4,6 +4,8 @@ package net.bentleybear.abracadabra.data.tags;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import net.bentleybear.abracadabra.machine.MachineType;
+import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
@@ -87,6 +89,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ModBlocks.getMaterialBlock("teleport_pad").get()));
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ModAbilities.UPGRADE_STATION.get()));
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ModBlocks.PLANT_POT.get()));
+        for (MachineType type : MachineType.values()) tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Machines.block(type)));
 
         // The manually registered ores and decorative blocks are outside Materials.ALL.
         ModBlocks.MATERIAL_BLOCKS.forEach((name, entry) -> {

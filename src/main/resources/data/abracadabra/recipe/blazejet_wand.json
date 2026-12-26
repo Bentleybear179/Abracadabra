@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "b": "#c:ingots/allthemodium",
+    "i": "minecraft:blaze_rod"
+  },
+  "pattern": [
+    "  b",
+    " i ",
+    "i  "
+  ],
+  "result": {
+    "id": "abracadabra:blazejet_wand"
+  }
+}

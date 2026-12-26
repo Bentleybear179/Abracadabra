@@ -10,13 +10,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.equipment.Equippable;
 
 /** The kinds of gear abilities fit on, and how good a piece of gear is. */
 public enum GearKind {
-    PICKAXE, AXE, SHOVEL, HOE, SWORD, HELMET, CHESTPLATE, LEGGINGS, BOOTS;
+    PICKAXE, AXE, SHOVEL, HOE, SWORD, HELMET, CHESTPLATE, LEGGINGS, BOOTS, BOW;
 
-    /** A paxel counts as a pickaxe, axe and shovel. */
+    /** A paxel counts as a pickaxe, axe and shovel, and a crossbow as a bow. */
     public static Set<GearKind> of(ItemStack stack) {
         Set<GearKind> kinds = EnumSet.noneOf(GearKind.class);
         if (stack.is(ItemTags.PICKAXES)) kinds.add(PICKAXE);
@@ -24,6 +25,7 @@ public enum GearKind {
         if (stack.is(ItemTags.SHOVELS)) kinds.add(SHOVEL);
         if (stack.is(ItemTags.HOES)) kinds.add(HOE);
         if (stack.is(ItemTags.SWORDS)) kinds.add(SWORD);
+        if (stack.getItem() instanceof ProjectileWeaponItem) kinds.add(BOW);
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
         if (equippable != null) {
             EquipmentSlot slot = equippable.slot();

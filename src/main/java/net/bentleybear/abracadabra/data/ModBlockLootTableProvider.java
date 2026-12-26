@@ -3,6 +3,8 @@ package net.bentleybear.abracadabra.data;
 
 import java.util.Set;
 
+import net.bentleybear.abracadabra.machine.MachineType;
+import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.block.TeleportPadBlock;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.registry.ModBlocks;
@@ -13,6 +15,8 @@ import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
@@ -117,6 +121,15 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         ModTweaks.BLOCKS.forEach(block -> dropSelf(block.get()));
         dropSelf(ModAbilities.UPGRADE_STATION.get());
         dropSelf(ModBlocks.PLANT_POT.get());
+        for (MachineType type : MachineType.values()) {
+            Block machine = Machines.block(type);
+            // An Experience Holder keeps its experience.
+            if (type != MachineType.EXPERIENCE_HOLDER) dropSelf(machine);
+            else add(machine, LootTable.lootTable().withPool(applyExplosionCondition(machine, LootPool.lootPool()
+                    .setRolls(ContextIntProviders.exactly(1))
+                    .add(LootItem.lootTableItem(machine).apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
+                            .include(Machines.STORED_EXPERIENCE.get()))))));
+        }
         ModCompressedBlocks.ALL.values().forEach(compressed -> dropSelf(compressed.block().get()));
     }
 

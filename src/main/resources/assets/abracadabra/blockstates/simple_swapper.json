@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "abracadabra:block/simple_swapper"
+    },
+    "facing=down": {
+      "model": "abracadabra:block/simple_swapper",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "abracadabra:block/simple_swapper",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "abracadabra:block/simple_swapper",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "abracadabra:block/simple_swapper",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "abracadabra:block/simple_swapper",
+      "x": 90,
+      "y": 270
+    }
+  }
+}
