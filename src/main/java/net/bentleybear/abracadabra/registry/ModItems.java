@@ -24,6 +24,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
@@ -168,11 +169,20 @@ public class ModItems {
      * Ore hammer registration
      */
 
+    /** A hammer with the durability and speed of a vanilla tool material. */
+    private static DeferredItem<Item> registerHammer(String name, ToolMaterial material) {
+        return registerHammer(name, material.durability(), material.speed(), material == ToolMaterial.NETHERITE);
+    }
+
+    /** {@code durability} 0 makes a hammer that never breaks. */
     private static DeferredItem<Item> registerHammer(
             String name,
-            boolean advanced,
+            int durability,
+            float miningSpeed,
             boolean fireResistant
     ) {
+
+        final boolean advanced = durability == 0;
 
         return ITEMS.registerItem(name, properties -> {
 
@@ -183,15 +193,13 @@ public class ModItems {
                         .fireResistant();
             } else {
                 properties = properties
-                        .durability(2031)
+                        .durability(durability)
                         .enchantable(15);
 
                 if (fireResistant) {
                     properties = properties.fireResistant();
                 }
             }
-
-            final float miningSpeed = advanced ? 15.0F : 9.0F;
 
             properties = properties.delayedComponent(
                     DataComponents.TOOL,
@@ -246,48 +254,48 @@ public class ModItems {
     }
 
     /*
-     * Standard ore hammers
+     * Standard ore hammers. The metals and gems without a vanilla tool sit between iron and diamond.
      */
 
     public static final DeferredItem<Item> NETHERITE_ORE_HAMMER =
-            registerHammer("netherite_ore_hammer", false, true);
+            registerHammer("netherite_ore_hammer", ToolMaterial.NETHERITE);
 
     public static final DeferredItem<Item> DIAMOND_ORE_HAMMER =
-            registerHammer("diamond_ore_hammer", false, false);
+            registerHammer("diamond_ore_hammer", ToolMaterial.DIAMOND);
 
     public static final DeferredItem<Item> EMERALD_ORE_HAMMER =
-            registerHammer("emerald_ore_hammer", false, false);
+            registerHammer("emerald_ore_hammer", 1200, 7.5F, false);
 
     public static final DeferredItem<Item> GOLD_ORE_HAMMER =
-            registerHammer("gold_ore_hammer", false, false);
+            registerHammer("gold_ore_hammer", ToolMaterial.GOLD);
 
     public static final DeferredItem<Item> IRON_ORE_HAMMER =
-            registerHammer("iron_ore_hammer", false, false);
+            registerHammer("iron_ore_hammer", ToolMaterial.IRON);
 
     public static final DeferredItem<Item> COPPER_ORE_HAMMER =
-            registerHammer("copper_ore_hammer", false, false);
+            registerHammer("copper_ore_hammer", ToolMaterial.COPPER);
 
     public static final DeferredItem<Item> BRONZE_ORE_HAMMER =
-            registerHammer("bronze_ore_hammer", false, false);
+            registerHammer("bronze_ore_hammer", 375, 6.5F, false);
 
     public static final DeferredItem<Item> INVAR_ORE_HAMMER =
-            registerHammer("invar_ore_hammer", false, false);
+            registerHammer("invar_ore_hammer", 450, 7.0F, false);
 
     public static final DeferredItem<Item> PLATINUM_ORE_HAMMER =
-            registerHammer("platinum_ore_hammer", false, false);
+            registerHammer("platinum_ore_hammer", 800, 7.25F, false);
 
     /*
-     * Advanced ore hammers
+     * Advanced ore hammers: unbreakable, and as fast as the pickaxe of the same metal.
      */
 
     public static final DeferredItem<Item> ALLTHEMODIUM_ORE_HAMMER =
-            registerHammer("allthemodium_ore_hammer", true, true);
+            registerHammer("allthemodium_ore_hammer", 0, 15.0F, true);
 
     public static final DeferredItem<Item> VIBRANIUM_ORE_HAMMER =
-            registerHammer("vibranium_ore_hammer", true, true);
+            registerHammer("vibranium_ore_hammer", 0, 20.0F, true);
 
     public static final DeferredItem<Item> UNOBTAINIUM_ORE_HAMMER =
-            registerHammer("unobtainium_ore_hammer", true, true);
+            registerHammer("unobtainium_ore_hammer", 0, 25.0F, true);
 
     /*
      * Alloy ingots and dusts. The matching storage blocks are registered in ModBlocks.
