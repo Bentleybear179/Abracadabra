@@ -3,6 +3,9 @@ package net.bentleybear.abracadabra.gametest;
 import static net.bentleybear.abracadabra.gametest.GameTests.add;
 import static net.bentleybear.abracadabra.gametest.GameTests.player;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.bentleybear.abracadabra.registry.ModCrystals;
+import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.gadget.WandItem;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.fluid.ModFluids;
@@ -55,7 +58,7 @@ final class MachineTests {
         block.setPlacedBy(helper.getLevel(), at, helper.getLevel().getBlockState(at), owner, new ItemStack(block));
         MachineBlockEntity machine = helper.getBlockEntity(pos, MachineBlockEntity.class);
         machine.set(MachineSetting.SPEED, 1);
-        if (type.isAdvanced()) {
+        if (type.isAdvanced() || type == MachineType.FORGER) {
             var energy = helper.getLevel().getCapability(Capabilities.Energy.BLOCK, at, null);
             try (Transaction transaction = Transaction.openRoot()) {
                 energy.insert(Integer.MAX_VALUE, transaction);
@@ -67,6 +70,12 @@ final class MachineTests {
 
     private static MachineBlockEntity place(GameTestHelper helper, MachineType type) {
         return place(helper, type, AT, Direction.EAST, null);
+    }
+
+    /** One tick ahead of time. */
+    private static void tick(MachineBlockEntity machine, net.minecraft.server.level.ServerLevel level) {
+        BlockState state = machine.getBlockState();
+        ((MachineBlock) state.getBlock()).getTicker(level, state, Machines.ENTITY.get()).tick(level, machine.getBlockPos(), state, machine);
     }
 
     private static int power(GameTestHelper helper, BlockPos pos) {
@@ -485,6 +494,65 @@ final class MachineTests {
                 helper.assertTrue(generator.canTakeItemThroughFace(1, generator.getItem(1), Direction.DOWN), "hopper leaves a full wand");
                 helper.succeed();
             });
+        });
+        add("forger_makes_budding_time_crystal", helper -> {
+            MachineBlockEntity forger = place(helper, MachineType.FORGER, AT, Direction.UP, null);
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            MachineMenu menu = menu(player, forger);
+            // One more amethyst block than it takes. Dirt isn't an ingredient of anything.
+            ItemStack[] items = {new ItemStack(Items.ECHO_SHARD, 4), new ItemStack(Items.AMETHYST_BLOCK, 9), new ItemStack(ModCrystals.TIME_CRYSTAL_BLOCK.get()), new ItemStack(Items.DIRT)};
+            for (int i = 0; i < items.length; i++) {
+                player.getInventory().setItem(i, items[i]);
+                menu.quickMoveStack(player, menu.slots.size() - 9 + i);
+            }
+            helper.assertTrue(player.getInventory().getItem(3).is(Items.DIRT), "took dirt");
+            helper.assertTrue(forger.getItem(0).is(Items.ECHO_SHARD) && forger.getItem(1).is(Items.AMETHYST_BLOCK) && !forger.getItem(2).isEmpty(), "not all in");
+            helper.assertFalse(forger.canPlaceItem(2, new ItemStack(Items.ECHO_SHARD)), "the same item in two slots");
+            helper.assertFalse(forger.canPlaceItem(3, new ItemStack(Items.ECHO_SHARD)), "into the output");
+            helper.assertFalse(forger.canTakeItemThroughFace(0, forger.getItem(0), Direction.DOWN), "hopper takes ingredients");
+            helper.assertTrue(forger.canTakeItemThroughFace(3, ItemStack.EMPTY, Direction.DOWN), "hopper can't take the result");
+            helper.runAfterDelay(20, () -> {
+                int used = MachineType.FORGER.energyCapacity() - power(helper, AT);
+                helper.assertTrue(used >= 18_000 && used <= 22_000, "used " + used);
+                // The rest of the thousand ticks at once, across a reload halfway.
+                for (int i = 0; i < 400; i++) tick(forger, helper.getLevel());
+                var registries = helper.getLevel().registryAccess();
+                var copy = (MachineBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(forger.getBlockPos(), forger.getBlockState(),
+                        forger.saveWithFullMetadata(registries), registries);
+                helper.getLevel().setBlockEntity(copy);
+                for (int i = 0; i < 600; i++) tick(copy, helper.getLevel());
+                helper.assertTrue(copy.getItem(3).is(ModCrystals.BUDDING_TIME_CRYSTAL.get().asItem()) && copy.getItem(3).getCount() == 1, "made " + copy.getItem(3));
+                helper.assertTrue(copy.getItem(0).isEmpty() && copy.getItem(1).getCount() == 1 && copy.getItem(2).isEmpty(), "ingredients left");
+                helper.assertTrue(power(helper, AT) == 0, "power left " + power(helper, AT));
+                helper.succeed();
+            });
+        });
+        add("forger_waits_for_power", helper -> {
+            helper.setBlock(AT, Machines.block(MachineType.FORGER));
+            MachineBlockEntity forger = helper.getBlockEntity(AT, MachineBlockEntity.class);
+            forger.setItem(0, new ItemStack(ModCrystals.TIME_CRYSTAL_BLOCK.get()));
+            forger.setItem(1, new ItemStack(Items.AMETHYST_BLOCK, 8));
+            forger.setItem(2, new ItemStack(Items.ECHO_SHARD, 4));
+            for (int i = 0; i < 1100; i++) tick(forger, helper.getLevel());
+            helper.assertTrue(forger.getItem(3).isEmpty() && forger.getItem(1).getCount() == 8, "worked without power");
+            helper.succeed();
+        });
+        add("forger_recipes_of_missing_mods_are_left_out", helper -> {
+            var recipes = helper.getLevel().recipeAccess().recipeMap().byType(Machines.FORGING.get());
+            helper.assertTrue(recipes.size() == 1, "recipes: " + recipes);
+            helper.succeed();
+        });
+        add("budding_time_crystal_grows", helper -> {
+            helper.setBlock(AT, ModCrystals.BUDDING_TIME_CRYSTAL.get());
+            BlockPos at = helper.absolutePos(AT);
+            for (int i = 0; i < 3000; i++) helper.getLevel().getBlockState(at).randomTick(helper.getLevel(), at, helper.getLevel().getRandom());
+            for (Direction side : Direction.values()) {
+                BlockState state = helper.getBlockState(AT.relative(side));
+                helper.assertTrue(state.is(ModCrystals.GROWTH.getLast().get()) && state.getValue(MachineBlock.FACING) == side, side + ": " + state);
+            }
+            var drops = Block.getDrops(helper.getBlockState(AT.above()), helper.getLevel(), at.above(), null, null, ItemStack.EMPTY);
+            helper.assertTrue(drops.size() == 1 && drops.getFirst().is(ModAbilities.TIME_CRYSTAL.get()), "drops " + drops);
+            helper.succeed();
         });
         add("machine_settings_survive_reload", helper -> {
             MachineBlockEntity machine = place(helper, MachineType.ADVANCED_CLICKER);

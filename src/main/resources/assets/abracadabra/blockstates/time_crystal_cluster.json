@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "abracadabra:block/time_crystal_cluster",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "abracadabra:block/time_crystal_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "abracadabra:block/time_crystal_cluster",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "abracadabra:block/time_crystal_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "abracadabra:block/time_crystal_cluster"
+    },
+    "facing=west": {
+      "model": "abracadabra:block/time_crystal_cluster",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "abracadabra:block/large_time_crystal_bud"
+  }
+}

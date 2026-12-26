@@ -11,6 +11,7 @@ import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModCrystals;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModTweaks;
 import net.bentleybear.abracadabra.registry.ModWoodFamilies;
@@ -89,6 +90,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ModBlocks.getMaterialBlock("teleport_pad").get()));
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ModAbilities.UPGRADE_STATION.get()));
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ModBlocks.PLANT_POT.get()));
+        ModCrystals.ITEMS.forEach(item -> tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(item.get().getBlock())));
         for (MachineType type : MachineType.values()) tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Machines.block(type)));
 
         // The manually registered ores and decorative blocks are outside Materials.ALL.

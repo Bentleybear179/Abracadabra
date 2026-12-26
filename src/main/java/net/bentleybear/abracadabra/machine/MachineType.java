@@ -34,7 +34,8 @@ public enum MachineType {
     EXPERIENCE_HOLDER(ExperienceHolderEntity::new, 0, 0, REDSTONE, STORE_XP, TAKE_XP, TARGET_LEVEL, COLLECT_ORBS, OWNER_ONLY),
     PLAYER_ACCESSOR(PlayerAccessorEntity::new, 0, 0, SIDE_DOWN, SIDE_UP, SIDE_NORTH, SIDE_SOUTH, SIDE_WEST, SIDE_EAST),
     FUEL_GENERATOR(GeneratorEntity::new, 2, 0, REDSTONE),
-    LAVA_GENERATOR(GeneratorEntity::new, 1, 0, REDSTONE);
+    LAVA_GENERATOR(GeneratorEntity::new, 1, 0, REDSTONE),
+    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 1, 0, REDSTONE);
 
     interface Factory {
         MachineBlockEntity create(MachineType type, BlockPos pos, BlockState state);
@@ -79,12 +80,17 @@ public enum MachineType {
     }
 
     public boolean hasEnergy() {
-        return isAdvanced() || isGenerator();
+        return isAdvanced() || isGenerator() || this == FORGER;
     }
 
     /** The most power it holds. */
     public int energyCapacity() {
-        return isGenerator() ? 1_000_000 : 100_000;
+        return isGenerator() || this == FORGER ? 1_000_000 : 100_000;
+    }
+
+    /** The slots items can be put in. They come before an output slot. */
+    public int inputSlots() {
+        return this == FORGER ? ForgerEntity.OUTPUT : slots;
     }
 
     /** The slot of a generator that charges the item in it, or -1. */

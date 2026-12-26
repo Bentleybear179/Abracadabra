@@ -410,7 +410,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         return 0;
     }
 
-    /** Power a generator makes per tick with its current fuel. */
+    /** Power a generator makes per tick with its current fuel, or a Forger uses. At most 65535. */
     protected int power() {
         return 0;
     }

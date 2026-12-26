@@ -16,6 +16,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
@@ -28,13 +30,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
 
-/** The machines from Just Dire Things. They share one block entity type, one menu and one screen; see MachineType. */
+/** The machines from Just Dire Things, and the Forger. They share one block entity type, one menu and one screen; see MachineType. */
 @EventBusSubscriber(modid = Abracadabra.MODID)
 public final class Machines {
 
@@ -45,6 +48,16 @@ public final class Machines {
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Abracadabra.MODID);
 
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Abracadabra.MODID);
+
+    private static final DeferredRegister<RecipeType<?>> RECIPE_TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, Abracadabra.MODID);
+
+    private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, Abracadabra.MODID);
+
+    /** What the Forger makes. */
+    public static final DeferredHolder<RecipeType<?>, RecipeType<ForgingRecipe>> FORGING = RECIPE_TYPES.register("forging", RecipeType::simple);
+
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ForgingRecipe>> FORGING_SERIALIZER =
+            RECIPE_SERIALIZERS.register("forging", () -> new RecipeSerializer<>(ForgingRecipe.CODEC, ForgingRecipe.STREAM_CODEC));
 
     /** Experience points in a broken Experience Holder. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> STORED_EXPERIENCE =
@@ -94,6 +107,14 @@ public final class Machines {
     public static void register(IEventBus modEventBus) {
         COMPONENTS.register(modEventBus);
         MENUS.register(modEventBus);
+        RECIPE_TYPES.register(modEventBus);
+        RECIPE_SERIALIZERS.register(modEventBus);
+    }
+
+    /** The Forger's screen shows its recipes, so players need to know them. */
+    @SubscribeEvent
+    static void onDatapackSync(OnDatapackSyncEvent event) {
+        event.sendRecipes(FORGING.get());
     }
 
     /** Lets hoppers, pipes and cables use the machines. */

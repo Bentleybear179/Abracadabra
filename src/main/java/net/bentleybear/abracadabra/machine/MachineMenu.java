@@ -83,6 +83,7 @@ public class MachineMenu extends AbstractContainerMenu {
         addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
+                if (getContainerSlot() >= type.inputSlots()) return false;
                 // The client has no machine to ask, but should know which slot of a generator an item goes in.
                 return type.isGenerator() ? GeneratorEntity.accepts(type, getContainerSlot(), stack) : container.canPlaceItem(getContainerSlot(), stack);
             }
@@ -91,7 +92,9 @@ public class MachineMenu extends AbstractContainerMenu {
 
     private void addMachineSlots() {
         for (int i = 0; i < type.slots; i++) {
-            if (i == type.chargeSlot()) {
+            if (type == MachineType.FORGER) {
+                addMachineSlot(i, i < type.inputSlots() ? 32 + 18 * i : 124, 39);
+            } else if (i == type.chargeSlot()) {
                 addMachineSlot(i, 134, 39);
             } else if (type == MachineType.FUEL_GENERATOR) {
                 addMachineSlot(i, 80, 39);
@@ -130,9 +133,9 @@ public class MachineMenu extends AbstractContainerMenu {
         return big(MachineBlockEntity.ENERGY_LOW, MachineBlockEntity.ENERGY_HIGH);
     }
 
-    /** Power a generator makes per tick with its current fuel. */
+    /** Power a generator makes per tick with its current fuel, or a Forger uses. */
     public int power() {
-        return extra(MachineBlockEntity.POWER);
+        return extra(MachineBlockEntity.POWER) & 0xFFFF;
     }
 
     public Fluid fluid() {
@@ -154,6 +157,15 @@ public class MachineMenu extends AbstractContainerMenu {
 
     public int fullBurnTime() {
         return status() >> 16 & 0x7FFF;
+    }
+
+    /** Ticks a Forger has worked on what it makes, and how many it takes. */
+    public int forgingProgress() {
+        return status() >>> 16;
+    }
+
+    public int forgingTime() {
+        return status() & 0xFFFF;
     }
 
     public boolean isGenerating() {
@@ -217,7 +229,7 @@ public class MachineMenu extends AbstractContainerMenu {
         } else if (type.slots == 0) {
             addToFilter(stack);
             return ItemStack.EMPTY;
-        } else if (!moveItemStackTo(stack, 0, type.slots, false)) {
+        } else if (!moveItemStackTo(stack, 0, type.inputSlots(), false)) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {

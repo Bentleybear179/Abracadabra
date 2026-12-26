@@ -1,5 +1,11 @@
 package net.bentleybear.abracadabra.client;
 
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.util.Util;
+import net.minecraft.core.Holder;
+import net.bentleybear.abracadabra.machine.ForgingRecipe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -77,6 +83,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int offsetY = type == MachineType.ADVANCED_DROPPER ? 12 : 27;
         return switch (setting) {
             case REDSTONE -> switch (type) {
+                case FORGER -> new Spot(150, 38);
                 case SIMPLE_BLOCK_BREAKER, SIMPLE_BLOCK_PLACER, SIMPLE_CLICKER, SIMPLE_DROPPER, FUEL_GENERATOR, LAVA_GENERATOR -> new Spot(104, 38);
                 case SIMPLE_SWAPPER -> new Spot(124, 38);
                 default -> new Spot(134, 62);
@@ -148,6 +155,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     protected void init() {
         super.init();
+        if (type == MachineType.FORGER && ForgerRecipes.all.size() > 1) {
+            addRenderableWidget(new RecipeButton(screenX(87), screenY(60), -1));
+            addRenderableWidget(new RecipeButton(screenX(105), screenY(60), 1));
+        }
         for (int i = 0; i < type.settings.size(); i++) {
             MachineSetting setting = type.settings.get(i);
             Spot spot = spot(setting);
@@ -162,6 +173,104 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 addRenderableWidget(new IconButton(i, x, y));
             }
         }
+    }
+
+    // --------------------------------------------------
+    // FORGER: the arrow, and its recipes shown as faint items in the empty slots
+    // --------------------------------------------------
+
+    private static final Identifier ARROW = Identifier.withDefaultNamespace("textures/gui/container/furnace.png");
+    private static final Identifier ARROW_PROGRESS = Identifier.withDefaultNamespace("container/furnace/burn_progress");
+    private static final int ARROW_X = 92;
+    private static final int ARROW_Y = 39;
+
+    private int shownRecipe;
+
+    private @Nullable ForgingRecipe shownRecipe() {
+        List<ForgingRecipe> all = ForgerRecipes.all;
+        return all.isEmpty() ? null : all.get(Math.floorMod(shownRecipe, all.size()));
+    }
+
+    /** Shows the next recipe, or the one before. */
+    private class RecipeButton extends AbstractButton {
+        private final int step;
+
+        RecipeButton(int x, int y, int step) {
+            super(x, y, 16, 16, Component.translatable("screen.abracadabra.forger." + (step > 0 ? "next" : "previous")));
+            this.step = step;
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            shownRecipe += step;
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            graphics.blit(GuiPipeline.TEXTURED, texture(step > 0 ? "greaterthan" : "lessthan"), getX(), getY(), 0, 0, width, height, width, height, -1);
+            if (isHovered()) tooltip(graphics, getMessage());
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+
+    /** What the shown recipe still needs, by slot: its ingredients that aren't there yet go in the empty slots. */
+    private ItemStack[] ghosts() {
+        ItemStack[] ghosts = new ItemStack[type.slots];
+        ForgingRecipe recipe = shownRecipe();
+        if (recipe == null) return ghosts;
+        int output = type.inputSlots();
+        for (SizedIngredient ingredient : recipe.ingredients()) {
+            int free = -1;
+            boolean there = false;
+            for (int i = output - 1; i >= 0; i--) {
+                ItemStack stack = menu.slots.get(i).getItem();
+                there |= !stack.isEmpty() && ingredient.ingredient().test(stack);
+                if (stack.isEmpty() && ghosts[i] == null) free = i;
+            }
+            // A tag shows its items in turn.
+            List<Holder<Item>> items = ingredient.ingredient().items().toList();
+            if (there || free < 0 || items.isEmpty()) continue;
+            ghosts[free] = new ItemStack(items.get((int) (Util.getMillis() / 1000 % items.size())), ingredient.count());
+        }
+        if (!menu.slots.get(output).hasItem()) ghosts[output] = recipe.result().create();
+        return ghosts;
+    }
+
+    private void forger(GuiGraphicsExtractor graphics) {
+        int x = screenX(ARROW_X);
+        int y = screenY(ARROW_Y);
+        graphics.blit(GuiPipeline.TEXTURED, ARROW, x, y, 79, 34, 24, 16, 256, 256);
+        int width = menu.forgingTime() == 0 ? 0 : Math.min(24, (24 * menu.forgingProgress() + menu.forgingTime() - 1) / menu.forgingTime());
+        if (width > 0) graphics.blitSprite(GuiPipeline.TEXTURED, ARROW_PROGRESS, 24, 16, 0, 0, x, y, width, 16);
+
+        ItemStack[] ghosts = ghosts();
+        for (int i = 0; i < ghosts.length; i++) {
+            if (ghosts[i] == null) continue;
+            int slotX = leftPos + menu.slots.get(i).x;
+            int slotY = topPos + menu.slots.get(i).y;
+            graphics.fakeItem(ghosts[i], slotX, slotY);
+            graphics.fill(slotX, slotY, slotX + 16, slotY + 16, 0x908B8B8B);
+            graphics.itemDecorations(font, ghosts[i], slotX, slotY);
+            if (menu.getCarried().isEmpty() && hovering(graphics, slotX, slotY, 16, 16)) {
+                graphics.setTooltipForNextFrame(font, ghosts[i], graphics.mouseX(), graphics.mouseY());
+            }
+        }
+
+        if (!hovering(graphics, x, y, 24, 16)) return;
+        List<Component> lines = new ArrayList<>();
+        if (menu.forgingTime() > 0) {
+            lines.add(Component.translatable("screen.abracadabra.forger.progress", 100 * menu.forgingProgress() / menu.forgingTime()));
+        }
+        ForgingRecipe recipe = shownRecipe();
+        if (recipe != null) {
+            lines.add(recipe.result().create().getHoverName().copy().withStyle(ChatFormatting.GOLD));
+            lines.add(Component.translatable("screen.abracadabra.forger.cost", number(recipe.energy()), (recipe.time() + 19) / 20).withStyle(ChatFormatting.GRAY));
+        }
+        graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
 
     /** Left-click for the next value, right-click for the one before; shift takes steps of ten. */
@@ -317,6 +426,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             graphics.blit(GuiPipeline.TEXTURED, SLOT, leftPos + slot.x - 1, topPos + slot.y - 1, slotPicture(slot), 0, 18, 18, 256, 256);
         }
         if (type == MachineType.FUEL_GENERATOR) flame(graphics);
+        if (type == MachineType.FORGER) forger(graphics);
         if (type == MachineType.EXPERIENCE_HOLDER) experience(graphics);
         if (type.hasEnergy()) powerBar(graphics);
         if (type.hasFluid()) fluidBar(graphics);
@@ -382,6 +492,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             if (type == MachineType.FUEL_GENERATOR && menu.burnTime() > 0) {
                 lines.add(Component.translatable("screen.abracadabra.machine_status.burn_time", (menu.burnTime() + 19) / 20));
             }
+        }
+        if (type == MachineType.FORGER && menu.power() > 0) {
+            lines.add(Component.translatable("screen.abracadabra.forger.using", number(menu.power())));
         }
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }

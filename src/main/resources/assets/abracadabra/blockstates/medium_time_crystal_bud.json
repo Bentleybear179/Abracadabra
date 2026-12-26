@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "abracadabra:block/medium_time_crystal_bud",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "abracadabra:block/medium_time_crystal_bud",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "abracadabra:block/medium_time_crystal_bud",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "abracadabra:block/medium_time_crystal_bud",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "abracadabra:block/medium_time_crystal_bud"
+    },
+    "facing=west": {
+      "model": "abracadabra:block/medium_time_crystal_bud",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

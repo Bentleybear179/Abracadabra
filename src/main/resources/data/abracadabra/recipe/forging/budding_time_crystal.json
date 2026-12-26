@@ -1,0 +1,22 @@
+{
+  "type": "abracadabra:forging",
+  "ingredients": [
+    {
+      "ingredient": "abracadabra:time_crystal_block",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:amethyst_block",
+      "count": 8
+    },
+    {
+      "ingredient": "minecraft:echo_shard",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "abracadabra:budding_time_crystal"
+  },
+  "energy": 1000000,
+  "time": 1000
+}

@@ -8,6 +8,7 @@ import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.block.TeleportPadBlock;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.registry.ModBlocks;
+import net.bentleybear.abracadabra.registry.ModCrystals;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModTweaks;
 import net.bentleybear.abracadabra.registry.ModItems;
@@ -121,6 +122,11 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         ModTweaks.BLOCKS.forEach(block -> dropSelf(block.get()));
         dropSelf(ModAbilities.UPGRADE_STATION.get());
         dropSelf(ModBlocks.PLANT_POT.get());
+        dropSelf(ModCrystals.TIME_CRYSTAL_BLOCK.get());
+        // Forging a budding block is expensive, so unlike budding amethyst it can be moved with Silk Touch.
+        dropWhenSilkTouch(ModCrystals.BUDDING_TIME_CRYSTAL.get());
+        for (int i = 0; i < 3; i++) dropWhenSilkTouch(ModCrystals.GROWTH.get(i).get());
+        add(ModCrystals.GROWTH.getLast().get(), cluster -> createSingleItemTableWithSilkTouch(cluster, ModAbilities.TIME_CRYSTAL.get()));
         for (MachineType type : MachineType.values()) {
             Block machine = Machines.block(type);
             // An Experience Holder keeps its experience.
