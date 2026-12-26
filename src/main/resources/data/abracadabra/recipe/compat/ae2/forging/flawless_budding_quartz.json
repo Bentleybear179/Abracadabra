@@ -21,8 +21,8 @@
     }
   ],
   "fluid": {
-    "ingredient": "#c:experience",
-    "amount": 4000
+    "ingredient": "minecraft:lava",
+    "amount": 1000
   },
   "result": {
     "id": "ae2:flawless_budding_quartz"

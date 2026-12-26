@@ -45,11 +45,17 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import org.jspecify.annotations.Nullable;
 
@@ -325,7 +331,9 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
             started = true;
         }
         if (player != null) player.getCooldowns().tick();
+        if (type.fluidSlot() >= 0) moveFluid();
         tick(level);
+        if (type.chargeSlot() >= 0) charge();
         if (timer < Integer.MAX_VALUE) timer++;
         if (timer < get(MachineSetting.SPEED) || !isActive() || isBusy()) return;
         if (type.isAdvanced() && energy.getAmountAsInt() < ENERGY_COST) return;
@@ -392,8 +400,91 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     }
 
     // --------------------------------------------------
+    // CHARGING SLOT AND FLUID SLOT
+    // --------------------------------------------------
+
+    /** Power per tick into the item in the charging slot, and into each block next to a generator. More than any fuel makes. */
+    static final int POWER_OUTPUT = 4000;
+
+    /** Which way fluid moves. Decided when an item comes in, or a bucket would be filled and emptied forever. */
+    private enum FluidMove {
+        NONE, INTO_MACHINE, INTO_ITEM
+    }
+
+    private FluidMove fluidMove = FluidMove.NONE;
+    /** The item in the fluid slot after the last tick. Another one is a new item. */
+    private ItemStack lastContainer = ItemStack.EMPTY;
+
+    /** The power in an item, or null if it doesn't hold any. */
+    static @Nullable EnergyHandler battery(ItemStack stack) {
+        return stack.isEmpty() ? null : ItemAccess.forStack(stack).getCapability(Capabilities.Energy.ITEM);
+    }
+
+    /** The fluid in a bucket or tank, or null if it's something else. Only to look at: a bucket can't change this way. */
+    static @Nullable ResourceHandler<FluidResource> container(ItemStack stack) {
+        return stack.isEmpty() ? null : ItemAccess.forStack(stack).getCapability(Capabilities.Fluid.ITEM);
+    }
+
+    private void charge() {
+        EnergyHandler battery = battery(getItem(type.chargeSlot()));
+        if (battery == null || energy.getAmountAsInt() == 0) return;
+        try (Transaction transaction = Transaction.openRoot()) {
+            int moved = battery.insert(Math.min(POWER_OUTPUT, energy.getAmountAsInt()), transaction);
+            if (moved == 0) return;
+            transaction.commit();
+            energy.set(energy.getAmountAsInt() - moved);
+        }
+        setChanged();
+    }
+
+    /** A bucket or tank with something in it empties into the machine, and an empty one is filled from it. */
+    private void moveFluid() {
+        int slot = type.fluidSlot();
+        ItemStack stack = getItem(slot);
+        if (!ItemStack.matches(stack, lastContainer)) {
+            fluidMove = FluidMove.NONE;
+            lastContainer = stack.copy();
+        }
+        if (stack.getCount() != 1) return;
+        // The item can turn into another one, so it needs a slot around it.
+        SimpleContainer holder = new SimpleContainer(stack.copy());
+        ResourceHandler<FluidResource> item = ItemAccess.forHandlerIndexStrict(VanillaContainerWrapper.ofUncached(holder), 0).getCapability(Capabilities.Fluid.ITEM);
+        if (item == null) return;
+        if (fluidMove == FluidMove.NONE) {
+            fluidMove = ResourceHandlerUtil.findExtractableResource(item, fluid -> true, null) == null ? FluidMove.INTO_ITEM : FluidMove.INTO_MACHINE;
+            setChanged();
+        }
+        boolean in = fluidMove == FluidMove.INTO_MACHINE;
+        if (ResourceHandlerUtil.move(in ? item : fluids(), in ? fluids() : item, fluid -> true, Integer.MAX_VALUE, null) == 0) return;
+        lastContainer = holder.getItem(0).copy();
+        setItem(slot, holder.getItem(0));
+    }
+
+    /** Whether the bucket or tank in the fluid slot is as empty or full as it was to be. */
+    private boolean isContainerDone(ItemStack stack) {
+        ResourceHandler<FluidResource> item = container(stack);
+        if (item == null) return true;
+        if (fluidMove == FluidMove.NONE || !ItemStack.matches(stack, lastContainer)) return false;
+        return fluidMove == FluidMove.INTO_MACHINE ? ResourceHandlerUtil.isEmpty(item) : ResourceHandlerUtil.isFull(item);
+    }
+
+    // --------------------------------------------------
     // SLOTS
     // --------------------------------------------------
+
+    /** Whether an item can be in a slot, as far as that doesn't depend on the machine. The client asks this too. */
+    static boolean fits(MachineType type, int slot, ItemStack stack) {
+        if (slot == type.outputSlot()) return false;
+        if (slot == type.chargeSlot()) return battery(stack) != null;
+        if (slot == type.fluidSlot()) return container(stack) != null;
+        return type != MachineType.FUEL_GENERATOR || stack.has(DataComponents.COOKING_FUEL);
+    }
+
+    /** One bucket or tank at a time. */
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return fits(type, slot, stack) && (slot != type.fluidSlot() || getItem(slot).isEmpty());
+    }
 
     @Override
     public int getContainerSize() {
@@ -422,7 +513,10 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return true;
+        if (slot == type.fluidSlot()) return isContainerDone(stack);
+        if (slot != type.chargeSlot()) return true;
+        EnergyHandler battery = battery(stack);
+        return battery == null || battery.getAmountAsLong() >= battery.getCapacityAsLong();
     }
 
     // --------------------------------------------------
@@ -504,6 +598,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         output.storeNullable("owner", UUIDUtil.CODEC, owner);
         output.putString("owner_name", ownerName);
         output.putBoolean("pulsed", pulsed);
+        if (fluidMove != FluidMove.NONE) output.putInt("fluid_move", fluidMove.ordinal());
     }
 
     private void saveSettings(ValueOutput output) {
@@ -530,6 +625,8 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
         ownerName = input.getStringOr("owner_name", "");
         pulsed = input.getBooleanOr("pulsed", false);
+        fluidMove = FluidMove.values()[Math.clamp(input.getIntOr("fluid_move", 0), 0, 2)];
+        lastContainer = type.fluidSlot() < 0 ? ItemStack.EMPTY : getItem(type.fluidSlot()).copy();
         player = null;
     }
 

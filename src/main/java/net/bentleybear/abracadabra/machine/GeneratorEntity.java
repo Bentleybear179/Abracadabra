@@ -16,16 +16,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
-import org.jspecify.annotations.Nullable;
-
 /**
- * Makes power from furnace fuel, or ten times as fast from lava. It charges the item in its last slot,
- * and sends power to the blocks next to it.
+ * Makes power from furnace fuel, or ten times as fast from lava, and sends it to the blocks next to it.
  */
 class GeneratorEntity extends MachineBlockEntity {
 
@@ -37,8 +33,6 @@ class GeneratorEntity extends MachineBlockEntity {
     private static final int MILLIBUCKETS_PER_STEP = 1;
     private static final int TICKS_PER_STEP = 2;
     private static final int SOUL_TICKS_PER_STEP = 4 * TICKS_PER_STEP;
-    /** Power per tick into the item and into each block next to it. More than any fuel makes. */
-    private static final int OUTPUT = 4000;
 
     private int burnTime;
     /** How long the fuel that is burning lasts in all, for the flame on the screen. */
@@ -66,26 +60,11 @@ class GeneratorEntity extends MachineBlockEntity {
         return (running ? 1 << 31 : 0) | Math.min(fullBurnTime, 0x7FFF) << 16 | Math.min(burnTime, 0xFFFF);
     }
 
-    @Override
-    public boolean canPlaceItem(int slot, ItemStack stack) {
-        return accepts(type, slot, stack);
-    }
-
-    static boolean accepts(MachineType type, int slot, ItemStack stack) {
-        return slot == type.chargeSlot() ? battery(stack) != null : stack.has(DataComponents.COOKING_FUEL);
-    }
-
-    /** The power in an item, or null if it doesn't hold any. */
-    private static @Nullable EnergyHandler battery(ItemStack stack) {
-        return stack.isEmpty() ? null : ItemAccess.forStack(stack).getCapability(Capabilities.Energy.ITEM);
-    }
-
     /** Hoppers can take empty buckets and full batteries out, but not the fuel. */
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        if (slot != type.chargeSlot()) return !canPlaceItem(slot, stack);
-        EnergyHandler battery = battery(stack);
-        return battery == null || battery.getAmountAsLong() >= battery.getCapacityAsLong();
+        if (type == MachineType.FUEL_GENERATOR && slot == 0) return !canPlaceItem(slot, stack);
+        return super.canTakeItemThroughFace(slot, stack, side);
     }
 
     @Override
@@ -104,13 +83,11 @@ class GeneratorEntity extends MachineBlockEntity {
             energy.set(energy.getAmountAsInt() + power());
         }
         if (energy.getAmountAsInt() == 0) return;
-        EnergyHandler battery = battery(getItem(type.chargeSlot()));
-        if (battery != null && EnergyHandlerUtil.move(energy, battery, OUTPUT, null) > 0) setChanged();
         for (Direction side : Direction.values()) {
             BlockPos next = worldPosition.relative(side);
             if (!level.isLoaded(next)) continue;
             EnergyHandler target = level.getCapability(Capabilities.Energy.BLOCK, next, side.getOpposite());
-            if (target != null) EnergyHandlerUtil.move(energy, target, OUTPUT, null);
+            if (target != null) EnergyHandlerUtil.move(energy, target, POWER_OUTPUT, null);
         }
     }
 

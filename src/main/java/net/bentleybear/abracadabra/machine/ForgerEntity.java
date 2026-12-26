@@ -47,7 +47,8 @@ class ForgerEntity extends MachineBlockEntity {
     /** Only ingredients go in, and each only into one slot, so a hopper can't fill all three with the same thing. */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (slot >= OUTPUT || !(level instanceof ServerLevel server)) return false;
+        if (slot >= OUTPUT) return super.canPlaceItem(slot, stack);
+        if (!(level instanceof ServerLevel server)) return false;
         for (int i = 0; i < OUTPUT; i++) {
             if (i != slot && ItemStack.isSameItemSameComponents(getItem(i), stack)) return false;
         }
@@ -63,7 +64,7 @@ class ForgerEntity extends MachineBlockEntity {
 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return slot == OUTPUT;
+        return slot >= OUTPUT && super.canTakeItemThroughFace(slot, stack, side);
     }
 
     @Override

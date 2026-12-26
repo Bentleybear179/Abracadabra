@@ -21,8 +21,8 @@
     }
   ],
   "fluid": {
-    "ingredient": "#c:experience",
-    "amount": 8000
+    "ingredient": "abracadabra:soul_lava",
+    "amount": 2000
   },
   "result": {
     "id": "geore:budding_vibranium"

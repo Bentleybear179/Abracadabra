@@ -75,25 +75,41 @@ public class MachineMenu extends AbstractContainerMenu {
         return type.extraWidth() / 2;
     }
 
+    /** Where the fluid bar is, from the screen's left. The fluid slot is under it. */
+    public int fluidBarX() {
+        return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : 24;
+    }
+
     /**
      * A section takes all clicks in the rectangle around its slots. With the filter's slots in another
      * section, the buttons between the two still work.
      */
     private void addMachineSlot(int index, int x, int y) {
-        addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, Slot.Section.INPUT) {
+        // The slots under the bars are far from the others, with buttons between.
+        boolean underBar = index == type.fluidSlot() || index == type.chargeSlot() && type == MachineType.FORGER;
+        addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, underBar ? Slot.Section.SECOND_INPUT : Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                if (getContainerSlot() >= type.inputSlots()) return false;
-                // The client has no machine to ask, but should know which slot of a generator an item goes in.
-                return type.isGenerator() ? GeneratorEntity.accepts(type, getContainerSlot(), stack) : container.canPlaceItem(getContainerSlot(), stack);
+                int slot = getContainerSlot();
+                // The client has no machine to ask, but should know which slot an item goes in.
+                return MachineBlockEntity.fits(type, slot, stack) && (slot == type.fluidSlot() || container.canPlaceItem(slot, stack));
+            }
+
+            @Override
+            public int getMaxStackSize() {
+                return getContainerSlot() == type.fluidSlot() ? 1 : super.getMaxStackSize();
             }
         });
     }
 
     private void addMachineSlots() {
         for (int i = 0; i < type.slots; i++) {
-            if (type == MachineType.FORGER) {
-                addMachineSlot(i, i < type.inputSlots() ? 48 + 18 * i : 138, 39);
+            if (i == type.fluidSlot()) {
+                if (type == MachineType.EXPERIENCE_HOLDER) addMachineSlot(i, 152, 42);
+                else addMachineSlot(i, fluidBarX() - left() + 1, 80);
+            } else if (type == MachineType.FORGER) {
+                if (i == type.chargeSlot()) addMachineSlot(i, 6, 80);
+                else addMachineSlot(i, i < type.outputSlot() ? 48 + 18 * i : 138, 39);
             } else if (i == type.chargeSlot()) {
                 addMachineSlot(i, 134, 39);
             } else if (type == MachineType.FUEL_GENERATOR) {
@@ -216,7 +232,7 @@ public class MachineMenu extends AbstractContainerMenu {
         super.clicked(slotIndex, button, input, player);
     }
 
-    /** Shift-click moves items between the machine and the inventory, or adds them to the filter if there are no slots. */
+    /** Shift-click moves items between the machine and the inventory, or adds them to the filter if there is no slot for them. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
@@ -226,10 +242,11 @@ public class MachineMenu extends AbstractContainerMenu {
         int own = type.slots + type.filterSlots;
         if (index < type.slots) {
             if (!moveItemStackTo(stack, own, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (type.slots == 0) {
+        } else if (type.filterSlots > 0 && type.slots == (type.fluidSlot() >= 0 ? 1 : 0) && !(type.fluidSlot() >= 0 && MachineBlockEntity.container(stack) != null)) {
             addToFilter(stack);
             return ItemStack.EMPTY;
-        } else if (!moveItemStackTo(stack, 0, type.inputSlots(), false)) {
+        } else if (type.outputSlot() >= 0 ? !moveItemStackTo(stack, 0, type.outputSlot(), false) && !moveItemStackTo(stack, type.outputSlot() + 1, type.slots, false)
+                : !moveItemStackTo(stack, 0, type.slots, false)) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
