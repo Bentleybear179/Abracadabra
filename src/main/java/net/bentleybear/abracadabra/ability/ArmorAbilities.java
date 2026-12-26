@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -106,6 +107,11 @@ public final class ArmorAbilities {
         double power = player.fallDistance + 1.0E-6 - player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
         int damage = Mth.floor(power * event.getMultiplier() * player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER));
         if (damage > 0) player.hurtServer(level, player.damageSources().fall(), damage);
+    }
+
+    /** Whether {@code entity} is a player in boots with this ability switched on. */
+    public static boolean onBoots(Entity entity, Ability ability) {
+        return entity instanceof Player player && ModAbilities.isOn(player.getItemBySlot(EquipmentSlot.FEET), ability);
     }
 
     /** Adds, changes or removes (amount 0) this ability's modifier, only touching the attribute when it changes. */

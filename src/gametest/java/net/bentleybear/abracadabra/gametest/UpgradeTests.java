@@ -27,6 +27,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SculkShriekerBlock;
+import net.minecraft.world.level.block.entity.SculkSensorBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
 /** Tests for the tool, armor and bow upgrades. */
@@ -171,6 +175,51 @@ final class UpgradeTests {
             helper.succeed();
         });
 
+        add("vibration_dampening_hides_from_sculk", helper -> {
+            var level = helper.getLevel();
+            BlockPos sensorAt = new BlockPos(3, 1, 3);
+            BlockPos shriekerAt = new BlockPos(6, 1, 3);
+            helper.setBlock(sensorAt, Blocks.SCULK_SENSOR);
+            helper.setBlock(shriekerAt, Blocks.SCULK_SHRIEKER);
+            var sensor = helper.getBlockEntity(sensorAt, SculkSensorBlockEntity.class);
+            BlockPos sensorPos = helper.absolutePos(sensorAt);
+            BlockPos shriekerPos = helper.absolutePos(shriekerAt);
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            ItemStack boots = gear("allthemodium_boots", Ability.VIBRATION_DAMPENING);
+            for (boolean on : new boolean[] {true, false}) {
+                boots.set(ModAbilities.ABILITIES.get(), ModAbilities.get(boots).with(Ability.VIBRATION_DAMPENING, on ? 1 : 0));
+                player.setItemSlot(EquipmentSlot.FEET, boots);
+                var data = sensor.getVibrationData();
+                data.getSelectionStrategy().startOver();
+                level.getBlockState(sensorPos).getBlock().stepOn(level, sensorPos, level.getBlockState(sensorPos), player);
+                helper.assertTrue(data.getSelectionStrategy().chosenCandidate(level.getGameTime() + 1).isPresent() != on, "standing on a sensor, on: " + on);
+                boolean heard = sensor.getListener().handleGameEvent(level, GameEvent.BLOCK_PLACE, GameEvent.Context.of(player), player.position());
+                helper.assertTrue(heard != on, "placing a block near a sensor, on: " + on);
+                level.getBlockState(shriekerPos).getBlock().stepOn(level, shriekerPos,
+                        level.getBlockState(shriekerPos).setValue(SculkShriekerBlock.CAN_SUMMON, true), player);
+                helper.assertTrue(level.getBlockState(shriekerPos).getValue(SculkShriekerBlock.SHRIEKING) != on, "standing on a shrieker, on: " + on);
+            }
+            helper.succeed();
+        });
+        add("steady_ice_keeps_brittle_ice_whole", helper -> {
+            for (int x : new int[] {1, 4}) helper.setBlock(new BlockPos(x, 2, 3), Blocks.BRITTLE_ICE);
+            ServerPlayer safe = player(helper, 1.5, 3, 3.5);
+            safe.setItemSlot(EquipmentSlot.FEET, gear("allthemodium_boots", Ability.STEADY_ICE));
+            ServerPlayer plain = player(helper, 4.5, 3, 3.5);
+            plain.setItemSlot(EquipmentSlot.FEET, gear("allthemodium_boots"));
+            // Four cracks, 24 ticks apart.
+            helper.onEachTick(() -> {
+                for (ServerPlayer player : new ServerPlayer[] {safe, plain}) {
+                    player.move(MoverType.SELF, new Vec3(0, -0.1, 0));
+                    player.applyEffectsFromBlocks(player.position(), player.position());
+                }
+            });
+            helper.runAfterDelay(120, () -> {
+                helper.assertBlockProperty(new BlockPos(1, 2, 3), BlockStateProperties.AGE_3, 0);
+                helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, 2, 3));
+                helper.succeed();
+            });
+        });
         add("potion_canister_fills_and_drains", helper -> {
             ItemStack canister = new ItemStack(ModAbilities.POTION_CANISTER.get());
             ItemStack poison = PotionContents.createItemStack(Items.POTION, Potions.POISON);

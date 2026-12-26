@@ -55,6 +55,8 @@ public enum Ability implements StringRepresentable {
     STEP_HEIGHT("stepheight", 1, 1, BOOTS),
     JUMP_BOOST("jumpboost", 1, 3, BOOTS),
     NEGATE_FALL_DAMAGE("negatefalldamage", 3, 1, BOOTS),
+    VIBRATION_DAMPENING("vibrationdampening", 2, 1, BOOTS),
+    STEADY_ICE("steadyice", 2, 1, BOOTS),
     // Active: used with their key, then on cooldown (ActiveAbilities)
     DEBUFF_REMOVER("debuffremover", 4, 1, HELMET),
     INVULNERABILITY("invulnerability", 1, 1, CHESTPLATE),

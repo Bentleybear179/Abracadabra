@@ -3,8 +3,10 @@
   "package": "net.bentleybear.abracadabra.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "BrittleIceBlockMixin",
     "CollisionGetterMixin",
-    "EntityMixin"
+    "EntityMixin",
+    "SculkStepMixin"
   ],
   "injectors": {
     "defaultRequire": 1
