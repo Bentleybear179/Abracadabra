@@ -12,21 +12,21 @@
   "type": "abracadabra:forging",
   "ingredients": [
     {
-      "ingredient": "minecraft:budding_amethyst",
+      "ingredient": "abracadabra:allthemodium_block",
       "count": 1
     },
     {
-      "ingredient": "geore:allthemodium_block",
-      "count": 4
+      "ingredient": "abracadabra:sand_5x",
+      "count": 1
     }
   ],
   "fluid": {
     "ingredient": "#c:experience",
-    "amount": 2000
+    "amount": 8000
   },
   "result": {
     "id": "geore:budding_allthemodium"
   },
-  "energy": 250000,
-  "time": 400
+  "energy": 1000000,
+  "time": 1000
 }
