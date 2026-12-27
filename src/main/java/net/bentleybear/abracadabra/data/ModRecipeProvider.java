@@ -120,12 +120,11 @@ public class ModRecipeProvider extends RecipeProvider {
         Item nugget = ModItems.getMaterialItem("allthemodium_nugget").get();
         ShapedRecipeBuilder.shaped(this.items, RecipeCategory.MISC,
                         ModBlocks.getMaterialBlock("teleport_pad").get())
-                .pattern("OEO")
+                .pattern(" E ")
                 .pattern("EAE")
-                .pattern("OEO")
-                .define('O', Blocks.OBSIDIAN)
-                .define('E', Items.ENDER_PEARL)
-                .define('A', nugget)
+                .pattern(" E ")
+                .define('E', nugget)
+                .define('A', Items.ENDER_PEARL)
                 .unlockedBy("has_allthemodium_nugget", this.has(nugget))
                 .save(this.output); // id defaults to abracadabra:teleport_pad
     }
