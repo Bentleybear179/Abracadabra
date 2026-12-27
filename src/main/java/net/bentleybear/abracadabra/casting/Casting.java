@@ -54,6 +54,10 @@ public final class Casting {
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F, 6.0F).sound(BlockSoundSets.DEEPSLATE_BRICKS));
     public static final DeferredItem<BlockItem> SEARED_BRICKS_ITEM = ModItems.ITEMS.registerSimpleBlockItem("seared_bricks", SEARED_BRICKS);
 
+    public static final DeferredBlock<SpoutBlock> SPOUT = ModBlocks.BLOCKS.registerBlock("spout", SpoutBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.0F).sound(BlockSoundSets.DEEPSLATE_BRICKS).noOcclusion());
+    public static final DeferredItem<BlockItem> SPOUT_ITEM = ModItems.ITEMS.registerSimpleBlockItem("spout", SPOUT);
+
     public static final DeferredItem<BlockItem> TABLE_ITEM = ModItems.ITEMS.registerSimpleBlockItem("casting_table", TABLE);
     public static final DeferredItem<BlockItem> BASIN_ITEM = ModItems.ITEMS.registerSimpleBlockItem("casting_basin", BASIN);
 

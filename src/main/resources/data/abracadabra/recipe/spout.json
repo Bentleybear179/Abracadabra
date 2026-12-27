@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "b": "abracadabra:seared_brick"
+  },
+  "pattern": [
+    "b b",
+    " b "
+  ],
+  "result": {
+    "id": "abracadabra:spout"
+  }
+}

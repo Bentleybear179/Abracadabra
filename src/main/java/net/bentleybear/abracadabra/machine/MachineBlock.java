@@ -1,5 +1,8 @@
 package net.bentleybear.abracadabra.machine;
 
+import net.bentleybear.abracadabra.casting.Casting;
+import net.bentleybear.abracadabra.casting.SpoutBlock;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -58,7 +61,6 @@ public class MachineBlock extends Block implements EntityBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         if (type.isGenerator() || type == MachineType.PLAYER_ACCESSOR) return defaultBlockState();
-        // The spout comes to the player.
         if (type == MachineType.FOUNDRY) return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
         return defaultBlockState().setValue(FACING,
                 type.isAttached() ? context.getClickedFace().getOpposite() : context.getNearestLookingDirection().getOpposite());
@@ -89,6 +91,8 @@ public class MachineBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                           InteractionHand hand, BlockHitResult hit) {
+        // A spout is put on it.
+        if (stack.is(Casting.SPOUT_ITEM.get()) && SpoutBlock.fitsOn(state, hit.getDirection())) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof MachineBlockEntity machine && machine.fluids() != null && machine.mayConfigure(player)
                 && FluidUtil.interactWithFluidHandler(player, hand, pos, machine.fluids(), null)) {
             return InteractionResult.SUCCESS;

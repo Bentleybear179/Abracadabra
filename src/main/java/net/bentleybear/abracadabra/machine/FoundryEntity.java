@@ -3,6 +3,7 @@ package net.bentleybear.abracadabra.machine;
 import java.util.Arrays;
 
 import net.bentleybear.abracadabra.casting.CastingEntity;
+import net.bentleybear.abracadabra.casting.SpoutBlock;
 import net.bentleybear.abracadabra.fluid.ModFluids;
 
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Melts metal with the heat of lava or soul lava, see {@link Foundry}: all its slots at once, into one tank where
- * the metals lie on top of each other. Its spout pours the one at the bottom into the casting table or basin in front of it, one block down.
+ * the metals lie on top of each other. The spouts on its sides pour the one at the
+ * bottom into the casting table or basin under them.
  */
 class FoundryEntity extends MachineBlockEntity {
 
@@ -153,13 +155,15 @@ class FoundryEntity extends MachineBlockEntity {
         return soulLava ? Foundry.SOUL_LAVA_SPEED : 1;
     }
 
+    /** Through every spout, into what is under it. */
     private void pour(ServerLevel level) {
-        if (moltenTank.getAmountAsInt(0) == 0 || facing().getAxis().isVertical()) return;
-        BlockPos front = worldPosition.relative(facing());
-        // The metal falls through the space in front.
-        if (!level.isLoaded(front) || !(level.getBlockEntity(front.below()) instanceof CastingEntity casting)
-                || !level.getBlockState(front).getCollisionShape(level, front).isEmpty()) return;
-        casting.pour(moltenTank, POUR, facing().getOpposite());
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos under = worldPosition.relative(side).below();
+            if (moltenTank.getAmountAsInt(0) == 0) return;
+            if (level.isLoaded(under) && SpoutBlock.isAt(level, worldPosition, side) && level.getBlockEntity(under) instanceof CastingEntity casting) {
+                casting.pour(moltenTank, POUR, side.getOpposite());
+            }
+        }
     }
 
     /** All its work is in {@link #tick}. */

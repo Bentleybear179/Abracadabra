@@ -75,7 +75,7 @@ final class FoundryTests {
     }
 
     private static MachineBlockEntity foundry(GameTestHelper helper) {
-        return MachineTests.place(helper, MachineType.FOUNDRY, AT, Direction.EAST, null);
+        return MachineTests.place(helper, MachineType.FOUNDRY, AT, Direction.NORTH, null);
     }
 
     private static MachineBlockEntity hotFoundry(GameTestHelper helper) {
@@ -108,9 +108,13 @@ final class FoundryTests {
         for (int i = 0; i < ticks; i++) MachineTests.tick(foundry, helper.getLevel());
     }
 
-    /** In front of the spout and a block down. */
+    /** Under the spouts on its right and left. */
     private static final BlockPos TABLE = AT.east().below();
-    private static final BlockPos BASIN = AT.north().below();
+    private static final BlockPos BASIN = AT.west().below();
+
+    private static void spout(GameTestHelper helper, Direction side) {
+        helper.setBlock(AT.relative(side), Casting.SPOUT.get().defaultBlockState().setValue(net.bentleybear.abracadabra.casting.SpoutBlock.FACING, side));
+    }
 
     private static ItemStack result(GameTestHelper helper, BlockPos pos) {
         return helper.getBlockEntity(pos, CastingEntity.class).getItem(CastingEntity.OUTPUT);
@@ -158,6 +162,8 @@ final class FoundryTests {
             var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
             helper.assertTrue(recipes.getRecipeFor(type, square, level).orElseThrow().value().assemble(square).is(bricks.getItem()), "no bricks block");
             helper.assertTrue(recipes.getRecipeFor(type, grid, level).orElseThrow().value().assemble(grid).is(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry"))), "no Foundry");
+            var bucket = net.minecraft.world.item.crafting.CraftingInput.of(3, 2, java.util.List.of(brick, ItemStack.EMPTY, brick, ItemStack.EMPTY, brick, ItemStack.EMPTY));
+            helper.assertTrue(recipes.getRecipeFor(type, bucket, level).orElseThrow().value().assemble(bucket).is(Casting.SPOUT_ITEM.get()), "no spout");
             helper.succeed();
         });
         add("foundry_melts_osmium", helper -> {
@@ -209,8 +215,6 @@ final class FoundryTests {
                 MachineBlockEntity foundry = hotFoundry(helper);
                 foundry.setItem(0, new ItemStack(ingot));
                 foundry.setItem(1, new ItemStack(block));
-                // Into the tank only: the table is full of what was cast, or empty and waits for the last tick.
-                helper.setBlock(AT.east(), Blocks.STONE);
                 run(helper, foundry, 240);
                 helper.assertTrue(foundry.isEmpty() && molten(helper) == 900 && tanks(helper).getResource(1).getFluid() == fluid, name + " made " + molten(helper) + " " + tanks(helper).getResource(1));
                 fill(helper, TABLE, FluidResource.of(fluid), 90);
@@ -256,6 +260,7 @@ final class FoundryTests {
             // A metal that isn't in there changes nothing.
             menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(Fluids.LAVA));
             layers(helper, osmium, 1000, vibranium, 5000, iron, 1000);
+            spout(helper, Direction.EAST);
             // What has begun is finished with the same metal, and the next cast is of the one at the bottom.
             helper.setBlock(TABLE, Casting.TABLE.get());
             run(helper, foundry, 4);
@@ -312,17 +317,20 @@ final class FoundryTests {
         add("foundry_pours_from_its_spout", helper -> {
             MachineBlockEntity foundry = foundry(helper);
             fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 1000);
-            // Next to it, under it, and beside the spout: none of them get any.
-            BlockPos[] wrong = {AT.east(), AT.below(), BASIN};
-            for (BlockPos pos : wrong) helper.setBlock(pos, Casting.TABLE.get());
+            // Without a spout nothing pours.
+            for (BlockPos pos : new BlockPos[] {TABLE, AT.below(), AT.north().below()}) helper.setBlock(pos, Casting.TABLE.get());
             run(helper, foundry, 20);
-            helper.assertTrue(molten(helper) == 1000, "poured somewhere else");
-            // A block in front of the spout stops it.
-            helper.setBlock(TABLE, Casting.TABLE.get());
-            helper.setBlock(AT.east(), Blocks.STONE);
-            run(helper, foundry, 20);
-            helper.assertTrue(molten(helper) == 1000, "poured through stone");
-            helper.setBlock(AT.east(), Blocks.AIR);
+            helper.assertTrue(molten(helper) == 1000, "poured without a spout");
+            // The way a player puts one on: on the right, but not on the front.
+            ServerPlayer builder = GameTests.player(helper, 2.5, 1, 2.5);
+            ItemStack spouts = new ItemStack(Casting.SPOUT_ITEM.get(), 8);
+            builder.setItemInHand(InteractionHand.MAIN_HAND, spouts);
+            BlockPos at = helper.absolutePos(AT);
+            for (Direction side : Direction.values()) {
+                helper.assertTrue(net.bentleybear.abracadabra.casting.SpoutBlock.fitsOn(helper.getBlockState(AT), side) == (side.getAxis() == Direction.Axis.X), "wrong about a spout on " + side);
+            }
+            builder.gameMode.useItemOn(builder, helper.getLevel(), spouts, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).relative(Direction.EAST, 0.5), Direction.EAST, at, false));
+            helper.assertTrue(helper.getBlockState(AT.east()).is(Casting.SPOUT.get()), "no spout on the right");
             run(helper, foundry, 20);
             helper.assertTrue(molten(helper) == 910 && fluid(helper, TABLE) == 90, "table has " + fluid(helper, TABLE));
             tickCasting(helper, TABLE, 40);
@@ -337,6 +345,17 @@ final class FoundryTests {
             helper.assertTrue(molten(helper) == 100, "left " + molten(helper));
             tickCasting(helper, TABLE, 240);
             helper.assertTrue(result(helper, TABLE).is(Items.IRON_BLOCK), "made " + result(helper, TABLE));
+            // Both sides at once.
+            spout(helper, Direction.WEST);
+            helper.setBlock(TABLE, Blocks.AIR);
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            helper.setBlock(BASIN, Casting.TABLE.get());
+            fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 900);
+            run(helper, foundry, 9);
+            helper.assertTrue(fluid(helper, TABLE) == 90 && fluid(helper, BASIN) == 90 && molten(helper) == 820, "sides have " + fluid(helper, TABLE) + ", " + fluid(helper, BASIN));
+            // They fall off with the Foundry.
+            helper.setBlock(AT, Blocks.AIR);
+            helper.assertTrue(helper.getBlockState(AT.east()).isAir() && helper.getBlockState(AT.west()).isAir(), "spouts hang in the air");
             helper.succeed();
         });
         add("casting_table_makes_nuggets", helper -> {
