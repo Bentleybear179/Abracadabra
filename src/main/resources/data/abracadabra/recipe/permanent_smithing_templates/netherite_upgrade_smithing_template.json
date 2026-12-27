@@ -1,17 +1,11 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "aaa",
-    "aba",
-    "aaa"
+  "type": "minecraft:smithing_transform",
+  "base": [
+    "abracadabra:upgrade_blank",
+    "minecraft:netherite_upgrade_smithing_template"
   ],
-  "key": {
-    "a": "minecraft:diamond",
-    "b": "minecraft:netherite_upgrade_smithing_template"
-  },
+  "addition": "minecraft:netherite_ingot",
   "result": {
-    "id": "abracadabra:netherite_upgrade_smithing_template",
-    "count": 1
+    "id": "abracadabra:netherite_upgrade_smithing_template"
   }
 }

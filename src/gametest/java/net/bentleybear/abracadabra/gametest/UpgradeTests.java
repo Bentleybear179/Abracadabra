@@ -77,6 +77,25 @@ final class UpgradeTests {
             }
             helper.succeed();
         });
+        add("smithing_makes_own_templates", helper -> {
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            // What goes in the middle, the ingot, and the template. The slot for a template stays empty.
+            String[][] all = {{"abracadabra:upgrade_blank", "minecraft:netherite", "netherite"}, {"minecraft:netherite_upgrade_smithing_template", "minecraft:netherite", "netherite"},
+                    {"abracadabra:upgrade_blank", "abracadabra:allthemodium", "allthemodium"}, {"abracadabra:upgrade_blank", "abracadabra:vibranium", "vibranium"},
+                    {"abracadabra:upgrade_blank", "abracadabra:unobtainium", "unobtainium"}};
+            for (String[] one : all) {
+                var menu = new net.minecraft.world.inventory.SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
+                ItemStack base = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(one[0])));
+                ItemStack ingot = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(one[1] + "_ingot")));
+                helper.assertTrue(menu.getSlot(1).mayPlace(base) && menu.getSlot(2).mayPlace(ingot), "slots refuse " + base + " or " + ingot);
+                menu.getSlot(1).set(base);
+                menu.getSlot(2).set(ingot);
+                menu.clicked(3, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+                helper.assertTrue(menu.getCarried().is(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, one[2] + "_upgrade_smithing_template"))), one[0] + " made " + menu.getCarried());
+                helper.assertTrue(menu.getSlot(1).getItem().isEmpty() && menu.getSlot(2).getItem().isEmpty(), "ingredients not used up");
+            }
+            helper.succeed();
+        });
         add("station_takes_every_gem", helper -> {
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
             for (String gem : ModEquipment.GEMS) {
