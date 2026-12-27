@@ -12,7 +12,7 @@
   "type": "abracadabra:casting",
   "ingredient": "abracadabra:sand_1x",
   "metal": "diamond",
-  "amount": 810,
+  "amount": 900,
   "result": {
     "id": "geore:budding_diamond"
   },

@@ -41,7 +41,7 @@ final class FoundryCategory extends AbstractRecipeCategory<FoundryCategory.Work>
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, Work work, IFocusGroup focuses) {
         var items = work.metal().items().get(work.form());
-        int amount = work.form().amount;
+        int amount = work.metal().amount(work.form());
         builder.addInputSlot(30, 6).setStandardSlotBackground().addItemStacks(items.stream().map(ItemStack::new).toList());
         builder.addOutputSlot(92, 6).setOutputSlotBackground().setFluidRenderer(amount, false, 16, 16)
                 .addIngredients(NeoForgeTypes.FLUID_STACK, List.of(new FluidStack(work.metal().fluids().getFirst(), amount)));

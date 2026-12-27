@@ -107,7 +107,7 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
         Foundry.Form form = isBasin() ? Foundry.Form.BLOCK : alternate ? Foundry.Form.NUGGET : Foundry.Form.INGOT;
         Foundry.Metal metal = Foundry.metal(fluid);
         if (metal == null || metal.items().get(form).isEmpty()) return null;
-        return new Cast(new ItemStack(metal.items().get(form).getFirst()), form.amount, form.time);
+        return new Cast(new ItemStack(metal.items().get(form).getFirst()), metal.amount(form), form.time);
     }
 
     /** Takes what it can of a Foundry's metal in a tick: the one at the bottom, or more of what is in here already. */

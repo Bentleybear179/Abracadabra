@@ -10,9 +10,9 @@
     }
   ],
   "type": "abracadabra:casting",
-  "ingredient": "abracadabra:sand_1x",
+  "ingredient": "minecraft:sand",
   "metal": "silver",
-  "amount": 810,
+  "amount": 900,
   "result": {
     "id": "geore:budding_silver"
   },

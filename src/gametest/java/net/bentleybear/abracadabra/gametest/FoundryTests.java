@@ -141,9 +141,9 @@ final class FoundryTests {
             // Its name doesn't tell, but the data map does.
             Foundry.Metal tin = Foundry.metal(otherFluid("hot_tin"));
             helper.assertTrue(tin != null && tin.name().equals("tin"), "hot tin is " + tin);
-            // There are no ingots of glass, and nobody has molten emerald here.
+            // There are no ingots of glass, and amethyst doesn't melt.
             helper.assertTrue(Foundry.metal(otherFluid("molten_glass")) == null, "melts glass");
-            helper.assertTrue(Foundry.melting(new ItemStack(Items.EMERALD)) == null, "melts emerald");
+            helper.assertTrue(Foundry.melting(new ItemStack(Items.AMETHYST_SHARD)) == null, "melts amethyst");
             helper.assertTrue(Foundry.metal(Fluids.LAVA) == null, "lava is a metal");
             helper.succeed();
         });
@@ -201,6 +201,10 @@ final class FoundryTests {
             Object[][] all = {{Items.IRON_INGOT, Items.IRON_BLOCK, ModFluids.MOLTEN_IRON}, {Items.GOLD_INGOT, Items.GOLD_BLOCK, ModFluids.MOLTEN_GOLD},
                     {Items.COPPER_INGOT, BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("copper_block")), ModFluids.MOLTEN_COPPER},
                     {Items.NETHERITE_INGOT, Items.NETHERITE_BLOCK, ModFluids.MOLTEN_NETHERITE}, {Items.DIAMOND, Items.DIAMOND_BLOCK, ModFluids.MOLTEN_DIAMOND},
+                    {Items.EMERALD, Items.EMERALD_BLOCK, ModFluids.MOLTEN_EMERALD}, {Items.LAPIS_LAZULI, Items.LAPIS_BLOCK, ModFluids.MOLTEN_LAPIS},
+                    {Items.REDSTONE, Items.REDSTONE_BLOCK, ModFluids.MOLTEN_REDSTONE}, {Items.COAL, Items.COAL_BLOCK, ModFluids.MOLTEN_COAL},
+                    {Items.QUARTZ, Items.QUARTZ_BLOCK, ModFluids.MOLTEN_QUARTZ}, {Items.GLOWSTONE_DUST, Items.GLOWSTONE, ModFluids.MOLTEN_GLOWSTONE},
+                    {item("ruby").getItem(), item("ruby_block").getItem(), ModFluids.MOLTEN_RUBY}, {item("sapphire").getItem(), item("sapphire_block").getItem(), ModFluids.MOLTEN_SAPPHIRE},
                     {item("osmium_ingot").getItem(), item("osmium_block").getItem(), ModFluids.MOLTEN_OSMIUM},
                     {item("steel_ingot").getItem(), item("steel_block").getItem(), ModFluids.MOLTEN_STEEL},
                     {item("uranium_ingot").getItem(), item("uranium_block").getItem(), ModFluids.MOLTEN_URANIUM}};
@@ -212,13 +216,16 @@ final class FoundryTests {
                 Item block = (Item) one[1];
                 Fluid fluid = ((ModFluids.Definition) one[2]).fluid().get();
                 String name = ingot.toString();
+                boolean metal = name.endsWith("_ingot");
+                int single = metal ? 90 : 100;
+                int inBlock = metal ? 810 : block == Items.QUARTZ_BLOCK || block == Items.GLOWSTONE ? 400 : 900;
                 MachineBlockEntity foundry = hotFoundry(helper);
                 foundry.setItem(0, new ItemStack(ingot));
                 foundry.setItem(1, new ItemStack(block));
                 run(helper, foundry, 240);
-                helper.assertTrue(foundry.isEmpty() && molten(helper) == 900 && tanks(helper).getResource(1).getFluid() == fluid, name + " made " + molten(helper) + " " + tanks(helper).getResource(1));
-                fill(helper, TABLE, FluidResource.of(fluid), 90);
-                fill(helper, BASIN, FluidResource.of(fluid), 810);
+                helper.assertTrue(foundry.isEmpty() && molten(helper) == single + inBlock && tanks(helper).getResource(1).getFluid() == fluid, name + " made " + molten(helper) + " " + tanks(helper).getResource(1));
+                fill(helper, TABLE, FluidResource.of(fluid), single);
+                fill(helper, BASIN, FluidResource.of(fluid), inBlock);
                 tickCasting(helper, TABLE, 40);
                 tickCasting(helper, BASIN, 240);
                 helper.assertTrue(result(helper, TABLE).is(ingot) && result(helper, BASIN).is(block), name + " cast " + result(helper, TABLE) + ", " + result(helper, BASIN));
@@ -228,13 +235,41 @@ final class FoundryTests {
             }
             // The tags other mods look for.
             for (ModFluids.Definition fluid : ModFluids.ALL) {
-                if (!fluid.name().startsWith("molten_")) continue;
+                // Certus quartz is from AE2, which isn't here.
+                if (!fluid.name().startsWith("molten_") || fluid == ModFluids.MOLTEN_CERTUS_QUARTZ) continue;
                 helper.assertTrue(fluid.fluid().get().defaultFluidState().is(net.minecraft.tags.TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", fluid.name()))), "no tag on " + fluid.name());
                 helper.assertTrue(Foundry.metal(fluid.fluid().get()) != null, "Foundry doesn't know " + fluid.name());
                 var items = Foundry.metal(fluid.fluid().get()).items();
-                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty(), "nothing to cast from " + fluid.name());
+                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty() && fluid != ModFluids.MOLTEN_DEBRIS, "nothing to cast from " + fluid.name());
             }
-            helper.assertTrue(Foundry.melting(new ItemStack(Items.QUARTZ_BLOCK)) == null, "melts quartz");
+            // Nine scraps or debris are enough for GeOre's, and debris doesn't come back.
+            for (Item debris : new Item[] {Items.NETHERITE_SCRAP, Items.ANCIENT_DEBRIS}) {
+                var melting = Foundry.melting(new ItemStack(debris));
+                helper.assertTrue(melting != null && melting.amount() == 100 && melting.metal().items().get(Foundry.Form.INGOT).equals(java.util.List.of(Items.NETHERITE_SCRAP)), "melts " + melting);
+            }
+            helper.succeed();
+        });
+        // GeOre and AE2 aren't here, so their recipes don't load. This reads them with something else as the result.
+        add("casting_recipes_for_other_mods", helper -> {
+            var level = helper.getLevel();
+            var ops = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+            int found = 0;
+            for (var entry : level.getServer().getResourceManager().listResources("recipe/compat", id -> id.getPath().contains("/casting/")).entrySet()) {
+                String name = entry.getKey().getPath();
+                try (var reader = entry.getValue().openAsReader()) {
+                    var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                    json.getAsJsonObject("result").addProperty("id", "minecraft:stone");
+                    if (json.get("ingredient").getAsString().startsWith("ae2:")) json.addProperty("ingredient", "minecraft:stone");
+                    var recipe = net.bentleybear.abracadabra.casting.CastingRecipe.CODEC.codec().parse(ops, json).getOrThrow();
+                    // Nobody here has molten tungsten, and certus quartz needs AE2.
+                    String metal = json.get("metal").getAsString();
+                    helper.assertTrue(!recipe.fluids().isEmpty() || metal.equals("tungsten") || metal.equals("certus_quartz"), "nothing to pour for " + name);
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+                found++;
+            }
+            helper.assertTrue(found == 29, "found " + found);
             helper.succeed();
         });
         add("foundry_pours_the_bottom_metal", helper -> {

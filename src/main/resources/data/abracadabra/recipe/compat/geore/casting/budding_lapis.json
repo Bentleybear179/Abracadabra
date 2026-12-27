@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "geore"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "geore:budding_lapis"
+    }
+  ],
+  "type": "abracadabra:casting",
+  "ingredient": "abracadabra:sand_1x",
+  "metal": "lapis",
+  "amount": 900,
+  "result": {
+    "id": "geore:budding_lapis"
+  },
+  "time": 240
+}

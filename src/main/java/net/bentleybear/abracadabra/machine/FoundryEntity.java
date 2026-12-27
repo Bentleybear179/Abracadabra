@@ -115,7 +115,7 @@ class FoundryEntity extends MachineBlockEntity {
             if (heated[slot] != null && heated[slot] != item) heat[slot] = 0;
             heated[slot] = item;
             Foundry.Melting melting = Foundry.melting(getItem(slot));
-            if (melting == null || !metals().add(melting.metal(), melting.form().amount, true)) continue;
+            if (melting == null || !metals().add(melting.metal(), melting.amount(), true)) continue;
             any = true;
             if (!isActive()) continue;
             if (warmth < 0) warmth = burn();
@@ -123,7 +123,7 @@ class FoundryEntity extends MachineBlockEntity {
             heat[slot] += warmth;
             if (heat[slot] < melting.form().time) continue;
             heat[slot] = 0;
-            metals().add(melting.metal(), melting.form().amount, false);
+            metals().add(melting.metal(), melting.amount(), false);
             getItem(slot).shrink(1);
             melted = true;
         }

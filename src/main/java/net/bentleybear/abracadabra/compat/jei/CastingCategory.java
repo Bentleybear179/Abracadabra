@@ -40,7 +40,7 @@ final class CastingCategory extends AbstractRecipeCategory<CastingCategory.Cast>
                 var items = metal.items().get(form);
                 if (items.isEmpty()) continue;
                 all.add(new Cast(metal.name() + "/" + form.name().toLowerCase(Locale.ROOT), form == Foundry.Form.BLOCK, List.of(), metal.fluids(),
-                        form.amount, new ItemStack(items.getFirst()), form.time));
+                        metal.amount(form), new ItemStack(items.getFirst()), form.time));
             }
         }
         for (var holder : ForgerRecipes.casting) {

@@ -118,6 +118,26 @@ public final class ModFluids {
             create("molten_unobtainium_vibranium_alloy", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_PURPLE, false, FogType.LAVA);
     public static final Definition MOLTEN_VIBRANIUM_ALLTHEMODIUM_ALLOY =
             create("molten_vibranium_allthemodium_alloy", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_GREEN, false, FogType.LAVA);
+    public static final Definition MOLTEN_EMERALD =
+            create("molten_emerald", 8, ParticleTypes.DRIPPING_HONEY, MapColor.EMERALD, false, FogType.LAVA);
+    public static final Definition MOLTEN_LAPIS =
+            create("molten_lapis", 8, ParticleTypes.DRIPPING_HONEY, MapColor.LAPIS, false, FogType.LAVA);
+    public static final Definition MOLTEN_REDSTONE =
+            create("molten_redstone", 8, ParticleTypes.DRIPPING_HONEY, MapColor.FIRE, false, FogType.LAVA);
+    public static final Definition MOLTEN_QUARTZ =
+            create("molten_quartz", 8, ParticleTypes.DRIPPING_HONEY, MapColor.QUARTZ, false, FogType.LAVA);
+    public static final Definition MOLTEN_DEBRIS =
+            create("molten_debris", 8, ParticleTypes.DRIPPING_HONEY, MapColor.TERRACOTTA_BROWN, false, FogType.LAVA);
+    public static final Definition MOLTEN_COAL =
+            create("molten_coal", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_BLACK, false, FogType.LAVA);
+    public static final Definition MOLTEN_GLOWSTONE =
+            create("molten_glowstone", 8, ParticleTypes.DRIPPING_HONEY, MapColor.SAND, false, FogType.LAVA);
+    public static final Definition MOLTEN_RUBY =
+            create("molten_ruby", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_RED, false, FogType.LAVA);
+    public static final Definition MOLTEN_SAPPHIRE =
+            create("molten_sapphire", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_BLUE, false, FogType.LAVA);
+    public static final Definition MOLTEN_CERTUS_QUARTZ =
+            create("molten_certus_quartz", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_BLUE, false, FogType.LAVA);
     /** Experience from an Experience Holder. Other mods' experience is as good; see the tag c:experience. */
     public static final Definition LIQUID_EXPERIENCE =
             create("liquid_experience", 5, ParticleTypes.HAPPY_VILLAGER, MapColor.COLOR_LIGHT_GREEN, false, FogType.WATER);

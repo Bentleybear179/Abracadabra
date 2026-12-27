@@ -12,9 +12,9 @@
   "type": "abracadabra:casting",
   "ingredient": "abracadabra:sand_5x",
   "metal": "allthemodium",
-  "amount": 810,
+  "amount": 900,
   "result": {
     "id": "geore:budding_allthemodium"
   },
-  "time": 400
+  "time": 240
 }

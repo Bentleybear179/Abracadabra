@@ -677,12 +677,12 @@ final class MachineTests {
             helper.assertTrue(recipes.size() == 2, "recipes: " + recipes);
             helper.succeed();
         });
-        // Their mods aren't here, so this only tries the fluids.
+        // The ones for what only GeOre has; the others are for the Casting Basin. Their mod isn't here, so this only tries the fluids.
         add("forger_recipes_of_other_mods_use_lava", helper -> {
             var server = helper.getLevel().getServer();
             var ops = server.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
             var files = server.getResourceManager().listResources("recipe/compat", id -> id.getPath().contains("/forging/"));
-            helper.assertTrue(files.size() == 32, "found " + files.size());
+            helper.assertTrue(files.size() == 4, "found " + files.size());
             files.forEach((id, file) -> {
                 com.google.gson.JsonElement json;
                 try (var reader = file.openAsReader()) {
@@ -691,11 +691,8 @@ final class MachineTests {
                     throw new java.io.UncheckedIOException(exception);
                 }
                 var fluid = net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient.CODEC.parse(ops, json).getOrThrow();
-                boolean soul = id.getPath().matches(".*budding_(allthemodium|vibranium|unobtainium).json");
                 var lava = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000);
-                var soulLava = new net.neoforged.neoforge.fluids.FluidStack(ModFluids.SOUL_LAVA.fluid().get(), 2000);
-                helper.assertTrue(fluid.amount() == (soul ? 2000 : 1000) && fluid.test(soul ? soulLava : lava) && !fluid.ingredient().test(soul ? lava : soulLava),
-                        id + " takes " + json);
+                helper.assertTrue(fluid.amount() == 1000 && fluid.test(lava), id + " takes " + json);
             });
             helper.succeed();
         });

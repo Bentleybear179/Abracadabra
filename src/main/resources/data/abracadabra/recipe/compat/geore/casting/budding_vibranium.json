@@ -12,9 +12,9 @@
   "type": "abracadabra:casting",
   "ingredient": "abracadabra:sand_5x",
   "metal": "vibranium",
-  "amount": 810,
+  "amount": 900,
   "result": {
     "id": "geore:budding_vibranium"
   },
-  "time": 400
+  "time": 240
 }

@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.TreeMap;
 
 import com.mojang.serialization.Codec;
@@ -63,8 +62,25 @@ public final class Foundry {
         return new DecimalFormat("0.#").format(ticks / 20.0);
     }
 
-    /** Gems that melt as well, with the gem as the ingot. Only ones with nine in a block: quartz and amethyst have four. */
-    private static final Set<String> GEMS = Set.of("diamond", "emerald");
+    /**
+     * What melts besides metals, with how many are in a block. The items are in the tags {@code abracadabra:foundry/diamond}
+     * and {@code abracadabra:foundry/diamond_block}, and ore that melts in {@code abracadabra:foundry/debris_raw}.
+     */
+    private static final Map<String, Integer> GEMS = Map.ofEntries(Map.entry("diamond", 9), Map.entry("emerald", 9), Map.entry("lapis", 9), Map.entry("redstone", 9),
+            Map.entry("coal", 9), Map.entry("ruby", 9), Map.entry("sapphire", 9), Map.entry("quartz", 4), Map.entry("glowstone", 4), Map.entry("certus_quartz", 4), Map.entry("debris", 9));
+    /** In millibuckets. */
+    private static final int GEM = 100;
+
+    /** The tag for a shape of a gem, or null if that doesn't melt. */
+    private static @Nullable Identifier gemTag(String name, Form form) {
+        return switch (form) {
+            case INGOT -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name);
+            case BLOCK -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name + "_block");
+            case RAW -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name + "_raw");
+            case DUST -> Identifier.fromNamespaceAndPath("c", form.tag + name);
+            default -> null;
+        };
+    }
 
     /** The shapes a metal comes in, how much of it they are and how long they take. An ingot is 90 mB, so all come out even. */
     public enum Form {
@@ -76,8 +92,8 @@ public final class Foundry {
         RAW_BLOCK("storage_blocks/raw_", 810, 240);
 
         private final String tag;
-        /** In millibuckets. */
-        public final int amount;
+        /** In millibuckets, of a metal. */
+        private final int amount;
         /** In ticks, with lava. */
         public final int time;
 
@@ -88,11 +104,21 @@ public final class Foundry {
         }
     }
 
-    /** A metal with its molten fluids and its items. The first of each is what gets made. */
+    /** A metal or gem with its molten fluids and its items. The first of each is what gets made. */
     public record Metal(String name, List<Fluid> fluids, Map<Form, List<Item>> items) {
+
+        /** How much a shape of it is, in millibuckets. */
+        public int amount(Form form) {
+            Integer inBlock = GEMS.get(name);
+            return inBlock == null ? form.amount : form == Form.BLOCK ? GEM * inBlock : GEM;
+        }
     }
 
     public record Melting(Metal metal, Form form) {
+
+        public int amount() {
+            return metal.amount(form);
+        }
     }
 
     private record Found(List<Metal> metals, Map<Fluid, Metal> byFluid, Map<Item, Melting> byItem) {
@@ -134,12 +160,15 @@ public final class Foundry {
             Map<Form, List<Item>> items = new EnumMap<>(Form.class);
             for (Form form : Form.values()) {
                 List<Item> tagged = new ArrayList<>();
-                Identifier tag = Identifier.tryBuild("c", (form == Form.INGOT && GEMS.contains(name) ? "gems/" : form.tag) + name);
-                if (tag != null) BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, tag)).forEach(item -> tagged.add(item.value()));
+                Identifier tag = GEMS.containsKey(name) ? gemTag(name, form) : Identifier.tryBuild("c", form.tag + name);
+                if (tag != null) BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, tag)).forEach(item -> {
+                    // Redstone is the gem and the dust.
+                    if (items.values().stream().noneMatch(list -> list.contains(item.value()))) tagged.add(item.value());
+                });
                 tagged.sort(Comparator.comparing(item -> order(BuiltInRegistries.ITEM.getKey(item))));
                 items.put(form, List.copyOf(tagged));
             }
-            // Glass, other gems and the like have no ingots, and other amounts.
+            // Glass and the like have no ingots, and other amounts.
             if (items.get(Form.INGOT).isEmpty()) return;
             molten.sort(Comparator.comparing(fluid -> order(BuiltInRegistries.FLUID.getKey(fluid))));
             Metal metal = new Metal(name, List.copyOf(molten), items);

@@ -394,7 +394,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             Foundry.Metal metal = Foundry.metal(hovered.fluid.getFluid());
             if (metal != null) {
                 Component ingot = new ItemStack(metal.items().get(Foundry.Form.INGOT).getFirst()).getHoverName();
-                lines.add(Component.translatable("screen.abracadabra.foundry.ingots", number(amount / Foundry.Form.INGOT.amount), ingot).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable("screen.abracadabra.foundry.ingots", number(amount / metal.amount(Foundry.Form.INGOT)), ingot).withStyle(ChatFormatting.GRAY));
             }
             if (layers.size() > 1) {
                 boolean next = hovered.isBottom();
