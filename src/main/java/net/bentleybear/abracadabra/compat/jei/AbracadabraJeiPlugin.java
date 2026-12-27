@@ -27,6 +27,7 @@ import net.bentleybear.abracadabra.buildinggadgets.client.screen.TemplateManager
 import net.bentleybear.abracadabra.client.ForgerRecipes;
 import net.bentleybear.abracadabra.client.FurnaceScreen;
 import net.bentleybear.abracadabra.client.MachineScreen;
+import net.bentleybear.abracadabra.client.OreGenerations;
 import net.bentleybear.abracadabra.compat.jei.FurnaceTransfer.Use;
 import net.bentleybear.abracadabra.furnace.Augment;
 import net.bentleybear.abracadabra.furnace.FurnaceMenu;
@@ -37,6 +38,7 @@ import net.bentleybear.abracadabra.furnace.TierFurnaceEntity.Mode;
 import net.bentleybear.abracadabra.machine.ForgingRecipe;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
+import net.bentleybear.abracadabra.worldgen.OreGeneration;
 
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -45,7 +47,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
-/** JEI support for the Forger, the furnaces and the Template Manager. JEI only loads this class when it is installed. */
+/** JEI support for the Forger, the furnaces, the Template Manager and ore generation. JEI only loads this class when it is installed. */
 @JeiPlugin
 public final class AbracadabraJeiPlugin implements IModPlugin {
 
@@ -55,6 +57,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
             IRecipeType.create(Abracadabra.MODID, "blasting_generator", GeneratorCategory.Fuel.class);
     private static final IRecipeType<GeneratorCategory.Fuel> SMOKING_GENERATOR =
             IRecipeType.create(Abracadabra.MODID, "smoking_generator", GeneratorCategory.Fuel.class);
+    private static final IRecipeType<OreGeneration> ORE_GENERATION =
+            IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
 
     @Override
     public Identifier getPluginUid() {
@@ -65,7 +69,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registration) {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new ForgingCategory(gui), new GeneratorCategory(BLASTING_GENERATOR, Augment.BLASTING, gui),
-                new GeneratorCategory(SMOKING_GENERATOR, Augment.SMOKING, gui));
+                new GeneratorCategory(SMOKING_GENERATOR, Augment.SMOKING, gui), new OreCategory(ORE_GENERATION, gui));
     }
 
     @Override
@@ -76,6 +80,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
             return power == null ? 0 : power;
         }));
         registration.addRecipes(SMOKING_GENERATOR, fuels(TierFurnaceEntity::foodPower));
+        registration.addRecipes(ORE_GENERATION, OreGenerations.all);
         registration.addIngredientInfo(Furnaces.RAINBOW_COAL.get(), Component.translatable("jei.abracadabra.rainbow_coal"));
     }
 

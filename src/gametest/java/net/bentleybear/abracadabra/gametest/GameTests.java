@@ -60,6 +60,7 @@ public final class GameTests {
         MachineTests.register();
         FurnaceTests.register();
         WrenchTests.register();
+        OreTests.register();
         BuildingGadgetTests.register();
     }
 
