@@ -102,23 +102,31 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
             return server.recipeAccess().getRecipeFor(Casting.RECIPE.get(), new CastingRecipe.Input(input, fluid), server)
                     .map(holder -> new Cast(holder.value().result().create(), holder.value().amount(), holder.value().time())).orElse(null);
         }
-        boolean alternate = getBlockState().getValue(CastingBlock.ALTERNATE);
-        if (isBasin() && alternate) return null;
-        Foundry.Form form = isBasin() ? Foundry.Form.BLOCK : alternate ? Foundry.Form.NUGGET : Foundry.Form.INGOT;
+        if (isBasin() && getBlockState().getValue(CastingBlock.ALTERNATE)) return null;
         Foundry.Metal metal = Foundry.metal(fluid);
-        if (metal == null || metal.items().get(form).isEmpty()) return null;
+        if (metal == null) return null;
+        Foundry.Form form = isBasin() ? Foundry.Form.BLOCK : CastingBlock.cast(getBlockState()).form(metal);
+        if (form == null || metal.items().get(form).isEmpty()) return null;
         return new Cast(new ItemStack(metal.items().get(form).getFirst()), metal.amount(form), form.time);
     }
 
-    /** Takes what it can of a Foundry's metal in a tick: the one at the bottom, or more of what is in here already. */
-    public void pour(ResourceHandler<FluidResource> from, int most, Direction side) {
+    /** Takes what it can of a Foundry's metal in a tick: the one at the bottom, or more of what is in here already. False if that was nothing. */
+    boolean pour(ResourceHandler<FluidResource> from, int most, Direction side) {
         FluidResource metal = tank.getResource(0).isEmpty() ? from.getResource(0) : tank.getResource(0);
-        if (ResourceHandlerUtil.move(from, tank, metal::equals, most, null) == 0) return;
+        if (ResourceHandlerUtil.move(from, tank, metal::equals, most, null) == 0) return false;
         lastPour = level.getGameTime();
         if (pouring != side) {
             pouring = side;
             changed();
         }
+        return true;
+    }
+
+    /** Has some metal, but not enough. */
+    boolean isHalfFull() {
+        FluidStack stored = stored();
+        Cast cast = stored.isEmpty() ? null : cast(stored.getFluid());
+        return cast != null && stored.getAmount() < cast.amount;
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, CastingEntity casting) {
@@ -239,7 +247,7 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
     }
 
     // --------------------------------------------------
-    // FOR THE RENDERER
+    // FOR THE RENDERER AND JADE
     // --------------------------------------------------
 
     public FluidStack stored() {
@@ -254,6 +262,16 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
     /** How much it has cooled, from 0 to 1. */
     public float cooled() {
         return time == 0 ? 0 : Math.min(1, (float) cooling / time);
+    }
+
+    /** How much it takes for what it makes, in millibuckets. 0 while it is empty. */
+    public int needed() {
+        return amount;
+    }
+
+    /** Ticks until it is done, or 0 if it isn't cooling. */
+    public int coolingLeft() {
+        return cooling == 0 ? 0 : Math.max(0, time - cooling);
     }
 
     public @Nullable Direction pouring() {
@@ -315,8 +333,9 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
     /** Keep what it is set to make. */
     @Override
     public void wrenched(ItemStack stack, CompoundTag data) {
-        if (getBlockState().getValue(CastingBlock.ALTERNATE)) {
-            stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(CastingBlock.ALTERNATE, getBlockState()));
+        if (getBlockState() != getBlockState().getBlock().defaultBlockState()) {
+            stack.set(DataComponents.BLOCK_STATE, isBasin() ? BlockItemStateProperties.EMPTY.with(CastingBlock.ALTERNATE, getBlockState())
+                    : BlockItemStateProperties.EMPTY.with(CastingBlock.CAST, getBlockState()));
         }
     }
 }

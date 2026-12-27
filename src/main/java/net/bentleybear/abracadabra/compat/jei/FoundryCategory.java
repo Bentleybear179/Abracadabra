@@ -30,7 +30,7 @@ final class FoundryCategory extends AbstractRecipeCategory<FoundryCategory.Work>
     }
 
     static List<Work> all() {
-        return Foundry.metals().stream().flatMap(metal -> metal.items().keySet().stream().filter(form -> !metal.items().get(form).isEmpty())
+        return Foundry.metals().stream().flatMap(metal -> metal.items().keySet().stream().filter(form -> form.melts() && !metal.items().get(form).isEmpty())
                 .map(form -> new Work(metal, form))).toList();
     }
 

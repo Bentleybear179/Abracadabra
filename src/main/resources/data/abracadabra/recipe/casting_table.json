@@ -3,10 +3,10 @@
   "category": "misc",
   "key": {
     "n": "abracadabra:seared_brick",
-    "s": "minecraft:smooth_stone_slab"
+    "c": "abracadabra:blank_cast"
   },
   "pattern": [
-    "nsn",
+    "ncn",
     "n n"
   ],
   "result": {

@@ -2,7 +2,6 @@ package net.bentleybear.abracadabra.machine;
 
 import java.util.Arrays;
 
-import net.bentleybear.abracadabra.casting.CastingEntity;
 import net.bentleybear.abracadabra.casting.SpoutBlock;
 import net.bentleybear.abracadabra.fluid.ModFluids;
 
@@ -105,7 +104,8 @@ class FoundryEntity extends MachineBlockEntity {
     @Override
     protected void tick(ServerLevel level) {
         metals().settle();
-        if (isActive()) pour(level);
+        // The redstone setting is for the fire. The spouts have their own.
+        pour(level);
         boolean any = false;
         boolean melted = false;
         // Found out once a tick, and only if there is something to melt.
@@ -155,14 +155,9 @@ class FoundryEntity extends MachineBlockEntity {
         return soulLava ? Foundry.SOUL_LAVA_SPEED : 1;
     }
 
-    /** Through every spout, into what is under it. */
     private void pour(ServerLevel level) {
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            BlockPos under = worldPosition.relative(side).below();
-            if (moltenTank.getAmountAsInt(0) == 0) return;
-            if (level.isLoaded(under) && SpoutBlock.isAt(level, worldPosition, side) && level.getBlockEntity(under) instanceof CastingEntity casting) {
-                casting.pour(moltenTank, POUR, side.getOpposite());
-            }
+            if (level.isLoaded(worldPosition.relative(side))) SpoutBlock.pour(level, worldPosition, side, moltenTank, POUR);
         }
     }
 

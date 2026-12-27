@@ -54,6 +54,9 @@ public final class Casting {
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F, 6.0F).sound(BlockSoundSets.DEEPSLATE_BRICKS));
     public static final DeferredItem<BlockItem> SEARED_BRICKS_ITEM = ModItems.ITEMS.registerSimpleBlockItem("seared_bricks", SEARED_BRICKS);
 
+    /** Goes on a Casting Table, which can turn it into any cast. */
+    public static final DeferredItem<Item> BLANK_CAST = ModItems.ITEMS.registerItem("blank_cast", Item::new);
+
     public static final DeferredBlock<SpoutBlock> SPOUT = ModBlocks.BLOCKS.registerBlock("spout", SpoutBlock::new,
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.0F).sound(BlockSoundSets.DEEPSLATE_BRICKS).noOcclusion());
     public static final DeferredItem<BlockItem> SPOUT_ITEM = ModItems.ITEMS.registerSimpleBlockItem("spout", SPOUT);
@@ -65,7 +68,7 @@ public final class Casting {
             ModBlocks.BLOCK_ENTITIES.register("casting", () -> new BlockEntityType<>(CastingEntity::new, TABLE.get(), BASIN.get()));
 
     private static DeferredBlock<CastingBlock> block(String name, boolean basin) {
-        return ModBlocks.BLOCKS.registerBlock(name, properties -> new CastingBlock(basin, properties),
+        return ModBlocks.BLOCKS.registerBlock(name, properties -> basin ? new CastingBlock(true, properties) : new CastingBlock.Table(properties),
                 () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F).sound(BlockSoundSets.DEEPSLATE_BRICKS).noOcclusion());
     }
 
