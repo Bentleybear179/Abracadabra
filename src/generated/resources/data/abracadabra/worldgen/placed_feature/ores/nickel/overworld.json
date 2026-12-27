@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_nickel",
+  "feature": "abracadabra:overworld/ore_nickel",
   "placement": [
     {
       "type": "minecraft:count",

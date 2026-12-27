@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_tin",
+  "feature": "abracadabra:overworld/ore_tin",
   "placement": [
     {
       "type": "minecraft:count",

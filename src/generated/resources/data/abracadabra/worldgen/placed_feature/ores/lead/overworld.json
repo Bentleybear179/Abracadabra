@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_lead",
+  "feature": "abracadabra:overworld/ore_lead",
   "placement": [
     {
       "type": "minecraft:count",

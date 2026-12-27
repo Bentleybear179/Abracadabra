@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_sapphire",
+  "feature": "abracadabra:overworld/ore_sapphire",
   "placement": [
     {
       "type": "minecraft:count",

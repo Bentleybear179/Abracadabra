@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_uranium",
+  "feature": "abracadabra:overworld/ore_uranium",
   "placement": [
     {
       "type": "minecraft:count",

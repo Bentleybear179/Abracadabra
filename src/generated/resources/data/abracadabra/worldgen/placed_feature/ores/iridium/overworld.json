@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_iridium",
+  "feature": "abracadabra:overworld/ore_iridium",
   "placement": [
     {
       "type": "minecraft:count",

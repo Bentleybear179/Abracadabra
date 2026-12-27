@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_fluorite",
+  "feature": "abracadabra:overworld/ore_fluorite",
   "placement": [
     {
       "type": "minecraft:count",

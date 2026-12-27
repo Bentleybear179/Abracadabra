@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_peridot",
+  "feature": "abracadabra:overworld/ore_peridot",
   "placement": [
     {
       "type": "minecraft:count",

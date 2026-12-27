@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_ruby",
+  "feature": "abracadabra:overworld/ore_ruby",
   "placement": [
     {
       "type": "minecraft:count",

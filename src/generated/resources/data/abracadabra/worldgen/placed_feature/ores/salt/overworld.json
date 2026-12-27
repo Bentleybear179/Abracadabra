@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_salt",
+  "feature": "abracadabra:overworld/ore_salt",
   "placement": [
     {
       "type": "minecraft:count",
