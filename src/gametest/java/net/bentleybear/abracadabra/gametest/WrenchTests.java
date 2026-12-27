@@ -190,6 +190,7 @@ final class WrenchTests {
         add("wrench_gives_plain_item_for_untouched", helper -> {
             ServerPlayer player = sneaking(helper);
             List<Block> blocks = new ArrayList<>(List.of(ModBlocks.PLANT_POT.get()));
+            blocks.addAll(net.bentleybear.abracadabra.casting.Casting.blocks());
             for (MachineType type : MachineType.values()) blocks.add(Machines.block(type));
             for (FurnaceTier tier : FurnaceTier.values()) blocks.add(Furnaces.block(tier));
             for (Block block : blocks) {

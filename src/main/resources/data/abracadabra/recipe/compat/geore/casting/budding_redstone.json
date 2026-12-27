@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "geore"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "geore:budding_redstone"
+    }
+  ],
+  "type": "abracadabra:casting",
+  "ingredient": "abracadabra:sand_1x",
+  "metal": "redstone",
+  "amount": 900,
+  "result": {
+    "id": "geore:budding_redstone"
+  },
+  "time": 240
+}

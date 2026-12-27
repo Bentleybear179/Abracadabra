@@ -8,7 +8,7 @@ import net.bentleybear.abracadabra.buildinggadgets.client.screen.TemplateManager
 import net.bentleybear.abracadabra.buildinggadgets.common.blockentities.RenderBlockBE;
 import net.bentleybear.abracadabra.buildinggadgets.common.containers.TemplateManagerContainer;
 import net.minecraft.client.particle.ParticleProvider;
-import net.bentleybear.abracadabra.client.MachineAreaRenderer;
+import net.bentleybear.abracadabra.client.MachineRenderer;
 import net.bentleybear.abracadabra.client.WandClient;
 import net.bentleybear.abracadabra.gadget.EclipseGateBlockEntity;
 import net.bentleybear.abracadabra.client.FurnaceScreen;
@@ -37,6 +37,8 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BrushableBlockRenderer;
 import net.bentleybear.abracadabra.block.entity.PlantPotBlockEntity;
+import net.bentleybear.abracadabra.casting.CastingEntity;
+import net.bentleybear.abracadabra.client.CastingRenderer;
 import net.bentleybear.abracadabra.client.PlantPotRenderer;
 import net.bentleybear.abracadabra.client.PlantPotScreen;
 import net.bentleybear.abracadabra.block.PlantPotMenu;
@@ -93,6 +95,8 @@ public class AbracadabraClient {
                 () -> (BlockEntityRendererProvider<BrushableBlockEntity, BrushableBlockRenderState>) BrushableBlockRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("plant_pot",
                 () -> (BlockEntityRendererProvider<PlantPotBlockEntity, PlantPotRenderer.State>) PlantPotRenderer::new);
+        BLOCK_ENTITY_RENDERERS.register("casting",
+                () -> (BlockEntityRendererProvider<CastingEntity, CastingRenderer.State>) CastingRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("renderblock",
                 () -> (BlockEntityRendererProvider<RenderBlockBE, RenderBlockBERState>) RenderBlockBER::new);
         PARTICLES.register("itemflowparticle", () -> ItemFlowParticle.FACTORY);
@@ -100,7 +104,7 @@ public class AbracadabraClient {
         MENU_SCREENS.register("templatemanager",
                 () -> (MenuScreens.ScreenConstructor<TemplateManagerContainer, TemplateManagerGUI>) TemplateManagerGUI::new);
         BLOCK_ENTITY_RENDERERS.register("machine",
-                () -> (BlockEntityRendererProvider<MachineBlockEntity, MachineAreaRenderer.State>) MachineAreaRenderer::new);
+                () -> (BlockEntityRendererProvider<MachineBlockEntity, MachineRenderer.State>) MachineRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("eclipse_gate",
                 () -> (BlockEntityRendererProvider<EclipseGateBlockEntity, WandClient.EclipseGateRenderer.State>) WandClient.EclipseGateRenderer::new);
         MENU_SCREENS.register("machine",

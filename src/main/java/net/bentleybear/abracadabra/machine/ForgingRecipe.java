@@ -30,7 +30,7 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A recipe of the Forger: one to three ingredients, in any slots, maybe a fluid, and what they become. {@code energy}
+ * A recipe of the Forger: one to three ingredients, in any slots, maybe a fluid and a molten metal, and what they become. {@code energy}
  * is the FE it takes in all, {@code time} the ticks and the fluid's {@code amount} the millibuckets. In a data pack:
  *
  * <pre>
@@ -41,19 +41,23 @@ import org.jspecify.annotations.Nullable;
  *     { "ingredient": "#c:gems/diamond" }
  *   ],
  *   "fluid": { "ingredient": "#c:experience", "amount": 1000 },
+ *   "molten": { "ingredient": "abracadabra:molten_vibranium", "amount": 500 },
  *   "result": { "id": "minecraft:budding_amethyst", "count": 1 },
  *   "energy": 100000,
  *   "time": 200
  * }
  * </pre>
+ *
+ * The two fluids have a tank each. What is in the fluid tag {@code abracadabra:molten} only goes with "molten", and
+ * anything else only with "fluid".
  */
-public record ForgingRecipe(List<SizedIngredient> ingredients, Optional<SizedFluidIngredient> fluid, ItemStackTemplate result, int energy,
-                            int time) implements Recipe<ForgingRecipe.Input> {
+public record ForgingRecipe(List<SizedIngredient> ingredients, Optional<SizedFluidIngredient> fluid, Optional<SizedFluidIngredient> molten,
+                            ItemStackTemplate result, int energy, int time) implements Recipe<ForgingRecipe.Input> {
 
     public static final int MAX_INGREDIENTS = 3;
 
-    /** The items in the input slots, empty ones included, and what is in the tank. */
-    public record Input(List<ItemStack> items, FluidStack fluid) implements RecipeInput {
+    /** The items in the input slots, empty ones included, and what is in the tanks. */
+    public record Input(List<ItemStack> items, FluidStack fluid, FluidStack molten) implements RecipeInput {
 
         @Override
         public ItemStack getItem(int index) {
@@ -66,10 +70,13 @@ public record ForgingRecipe(List<SizedIngredient> ingredients, Optional<SizedFlu
         }
     }
 
+    private static final Codec<SizedFluidIngredient> FLUID_CODEC = SizedFluidIngredient.CODEC.validate(fluid -> fluid.amount() <= MachineBlockEntity.TANK_CAPACITY
+            ? DataResult.success(fluid) : DataResult.error(() -> "The Forger only holds " + MachineBlockEntity.TANK_CAPACITY + " mB"));
+
     public static final MapCodec<ForgingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             SizedIngredient.NESTED_CODEC.listOf(1, MAX_INGREDIENTS).fieldOf("ingredients").forGetter(ForgingRecipe::ingredients),
-            SizedFluidIngredient.CODEC.validate(fluid -> fluid.amount() <= MachineBlockEntity.TANK_CAPACITY ? DataResult.success(fluid)
-                    : DataResult.error(() -> "The Forger only holds " + MachineBlockEntity.TANK_CAPACITY + " mB")).optionalFieldOf("fluid").forGetter(ForgingRecipe::fluid),
+            FLUID_CODEC.optionalFieldOf("fluid").forGetter(ForgingRecipe::fluid),
+            FLUID_CODEC.optionalFieldOf("molten").forGetter(ForgingRecipe::molten),
             ItemStackTemplate.CODEC.fieldOf("result").forGetter(ForgingRecipe::result),
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("energy", 100_000).forGetter(ForgingRecipe::energy),
             // The screen gets it as a short.
@@ -79,6 +86,7 @@ public record ForgingRecipe(List<SizedIngredient> ingredients, Optional<SizedFlu
     public static final StreamCodec<RegistryFriendlyByteBuf, ForgingRecipe> STREAM_CODEC = StreamCodec.composite(
             SizedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_INGREDIENTS)), ForgingRecipe::ingredients,
             ByteBufCodecs.optional(SizedFluidIngredient.STREAM_CODEC), ForgingRecipe::fluid,
+            ByteBufCodecs.optional(SizedFluidIngredient.STREAM_CODEC), ForgingRecipe::molten,
             ItemStackTemplate.STREAM_CODEC, ForgingRecipe::result,
             ByteBufCodecs.VAR_INT, ForgingRecipe::energy,
             ByteBufCodecs.VAR_INT, ForgingRecipe::time,
@@ -88,6 +96,7 @@ public record ForgingRecipe(List<SizedIngredient> ingredients, Optional<SizedFlu
     int @Nullable [] slots(Input input) {
         if (input.items().stream().filter(stack -> !stack.isEmpty()).count() != ingredients.size()) return null;
         if (fluid.isPresent() && !fluid.get().test(input.fluid())) return null;
+        if (molten.isPresent() && !molten.get().test(input.molten())) return null;
         int[] slots = new int[ingredients.size()];
         return assign(input, slots, 0) ? slots : null;
     }
@@ -109,7 +118,7 @@ public record ForgingRecipe(List<SizedIngredient> ingredients, Optional<SizedFlu
         return ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(stack));
     }
 
-    /** Whether a fluid, in any amount, is part of this. */
+    /** Whether a fluid that isn't molten metal, in any amount, is part of this. */
     boolean uses(FluidStack stack) {
         return fluid.isPresent() && fluid.get().ingredient().test(stack);
     }

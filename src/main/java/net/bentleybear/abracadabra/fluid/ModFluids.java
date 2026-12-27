@@ -36,7 +36,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Molten allthemodium, vibranium and unobtainium, and soul lava. */
+/** The molten metals and diamond, soul lava, experience and time fluid. */
 public final class ModFluids {
 
     private ModFluids() {
@@ -64,6 +64,80 @@ public final class ModFluids {
             create("molten_vibranium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_GREEN, false, FogType.LAVA);
     public static final Definition MOLTEN_UNOBTAINIUM =
             create("molten_unobtainium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_PURPLE, false, FogType.LAVA);
+    public static final Definition MOLTEN_IRON =
+            create("molten_iron", 8, ParticleTypes.DRIPPING_HONEY, MapColor.METAL, false, FogType.LAVA);
+    public static final Definition MOLTEN_DIAMOND =
+            create("molten_diamond", 8, ParticleTypes.DRIPPING_HONEY, MapColor.DIAMOND, false, FogType.LAVA);
+    public static final Definition MOLTEN_GOLD =
+            create("molten_gold", 8, ParticleTypes.DRIPPING_HONEY, MapColor.GOLD, false, FogType.LAVA);
+    public static final Definition MOLTEN_COPPER =
+            create("molten_copper", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_ORANGE, false, FogType.LAVA);
+    public static final Definition MOLTEN_NETHERITE =
+            create("molten_netherite", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_BLACK, false, FogType.LAVA);
+    public static final Definition MOLTEN_URANIUM =
+            create("molten_uranium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_GREEN, false, FogType.LAVA);
+    public static final Definition MOLTEN_OSMIUM =
+            create("molten_osmium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_BLUE, false, FogType.LAVA);
+    public static final Definition MOLTEN_STEEL =
+            create("molten_steel", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_GRAY, false, FogType.LAVA);
+    public static final Definition MOLTEN_ALUMINUM =
+            create("molten_aluminum", 8, ParticleTypes.DRIPPING_HONEY, MapColor.METAL, false, FogType.LAVA);
+    public static final Definition MOLTEN_IRIDIUM =
+            create("molten_iridium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.QUARTZ, false, FogType.LAVA);
+    public static final Definition MOLTEN_LEAD =
+            create("molten_lead", 8, ParticleTypes.DRIPPING_HONEY, MapColor.TERRACOTTA_BLUE, false, FogType.LAVA);
+    public static final Definition MOLTEN_NICKEL =
+            create("molten_nickel", 8, ParticleTypes.DRIPPING_HONEY, MapColor.SAND, false, FogType.LAVA);
+    public static final Definition MOLTEN_PLATINUM =
+            create("molten_platinum", 8, ParticleTypes.DRIPPING_HONEY, MapColor.SNOW, false, FogType.LAVA);
+    public static final Definition MOLTEN_SILVER =
+            create("molten_silver", 8, ParticleTypes.DRIPPING_HONEY, MapColor.METAL, false, FogType.LAVA);
+    public static final Definition MOLTEN_TIN =
+            create("molten_tin", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_BLUE, false, FogType.LAVA);
+    public static final Definition MOLTEN_ZINC =
+            create("molten_zinc", 8, ParticleTypes.DRIPPING_HONEY, MapColor.CLAY, false, FogType.LAVA);
+    public static final Definition MOLTEN_BRASS =
+            create("molten_brass", 8, ParticleTypes.DRIPPING_HONEY, MapColor.GOLD, false, FogType.LAVA);
+    public static final Definition MOLTEN_BRONZE =
+            create("molten_bronze", 8, ParticleTypes.DRIPPING_HONEY, MapColor.TERRACOTTA_YELLOW, false, FogType.LAVA);
+    public static final Definition MOLTEN_CONSTANTAN =
+            create("molten_constantan", 8, ParticleTypes.DRIPPING_HONEY, MapColor.SAND, false, FogType.LAVA);
+    public static final Definition MOLTEN_ELECTRUM =
+            create("molten_electrum", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_YELLOW, false, FogType.LAVA);
+    public static final Definition MOLTEN_ENDERIUM =
+            create("molten_enderium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_CYAN, false, FogType.LAVA);
+    public static final Definition MOLTEN_INVAR =
+            create("molten_invar", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_GRAY, false, FogType.LAVA);
+    public static final Definition MOLTEN_LUMIUM =
+            create("molten_lumium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_YELLOW, false, FogType.LAVA);
+    public static final Definition MOLTEN_SIGNALUM =
+            create("molten_signalum", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_ORANGE, false, FogType.LAVA);
+    public static final Definition MOLTEN_UNOBTAINIUM_ALLTHEMODIUM_ALLOY =
+            create("molten_unobtainium_allthemodium_alloy", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_PINK, false, FogType.LAVA);
+    public static final Definition MOLTEN_UNOBTAINIUM_VIBRANIUM_ALLOY =
+            create("molten_unobtainium_vibranium_alloy", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_PURPLE, false, FogType.LAVA);
+    public static final Definition MOLTEN_VIBRANIUM_ALLTHEMODIUM_ALLOY =
+            create("molten_vibranium_allthemodium_alloy", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_GREEN, false, FogType.LAVA);
+    public static final Definition MOLTEN_EMERALD =
+            create("molten_emerald", 8, ParticleTypes.DRIPPING_HONEY, MapColor.EMERALD, false, FogType.LAVA);
+    public static final Definition MOLTEN_LAPIS =
+            create("molten_lapis", 8, ParticleTypes.DRIPPING_HONEY, MapColor.LAPIS, false, FogType.LAVA);
+    public static final Definition MOLTEN_REDSTONE =
+            create("molten_redstone", 8, ParticleTypes.DRIPPING_HONEY, MapColor.FIRE, false, FogType.LAVA);
+    public static final Definition MOLTEN_QUARTZ =
+            create("molten_quartz", 8, ParticleTypes.DRIPPING_HONEY, MapColor.QUARTZ, false, FogType.LAVA);
+    public static final Definition MOLTEN_DEBRIS =
+            create("molten_debris", 8, ParticleTypes.DRIPPING_HONEY, MapColor.TERRACOTTA_BROWN, false, FogType.LAVA);
+    public static final Definition MOLTEN_COAL =
+            create("molten_coal", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_BLACK, false, FogType.LAVA);
+    public static final Definition MOLTEN_GLOWSTONE =
+            create("molten_glowstone", 8, ParticleTypes.DRIPPING_HONEY, MapColor.SAND, false, FogType.LAVA);
+    public static final Definition MOLTEN_RUBY =
+            create("molten_ruby", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_RED, false, FogType.LAVA);
+    public static final Definition MOLTEN_SAPPHIRE =
+            create("molten_sapphire", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_BLUE, false, FogType.LAVA);
+    public static final Definition MOLTEN_CERTUS_QUARTZ =
+            create("molten_certus_quartz", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_BLUE, false, FogType.LAVA);
     /** Experience from an Experience Holder. Other mods' experience is as good; see the tag c:experience. */
     public static final Definition LIQUID_EXPERIENCE =
             create("liquid_experience", 5, ParticleTypes.HAPPY_VILLAGER, MapColor.COLOR_LIGHT_GREEN, false, FogType.WATER);

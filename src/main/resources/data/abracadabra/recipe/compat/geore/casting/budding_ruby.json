@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "geore"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "geore:budding_ruby"
+    }
+  ],
+  "type": "abracadabra:casting",
+  "ingredient": "abracadabra:sand_1x",
+  "metal": "ruby",
+  "amount": 900,
+  "result": {
+    "id": "geore:budding_ruby"
+  },
+  "time": 240
+}

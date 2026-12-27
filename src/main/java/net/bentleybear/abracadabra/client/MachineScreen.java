@@ -1,5 +1,7 @@
 package net.bentleybear.abracadabra.client;
 
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.minecraft.world.item.ItemStack;
@@ -8,6 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.util.Util;
 import net.minecraft.core.Holder;
 import net.bentleybear.abracadabra.machine.ForgingRecipe;
+import net.bentleybear.abracadabra.machine.Foundry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -68,8 +71,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (JEI) lines.add(Component.translatable("screen.abracadabra.show_recipes").withStyle(ChatFormatting.DARK_AQUA));
     }
 
-    /** Where the Forger's arrow is, from the screen's corner. */
-    public Rect2i forgerArrow() {
+    /** What shows the recipes when clicked, from the screen's corner: the Forger's arrow or the Foundry's tank. */
+    public Rect2i recipesArea() {
+        if (type == MachineType.FOUNDRY) {
+            // With more than one metal, a click on another than the one at the bottom moves it there.
+            List<TankLayer> layers = tankLayers();
+            int height = layers.size() > 1 ? layers.getFirst().height + 1 : BAR_HEIGHT;
+            return new Rect2i(MachineMenu.FOUNDRY_TANK_X, MachineMenu.PANEL_Y + 5 + BAR_HEIGHT - height, MachineMenu.FOUNDRY_TANK_WIDTH, height);
+        }
         return new Rect2i(menu.left() + ARROW_X, MachineMenu.PANEL_Y + ARROW_Y, 24, 16);
     }
 
@@ -98,8 +107,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int offsetY = type == MachineType.ADVANCED_DROPPER ? 12 : 27;
         return switch (setting) {
             case REDSTONE -> switch (type) {
-                case FORGER -> new Spot(138, 62);
-                case SIMPLE_BLOCK_BREAKER, SIMPLE_BLOCK_PLACER, SIMPLE_CLICKER, SIMPLE_DROPPER, FUEL_GENERATOR, LAVA_GENERATOR -> new Spot(104, 38);
+                case FORGER -> new Spot(152, 62);
+                case FOUNDRY -> new Spot(119, 72);
+                case SIMPLE_BLOCK_BREAKER, SIMPLE_BLOCK_PLACER, SIMPLE_CLICKER, SIMPLE_DROPPER -> new Spot(104, 38);
                 case SIMPLE_SWAPPER -> new Spot(124, 38);
                 default -> new Spot(134, 62);
             };
@@ -171,8 +181,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     protected void init() {
         super.init();
         if (type == MachineType.FORGER && ForgerRecipes.all.size() > 1) {
-            addRenderableWidget(new RecipeButton(screenX(65), screenY(62), -1));
-            addRenderableWidget(new RecipeButton(screenX(83), screenY(62), 1));
+            addRenderableWidget(new RecipeButton(screenX(76), screenY(62), -1));
+            addRenderableWidget(new RecipeButton(screenX(94), screenY(62), 1));
         }
         for (int i = 0; i < type.settings.size(); i++) {
             MachineSetting setting = type.settings.get(i);
@@ -196,7 +206,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     private static final Identifier ARROW = Identifier.withDefaultNamespace("textures/gui/container/furnace.png");
     private static final Identifier ARROW_PROGRESS = Identifier.withDefaultNamespace("container/furnace/burn_progress");
-    private static final int ARROW_X = 107;
+    private static final int ARROW_X = 124;
     private static final int ARROW_Y = 39;
 
     private int shownRecipe;
@@ -255,13 +265,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return ghosts;
     }
 
-    /** The fluid the shown recipe needs. A tag shows its fluids in turn. */
-    private FluidStack shownFluid() {
+    /** The fluid or molten metal the shown recipe needs. A tag shows its fluids in turn. */
+    private FluidStack shownFluid(boolean molten) {
         ForgingRecipe recipe = type == MachineType.FORGER ? shownRecipe() : null;
-        if (recipe == null || recipe.fluid().isEmpty()) return FluidStack.EMPTY;
-        List<Holder<Fluid>> fluids = recipe.fluid().get().ingredient().fluids();
+        SizedFluidIngredient wanted = recipe == null ? null : (molten ? recipe.molten() : recipe.fluid()).orElse(null);
+        if (wanted == null) return FluidStack.EMPTY;
+        List<Holder<Fluid>> fluids = wanted.ingredient().fluids();
         return fluids.isEmpty() ? FluidStack.EMPTY
-                : new FluidStack(fluids.get((int) (Util.getMillis() / 1000 % fluids.size())), recipe.fluid().get().amount());
+                : new FluidStack(fluids.get((int) (Util.getMillis() / 1000 % fluids.size())), wanted.amount());
     }
 
     private static Component needs(FluidStack fluid) {
@@ -274,13 +285,131 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         graphics.fill(x, y, x + 16, y + 16, 0x908B8B8B);
     }
 
-    private void forger(GuiGraphicsExtractor graphics) {
-        int x = screenX(ARROW_X);
-        int y = screenY(ARROW_Y);
+    private void arrow(GuiGraphicsExtractor graphics, int x, int y) {
         graphics.blit(GuiPipeline.TEXTURED, ARROW, x, y, 79, 34, 24, 16, 256, 256);
         int width = menu.forgingTime() == 0 ? 0 : Math.min(24, (24 * menu.forgingProgress() + menu.forgingTime() - 1) / menu.forgingTime());
         if (width > 0) graphics.blitSprite(GuiPipeline.TEXTURED, ARROW_PROGRESS, 24, 16, 0, 0, x, y, width, 16);
+    }
 
+    /** How far it is, or null if it isn't making anything. */
+    private @Nullable Component progress() {
+        return menu.forgingTime() == 0 ? null : Component.translatable("screen.abracadabra.forger.progress", 100 * menu.forgingProgress() / menu.forgingTime());
+    }
+
+    /** A metal in the Foundry's tank, with where it is from the tank's top. */
+    private record TankLayer(FluidStack fluid, int top, int height) {
+        boolean isBottom() {
+            return top + height == 71;
+        }
+    }
+
+    /** High enough to click on. */
+    private static final int LEAST_LAYER = 5;
+
+    /** From the bottom. */
+    private List<TankLayer> tankLayers() {
+        List<MachineMenu.Layer> metals = menu.layers();
+        int[] heights = new int[metals.size()];
+        int total = 0;
+        for (int i = 0; i < heights.length; i++) {
+            int height = filled(metals.get(i).amount(), MachineBlockEntity.TANK_CAPACITY);
+            total += heights[i] = heights.length > 1 ? Math.max(LEAST_LAYER, height) : height;
+        }
+        // The highest ones make room for the ones that are shown higher than they are.
+        for (; total > 70; total--) {
+            int highest = 0;
+            for (int i = 1; i < heights.length; i++) if (heights[i] > heights[highest]) highest = i;
+            heights[highest]--;
+        }
+        List<TankLayer> layers = new ArrayList<>();
+        int top = 71;
+        for (int i = 0; i < heights.length; i++) {
+            top -= heights[i];
+            layers.add(new TankLayer(new FluidStack(metals.get(i).fluid(), metals.get(i).amount()), top, heights[i]));
+        }
+        return layers;
+    }
+
+    /** The metal at a place on the screen, or null. */
+    private @Nullable TankLayer layerAt(double mouseX, double mouseY) {
+        double x = mouseX - leftPos - MachineMenu.FOUNDRY_TANK_X;
+        double y = mouseY - screenY(5);
+        if (type != MachineType.FOUNDRY || x < 0 || x >= MachineMenu.FOUNDRY_TANK_WIDTH) return null;
+        for (TankLayer layer : tankLayers()) if (y >= layer.top && y < layer.top + layer.height) return layer;
+        return null;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        TankLayer layer = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? layerAt(event.x(), event.y()) : null;
+        if (layer != null && !layer.isBottom()) {
+            AbstractButton.playButtonClickSound(minecraft.getSoundManager());
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MachineMenu.toBottomId(layer.fluid.getFluid()));
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    /** The wide tank for what has melted, and the heat of each item behind it. */
+    private void foundry(GuiGraphicsExtractor graphics) {
+        for (int i = 0; i < type.fluidSlot(); i++) {
+            Slot slot = menu.slots.get(i);
+            int height = (16 * menu.heat(i) + 99) / 100;
+            if (!slot.hasItem() || height == 0) continue;
+            int bottom = topPos + slot.y + 16;
+            graphics.fillGradient(leftPos + slot.x, bottom - height, leftPos + slot.x + 16, bottom, 0xFFFFB030, 0xFFD8480C);
+        }
+
+        int x = leftPos + MachineMenu.FOUNDRY_TANK_X;
+        int y = screenY(5);
+        int width = MachineMenu.FOUNDRY_TANK_WIDTH;
+        graphics.fill(x, y, x + width, y + BAR_HEIGHT, 0xFFFFFFFF);
+        graphics.fill(x, y, x + width - 1, y + BAR_HEIGHT - 1, 0xFF373737);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + BAR_HEIGHT - 1, 0xFF8B8B8B);
+        List<TankLayer> layers = tankLayers();
+        TankLayer hovered = layerAt(graphics.mouseX(), graphics.mouseY());
+        for (TankLayer layer : layers) {
+            fluid(graphics, layer.fluid, x + 1, y + layer.top + layer.height, width - 2, layer.height);
+            if (!layer.isBottom()) {
+                graphics.fill(x + 1, y + layer.top + layer.height - 1, x + width - 1, y + layer.top + layer.height, 0x80000000);
+                if (hovered != null && hovered.top == layer.top) graphics.fill(x + 1, y + layer.top, x + width - 1, y + layer.top + layer.height, 0x50FFFFFF);
+            }
+        }
+        // A line for each bucket, longer for every other one.
+        for (int bucket = 1; bucket < 8; bucket++) {
+            int lineY = y + 71 - 70 * bucket / 8;
+            int length = bucket % 2 == 0 ? 10 : 6;
+            graphics.fill(x + 1, lineY, x + 1 + length, lineY + 1, 0xFF373737);
+            graphics.fill(x + width - 1 - length, lineY, x + width - 1, lineY + 1, 0xFF373737);
+        }
+        if (!hovering(graphics, x, y, width, BAR_HEIGHT)) return;
+        List<Component> lines = new ArrayList<>();
+        int total = layers.stream().mapToInt(layer -> layer.fluid.getAmount()).sum();
+        if (hovered == null) {
+            lines.add(Component.translatable("screen.abracadabra.machine_fluid", Component.translatable("screen.abracadabra." + (total == 0 ? "machine_no_molten" : "foundry.total")),
+                    number(total), number(MachineBlockEntity.TANK_CAPACITY)));
+        } else {
+            int amount = hovered.fluid.getAmount();
+            lines.add(Component.translatable("screen.abracadabra.foundry.layer", hovered.fluid.getHoverName(), number(amount)));
+            Foundry.Metal metal = Foundry.metal(hovered.fluid.getFluid());
+            if (metal != null) {
+                Component ingot = new ItemStack(metal.items().get(Foundry.Form.INGOT).getFirst()).getHoverName();
+                lines.add(Component.translatable("screen.abracadabra.foundry.ingots", number(amount / metal.amount(Foundry.Form.INGOT)), ingot).withStyle(ChatFormatting.GRAY));
+            }
+            if (layers.size() > 1) {
+                boolean next = hovered.isBottom();
+                lines.add(Component.translatable("screen.abracadabra.foundry." + (next ? "next" : "to_bottom")).withStyle(next ? ChatFormatting.GRAY : ChatFormatting.AQUA));
+            }
+        }
+        // Where a click shows them, see recipesArea.
+        if (layers.size() < 2 || hovered != null && hovered.isBottom()) recipeHint(lines);
+        graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
+    }
+
+    private void forger(GuiGraphicsExtractor graphics) {
+        int x = screenX(ARROW_X);
+        int y = screenY(ARROW_Y);
+        arrow(graphics, x, y);
         ItemStack[] ghosts = ghosts();
         for (int i = 0; i < ghosts.length; i++) {
             if (ghosts[i] == null) continue;
@@ -295,15 +424,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
         if (!hovering(graphics, x, y, 24, 16)) return;
         List<Component> lines = new ArrayList<>();
-        if (menu.forgingTime() > 0) {
-            lines.add(Component.translatable("screen.abracadabra.forger.progress", 100 * menu.forgingProgress() / menu.forgingTime()));
-        }
+        Component progress = progress();
+        if (progress != null) lines.add(progress);
         ForgingRecipe recipe = shownRecipe();
         if (recipe != null) {
             lines.add(recipe.result().create().getHoverName().copy().withStyle(ChatFormatting.GOLD));
             lines.add(Component.translatable("screen.abracadabra.forger.cost", number(recipe.energy()), (recipe.time() + 19) / 20).withStyle(ChatFormatting.GRAY));
-            FluidStack fluid = shownFluid();
-            if (!fluid.isEmpty()) lines.add(needs(fluid));
+            for (boolean molten : new boolean[] {false, true}) {
+                FluidStack fluid = shownFluid(molten);
+                if (!fluid.isEmpty()) lines.add(needs(fluid));
+            }
             recipeHint(lines);
         }
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
@@ -460,13 +590,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         panel(graphics, leftPos, topPos + MachineMenu.PANEL_Y, imageWidth, MachineMenu.PANEL_HEIGHT);
         for (Slot slot : menu.slots) {
             graphics.blit(GuiPipeline.TEXTURED, SLOT, leftPos + slot.x - 1, topPos + slot.y - 1, slotPicture(slot), 0, 18, 18, 256, 256);
-            if (slot.index == type.fluidSlot() && !slot.hasItem()) faint(graphics, new ItemStack(Items.BUCKET), leftPos + slot.x, topPos + slot.y);
+            if (type.isFluidSlot(slot.index) && !slot.hasItem()) faint(graphics, new ItemStack(Items.BUCKET), leftPos + slot.x, topPos + slot.y);
         }
         if (type == MachineType.FUEL_GENERATOR) flame(graphics);
         if (type == MachineType.FORGER) forger(graphics);
+        if (type == MachineType.FOUNDRY) foundry(graphics);
         if (type == MachineType.EXPERIENCE_HOLDER) experience(graphics);
         if (type.hasEnergy()) powerBar(graphics);
-        if (type.hasFluid()) fluidBar(graphics);
+        if (type.hasFluid()) fluidBar(graphics, fluidBarX(), menu.fluid(), menu.fluidAmount(), shownFluid(false),
+                type == MachineType.FOUNDRY ? "foundry.no_fuel" : "machine_no_fluid");
+        if (type == MachineType.FORGER) fluidBar(graphics, leftPos + menu.moltenBarX(), menu.molten(), menu.moltenAmount(), shownFluid(true), "machine_no_molten");
         light(graphics);
     }
 
@@ -482,9 +615,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         };
     }
 
+    /** In the middle, between the slots. */
     private void flame(GuiGraphicsExtractor graphics) {
         int x = screenX(79);
-        int y = screenY(56);
+        int y = screenY(38);
         graphics.blit(GuiPipeline.TEXTURED, SLOT, x, y, 0, 18, 18, 18, 256, 256);
         if (menu.fullBurnTime() == 0) return;
         int height = Math.min(18, (18 * menu.burnTime() + menu.fullBurnTime() - 1) / menu.fullBurnTime());
@@ -536,38 +670,36 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
 
-    private void fluidBar(GuiGraphicsExtractor graphics) {
-        int x = fluidBarX();
+    private void fluidBar(GuiGraphicsExtractor graphics, int x, Fluid stored, int amount, FluidStack wanted, String none) {
         int y = screenY(5);
-        int amount = menu.fluidAmount();
         graphics.blit(GuiPipeline.TEXTURED, FLUID_BAR, x, y, 0, 0, BAR_WIDTH, BAR_HEIGHT, 36, 72);
-        FluidStack fluid = amount == 0 ? FluidStack.EMPTY : new FluidStack(menu.fluid(), amount);
-        if (!fluid.isEmpty()) fluid(graphics, fluid, x + 1, y + 71, filled(amount, MachineBlockEntity.TANK_CAPACITY));
-        FluidStack wanted = shownFluid();
+        FluidStack fluid = amount == 0 ? FluidStack.EMPTY : new FluidStack(stored, amount);
+        if (!fluid.isEmpty()) fluid(graphics, fluid, x + 1, y + 71, 16, filled(amount, MachineBlockEntity.TANK_CAPACITY));
         if (fluid.isEmpty() && !wanted.isEmpty()) {
             int height = filled(wanted.getAmount(), MachineBlockEntity.TANK_CAPACITY);
-            fluid(graphics, wanted, x + 1, y + 71, height);
+            fluid(graphics, wanted, x + 1, y + 71, 16, height);
             graphics.fill(x + 1, y + 71 - height, x + 17, y + 71, 0xA02B2B2B);
         }
         // The marks go over the fluid.
         graphics.blit(GuiPipeline.TEXTURED, FLUID_BAR, x, y, 18, 0, BAR_WIDTH, BAR_HEIGHT, 36, 72);
         if (hovering(graphics, x, y, BAR_WIDTH, BAR_HEIGHT)) {
-            Component name = fluid.isEmpty() ? Component.translatable("screen.abracadabra.machine_no_fluid") : fluid.getHoverName();
+            Component name = fluid.isEmpty() ? Component.translatable("screen.abracadabra." + none) : fluid.getHoverName();
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("screen.abracadabra.machine_fluid", name, number(amount), number(MachineBlockEntity.TANK_CAPACITY)));
             if (!wanted.isEmpty()) lines.add(needs(wanted));
+            if (type == MachineType.FOUNDRY) lines.add(Component.translatable("screen.abracadabra.foundry.fuel", Foundry.SOUL_LAVA_SPEED).withStyle(ChatFormatting.GRAY));
             graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
         }
     }
 
     /** Stack the fluid's texture from the bottom up. */
-    private void fluid(GuiGraphicsExtractor graphics, FluidStack fluid, int x, int bottom, int height) {
+    private void fluid(GuiGraphicsExtractor graphics, FluidStack fluid, int x, int bottom, int width, int height) {
         FluidModel model = minecraft.getModelManager().getFluidStateModelSet().get(fluid.getFluid().defaultFluidState());
         TextureAtlasSprite sprite = model.stillMaterial().sprite();
         int color = model.fluidTintSource() == null ? -1 : 0xFF000000 | model.fluidTintSource().colorAsStack(fluid);
-        graphics.enableScissor(x, bottom - height, x + 16, bottom);
+        graphics.enableScissor(x, bottom - height, x + width, bottom);
         for (int y = bottom - 16; y > bottom - height - 16; y -= 16) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16, color);
+            for (int column = 0; column < width; column += 16) graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x + column, y, 16, 16, color);
         }
         graphics.disableScissor();
     }
@@ -651,8 +783,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (hovered != null && hovered.index == type.chargeSlot() && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_charge_slot"));
         }
-        if (hovered != null && hovered.index == type.fluidSlot() && !hovered.hasItem() && menu.getCarried().isEmpty()) {
-            tooltip(graphics, Component.translatable("screen.abracadabra.machine_fluid_slot"));
+        if (hovered != null && type.isFluidSlot(hovered.index) && !hovered.hasItem() && menu.getCarried().isEmpty()) {
+            tooltip(graphics, Component.translatable("screen.abracadabra." + (hovered.index == type.moltenSlot() ? "machine_molten_slot"
+                    : type == MachineType.FOUNDRY ? "foundry.fuel_slot" : "machine_fluid_slot")));
         }
         if (hovered instanceof MachineMenu.FilterSlot && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_filter_slot"));

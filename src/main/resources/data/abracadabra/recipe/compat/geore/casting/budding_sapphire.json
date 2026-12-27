@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "geore"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "geore:budding_sapphire"
+    }
+  ],
+  "type": "abracadabra:casting",
+  "ingredient": "abracadabra:sand_1x",
+  "metal": "sapphire",
+  "amount": 900,
+  "result": {
+    "id": "geore:budding_sapphire"
+  },
+  "time": 240
+}

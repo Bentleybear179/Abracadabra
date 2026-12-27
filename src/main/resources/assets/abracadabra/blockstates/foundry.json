@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "abracadabra:block/foundry"
+    },
+    "facing=north,lit=true": {
+      "model": "abracadabra:block/foundry_lit"
+    },
+    "facing=east,lit=false": {
+      "model": "abracadabra:block/foundry",
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "abracadabra:block/foundry_lit",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "abracadabra:block/foundry",
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "abracadabra:block/foundry_lit",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "abracadabra:block/foundry",
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "abracadabra:block/foundry_lit",
+      "y": 270
+    },
+    "facing=up,lit=false": {
+      "model": "abracadabra:block/foundry"
+    },
+    "facing=up,lit=true": {
+      "model": "abracadabra:block/foundry_lit"
+    },
+    "facing=down,lit=false": {
+      "model": "abracadabra:block/foundry"
+    },
+    "facing=down,lit=true": {
+      "model": "abracadabra:block/foundry_lit"
+    }
+  }
+}

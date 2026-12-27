@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "n": "abracadabra:seared_brick",
+    "s": "minecraft:smooth_stone_slab"
+  },
+  "pattern": [
+    "n n",
+    "n n",
+    "nsn"
+  ],
+  "result": {
+    "id": "abracadabra:casting_basin"
+  }
+}

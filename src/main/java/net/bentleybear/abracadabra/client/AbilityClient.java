@@ -261,12 +261,14 @@ public final class AbilityClient {
         if (energy > 0) {
             tooltip.add(Component.translatable("tooltip.abracadabra.stored_power", String.format("%,d", energy)).withStyle(ChatFormatting.GREEN));
         }
-        CompoundTag fluid = data.getCompoundOrEmpty("tank").getListOrEmpty("stacks").getCompoundOrEmpty(0);
-        int amount = fluid.getIntOr("amount", 0);
-        Identifier id = Identifier.tryParse(fluid.getStringOr("id", ""));
-        if (amount > 0 && id != null) {
-            tooltip.add(Component.translatable("tooltip.abracadabra.stored_fluid", new FluidStack(BuiltInRegistries.FLUID.getValue(id), amount).getHoverName(),
-                    String.format("%,d", amount)).withStyle(ChatFormatting.GREEN));
+        for (String tank : List.of("tank", "molten")) {
+            CompoundTag fluid = data.getCompoundOrEmpty(tank).getListOrEmpty("stacks").getCompoundOrEmpty(0);
+            int amount = fluid.getIntOr("amount", 0);
+            Identifier id = Identifier.tryParse(fluid.getStringOr("id", ""));
+            if (amount > 0 && id != null) {
+                tooltip.add(Component.translatable("tooltip.abracadabra.stored_fluid", new FluidStack(BuiltInRegistries.FLUID.getValue(id), amount).getHoverName(),
+                        String.format("%,d", amount)).withStyle(ChatFormatting.GREEN));
+            }
         }
     }
 }

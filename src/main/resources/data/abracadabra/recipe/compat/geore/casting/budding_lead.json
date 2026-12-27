@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "geore"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "geore:budding_lead"
+    }
+  ],
+  "type": "abracadabra:casting",
+  "ingredient": "minecraft:sand",
+  "metal": "lead",
+  "amount": 900,
+  "result": {
+    "id": "geore:budding_lead"
+  },
+  "time": 240
+}

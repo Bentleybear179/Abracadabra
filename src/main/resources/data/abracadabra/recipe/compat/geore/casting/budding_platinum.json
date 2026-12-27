@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "geore"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "geore:budding_platinum"
+    }
+  ],
+  "type": "abracadabra:casting",
+  "ingredient": "minecraft:sand",
+  "metal": "platinum",
+  "amount": 900,
+  "result": {
+    "id": "geore:budding_platinum"
+  },
+  "time": 240
+}

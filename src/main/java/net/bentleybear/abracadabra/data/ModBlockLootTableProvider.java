@@ -130,6 +130,9 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         ModTweaks.BLOCKS.forEach(block -> dropSelf(block.get()));
         dropSelf(ModAbilities.UPGRADE_STATION.get());
         dropSelf(ModBlocks.PLANT_POT.get());
+        net.bentleybear.abracadabra.casting.Casting.blocks().forEach(this::dropSelf);
+        dropSelf(net.bentleybear.abracadabra.casting.Casting.SEARED_BRICKS.get());
+        dropSelf(net.bentleybear.abracadabra.casting.Casting.SPOUT.get());
         dropSelf(ModCrystals.TIME_CRYSTAL_BLOCK.get());
         // Forging a budding block is expensive, so unlike budding amethyst it can be moved with Silk Touch.
         dropWhenSilkTouch(ModCrystals.BUDDING_TIME_CRYSTAL.get());

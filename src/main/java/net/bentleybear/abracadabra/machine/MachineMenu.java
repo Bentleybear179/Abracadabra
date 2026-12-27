@@ -1,5 +1,8 @@
 package net.bentleybear.abracadabra.machine;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -75,9 +78,24 @@ public class MachineMenu extends AbstractContainerMenu {
         return type.extraWidth() / 2;
     }
 
-    /** Where the fluid bar is, from the screen's left. The fluid slot is under it. */
+    /** Where the fluid bar is, from the screen's left. The fluid slot is under it, except in a generator. */
     public int fluidBarX() {
+        if (type == MachineType.FOUNDRY) return 64;
         return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : 24;
+    }
+
+    public static final int FOUNDRY_TANK_X = 7;
+    public static final int FOUNDRY_TANK_WIDTH = 52;
+
+    /** How hot a slot of a Foundry is, from 0 to 100. */
+    public int heat(int slot) {
+        return extra(MachineBlockEntity.HEAT + slot);
+    }
+
+    /** Where the bar for molten metal is, with its slot under it. */
+    public int moltenBarX() {
+        // A Foundry's is wider, with the slot under the middle.
+        return type == MachineType.FOUNDRY ? FOUNDRY_TANK_X + FOUNDRY_TANK_WIDTH / 2 - 9 : fluidBarX() + 19;
     }
 
     /**
@@ -86,34 +104,38 @@ public class MachineMenu extends AbstractContainerMenu {
      */
     private void addMachineSlot(int index, int x, int y) {
         // The slots under the bars are far from the others, with buttons between.
-        boolean underBar = index == type.fluidSlot() || index == type.chargeSlot() && type == MachineType.FORGER;
+        boolean underBar = type.isFluidSlot(index) || index == type.chargeSlot() && type == MachineType.FORGER;
         addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, underBar ? Slot.Section.SECOND_INPUT : Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 int slot = getContainerSlot();
                 // The client has no machine to ask, but should know which slot an item goes in.
-                return MachineBlockEntity.fits(type, slot, stack) && (slot == type.fluidSlot() || container.canPlaceItem(slot, stack));
+                return MachineBlockEntity.fits(type, slot, stack) && (type.isFluidSlot(slot) || container.canPlaceItem(slot, stack));
             }
 
             @Override
             public int getMaxStackSize() {
-                return getContainerSlot() == type.fluidSlot() ? 1 : super.getMaxStackSize();
+                return type.isFluidSlot(getContainerSlot()) ? 1 : super.getMaxStackSize();
             }
         });
     }
 
     private void addMachineSlots() {
         for (int i = 0; i < type.slots; i++) {
-            if (i == type.fluidSlot()) {
+            if (type.isGenerator()) {
+                // What it burns to the left of the middle, what it charges to the right.
+                addMachineSlot(i, i == type.chargeSlot() ? 104 : 56, 39);
+            } else if (i == type.fluidSlot()) {
                 if (type == MachineType.EXPERIENCE_HOLDER) addMachineSlot(i, 152, 42);
                 else addMachineSlot(i, fluidBarX() - left() + 1, 80);
+            } else if (i == type.moltenSlot()) {
+                addMachineSlot(i, moltenBarX() - left() + 1, 80);
+            } else if (type == MachineType.FORGER && i == type.chargeSlot()) {
+                addMachineSlot(i, 6, 80);
+            } else if (type == MachineType.FOUNDRY) {
+                addMachineSlot(i, 92 + 18 * (i % 4), 6 + 18 * (i / 4));
             } else if (type == MachineType.FORGER) {
-                if (i == type.chargeSlot()) addMachineSlot(i, 6, 80);
-                else addMachineSlot(i, i < type.outputSlot() ? 48 + 18 * i : 138, 39);
-            } else if (i == type.chargeSlot()) {
-                addMachineSlot(i, 134, 39);
-            } else if (type == MachineType.FUEL_GENERATOR) {
-                addMachineSlot(i, 80, 39);
+                addMachineSlot(i, i < type.outputSlot() ? 67 + 18 * i : 152, 39);
             } else if (type == MachineType.ADVANCED_DROPPER) {
                 addMachineSlot(i, 62 + 18 * (i % 3), 25 + 18 * (i / 3));
             } else if (type.slots > 1) {
@@ -162,6 +184,29 @@ public class MachineMenu extends AbstractContainerMenu {
         return extra(MachineBlockEntity.FLUID_AMOUNT);
     }
 
+    /** What is in the tank for molten metal. */
+    public Fluid molten() {
+        return BuiltInRegistries.FLUID.byId(extra(MachineBlockEntity.MOLTEN));
+    }
+
+    public int moltenAmount() {
+        return extra(MachineBlockEntity.MOLTEN_AMOUNT);
+    }
+
+    /** A metal in a Foundry's tank. */
+    public record Layer(Fluid fluid, int amount) {
+    }
+
+    /** The metals in a Foundry's tank, from the bottom. */
+    public List<Layer> layers() {
+        List<Layer> layers = new ArrayList<>();
+        for (int i = 0; i < FoundryTank.LAYERS; i++) {
+            int amount = extra(MachineBlockEntity.LAYERS + 2 * i + 1);
+            if (amount > 0) layers.add(new Layer(BuiltInRegistries.FLUID.byId(extra(MachineBlockEntity.LAYERS + 2 * i)), amount));
+        }
+        return layers;
+    }
+
     public int status() {
         return big(MachineBlockEntity.STATUS_LOW, MachineBlockEntity.STATUS_HIGH);
     }
@@ -207,8 +252,20 @@ public class MachineMenu extends AbstractContainerMenu {
         return setting * 4 + (right ? 1 : 0) + (shift ? 2 : 0);
     }
 
+    private static final int TO_BOTTOM = 1000;
+
+    /** The number a click on a metal in a Foundry's tank is sent as. The metal and not its place, which can change meanwhile. */
+    public static int toBottomId(Fluid fluid) {
+        return TO_BOTTOM + BuiltInRegistries.FLUID.getId(fluid);
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id >= TO_BOTTOM) {
+            if (!(machine instanceof FoundryEntity foundry)) return false;
+            foundry.toBottom(BuiltInRegistries.FLUID.byId(id - TO_BOTTOM));
+            return true;
+        }
         int index = id / 4;
         if (id < 0 || index >= type.settings.size() || !(machine instanceof MachineBlockEntity entity)) return false;
         MachineSetting setting = type.settings.get(index);

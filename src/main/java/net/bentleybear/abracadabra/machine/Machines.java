@@ -41,7 +41,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-/** The machines from Just Dire Things, and the Forger. They share one block entity type, one menu and one screen; see MachineType. */
+/** The machines from Just Dire Things, and the Forger and Foundry. They share one block entity type, one menu and one screen; see MachineType. */
 @EventBusSubscriber(modid = Abracadabra.MODID)
 public final class Machines {
 
@@ -73,9 +73,11 @@ public final class Machines {
 
     static {
         for (MachineType type : MachineType.values()) {
-            DeferredBlock<MachineBlock> block = ModBlocks.BLOCKS.registerBlock(type.id(), properties -> new MachineBlock(type, properties),
+            DeferredBlock<MachineBlock> block = ModBlocks.BLOCKS.registerBlock(type.id(), properties -> type == MachineType.FOUNDRY ? new FoundryBlock(type, properties) : new MachineBlock(type, properties),
                     () -> {
                         var properties = BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0F).sound(BlockSoundSets.METAL);
+                        // It has windows, and its fire gives light.
+                        if (type == MachineType.FOUNDRY) return properties.noOcclusion().lightLevel(state -> state.getValue(FoundryBlock.LIT) ? 13 : 0);
                         return type.isAttached() ? properties.noOcclusion() : properties;
                     });
             BLOCKS.put(type, block);
@@ -121,23 +123,23 @@ public final class Machines {
         event.sendRecipes(FORGING.get());
     }
 
-    /** The slots for pipes, which put only one bucket or tank in the fluid slot, like {@link MachineMenu}. */
+    /** The slots for pipes, which put only one bucket or tank in a fluid slot, like {@link MachineMenu}. */
     private static class MachineItems extends WorldlyContainerWrapper {
-        private final int fluidSlot;
+        private final MachineType type;
 
         MachineItems(MachineBlockEntity machine, @Nullable Direction side) {
             super(machine, side);
-            fluidSlot = machine.type.fluidSlot();
+            type = machine.type;
         }
 
         @Override
         public long getCapacityAsLong(int index, ItemResource resource) {
-            return index == fluidSlot ? 1 : super.getCapacityAsLong(index, resource);
+            return type.isFluidSlot(index) ? 1 : super.getCapacityAsLong(index, resource);
         }
 
         @Override
         public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
-            return super.insert(index, resource, index == fluidSlot ? Math.min(amount, 1) : amount, transaction);
+            return super.insert(index, resource, type.isFluidSlot(index) ? Math.min(amount, 1) : amount, transaction);
         }
     }
 

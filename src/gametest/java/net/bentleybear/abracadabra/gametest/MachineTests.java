@@ -50,7 +50,7 @@ final class MachineTests {
     private static final BlockPos FRONT = AT.east();
 
     /** A machine facing east, placed the way a player's would be, and full of power if it needs any. */
-    private static MachineBlockEntity place(GameTestHelper helper, MachineType type, BlockPos pos, Direction facing, Player owner) {
+    static MachineBlockEntity place(GameTestHelper helper, MachineType type, BlockPos pos, Direction facing, Player owner) {
         Block block = Machines.block(type);
         helper.setBlock(pos, block.defaultBlockState().setValue(MachineBlock.FACING, facing));
         BlockPos at = helper.absolutePos(pos);
@@ -72,16 +72,16 @@ final class MachineTests {
     }
 
     /** One tick ahead of time. */
-    private static void tick(MachineBlockEntity machine, net.minecraft.server.level.ServerLevel level) {
+    static void tick(MachineBlockEntity machine, net.minecraft.server.level.ServerLevel level) {
         BlockState state = machine.getBlockState();
         ((MachineBlock) state.getBlock()).getTicker(level, state, Machines.ENTITY.get()).tick(level, machine.getBlockPos(), state, machine);
     }
 
-    private static int power(GameTestHelper helper, BlockPos pos) {
+    static int power(GameTestHelper helper, BlockPos pos) {
         return helper.getLevel().getCapability(Capabilities.Energy.BLOCK, helper.absolutePos(pos), null).getAmountAsInt();
     }
 
-    private static void fill(GameTestHelper helper, BlockPos pos, FluidResource fluid, int amount) {
+    static void fill(GameTestHelper helper, BlockPos pos, FluidResource fluid, int amount) {
         var tank = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), null);
         try (Transaction transaction = Transaction.openRoot()) {
             tank.insert(fluid, amount, transaction);
@@ -89,8 +89,70 @@ final class MachineTests {
         }
     }
 
-    private static int fluid(GameTestHelper helper, BlockPos pos) {
+    static int fluid(GameTestHelper helper, BlockPos pos) {
         return helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), null).getAmountAsInt(0);
+    }
+
+    /** Does something while there is another recipe. Other tests look at all recipes, so it is gone after that. */
+    static void withRecipe(GameTestHelper helper, String json, Runnable test) {
+        var level = helper.getLevel();
+        var id = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("abracadabra", "test"));
+        var recipe = net.minecraft.world.item.crafting.Recipe.CODEC.parse(level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),
+                com.google.gson.JsonParser.parseString(json)).getOrThrow();
+        var before = level.recipeAccess().recipeMap();
+        var all = new java.util.ArrayList<>(before.values());
+        all.add(new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, recipe.value()));
+        setRecipes(helper, net.minecraft.world.item.crafting.RecipeMap.createClient(all));
+        try {
+            test.run();
+        } finally {
+            setRecipes(helper, before);
+        }
+    }
+
+    private static void setRecipes(GameTestHelper helper, net.minecraft.world.item.crafting.RecipeMap map) {
+        try {
+            var recipes = net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredField("recipes");
+            recipes.setAccessible(true);
+            recipes.set(helper.getLevel().recipeAccess(), map);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void useMoltenMetal(GameTestHelper helper) {
+        var level = helper.getLevel();
+        MachineBlockEntity forger = place(helper, MachineType.FORGER, AT, Direction.UP, null);
+        ServerPlayer player = player(helper, 4.5, 1, 6.5);
+        MachineMenu menu = menu(player, forger);
+        var tanks = level.getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null);
+        FluidResource experience = FluidResource.of(ModFluids.LIQUID_EXPERIENCE.fluid().get());
+        FluidResource molten = FluidResource.of(ModFluids.MOLTEN_VIBRANIUM.fluid().get());
+        // Buckets and pipes find the right tank.
+        ItemStack bucket = new ItemStack(ModFluids.MOLTEN_VIBRANIUM.bucket().get());
+        helper.assertFalse(forger.canPlaceItem(MachineType.FORGER.fluidSlot(), bucket), "molten metal in the other slot");
+        helper.assertFalse(forger.canPlaceItem(MachineType.FORGER.moltenSlot(), new ItemStack(Items.LAVA_BUCKET)), "lava in the molten slot");
+        player.getInventory().setItem(0, bucket);
+        menu.quickMoveStack(player, menu.slots.size() - 9);
+        tick(forger, level);
+        helper.assertTrue(forger.getItem(MachineType.FORGER.moltenSlot()).is(Items.BUCKET), "bucket not emptied");
+        helper.assertTrue(tanks.getAmountAsInt(0) == 0 && tanks.getAmountAsInt(1) == 1000, "tanks " + tanks.getAmountAsInt(0) + " " + tanks.getAmountAsInt(1));
+        fill(helper, AT, experience, 9000);
+        helper.assertTrue(tanks.getAmountAsInt(0) == 8000 && tanks.getAmountAsInt(1) == 1000, "experience in the molten tank");
+        forger.setItem(0, new ItemStack(Items.SPONGE, 2));
+        for (int i = 0; i < 20; i++) tick(forger, level);
+        helper.assertTrue(forger.getItem(3).isEmpty(), "worked with too little molten metal");
+        fill(helper, AT, molten, 700);
+        // The tanks are saved, too.
+        var registries = level.registryAccess();
+        var copy = (MachineBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(forger.getBlockPos(), forger.getBlockState(),
+                forger.saveWithFullMetadata(registries), registries);
+        level.setBlockEntity(copy);
+        for (int i = 0; i < 20; i++) tick(copy, level);
+        helper.assertTrue(copy.getItem(3).is(Items.WET_SPONGE) && copy.getItem(3).getCount() == 1, "made " + copy.getItem(3));
+        tanks = level.getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null);
+        helper.assertTrue(tanks.getAmountAsInt(0) == 7000 && tanks.getAmountAsInt(1) == 200, "left " + tanks.getAmountAsInt(0) + " " + tanks.getAmountAsInt(1));
     }
 
     private static void openedBy(GameTestHelper helper, ServerPlayer player, BlockPos pos, boolean sneaking) {
@@ -519,6 +581,20 @@ final class MachineTests {
                 helper.succeed();
             });
         });
+        add("generator_ignores_redstone", helper -> {
+            // Saved with a setting from when it had one.
+            MachineBlockEntity generator = place(helper, MachineType.FUEL_GENERATOR, AT, Direction.UP, null);
+            var saved = generator.saveWithFullMetadata(helper.getLevel().registryAccess());
+            var settings = new net.minecraft.nbt.CompoundTag();
+            settings.putInt(MachineSetting.REDSTONE.id(), 2);
+            saved.put("settings", settings);
+            generator.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+            generator.setItem(0, new ItemStack(Items.COAL));
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(power(helper, AT) > 0, "waits for redstone");
+                helper.succeed();
+            });
+        });
         add("generator_charges_gem_gear", helper -> {
             ServerPlayer player = player(helper, 4.5, 1, 6.5);
             BlockPos[] places = {AT, new BlockPos(5, 2, 9)};
@@ -579,6 +655,14 @@ final class MachineTests {
                 helper.succeed();
             });
         });
+        add("forger_uses_molten_metal", helper -> {
+            // No recipe of the mod needs any yet.
+            withRecipe(helper, """
+                    {"type": "abracadabra:forging", "ingredients": [{"ingredient": "minecraft:sponge"}], "fluid": {"ingredient": "#c:experience", "amount": 1000},
+                    "molten": {"ingredient": "abracadabra:molten_vibranium", "amount": 1500}, "result": {"id": "minecraft:wet_sponge"}, "energy": 100, "time": 10}""",
+                    () -> useMoltenMetal(helper));
+            helper.succeed();
+        });
         add("forger_waits_for_power", helper -> {
             helper.setBlock(AT, Machines.block(MachineType.FORGER));
             MachineBlockEntity forger = helper.getBlockEntity(AT, MachineBlockEntity.class);
@@ -593,12 +677,12 @@ final class MachineTests {
             helper.assertTrue(recipes.size() == 2, "recipes: " + recipes);
             helper.succeed();
         });
-        // Their mods aren't here, so this only tries the fluids.
+        // The ones for what only GeOre has; the others are for the Casting Basin. Their mod isn't here, so this only tries the fluids.
         add("forger_recipes_of_other_mods_use_lava", helper -> {
             var server = helper.getLevel().getServer();
             var ops = server.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
             var files = server.getResourceManager().listResources("recipe/compat", id -> id.getPath().contains("/forging/"));
-            helper.assertTrue(files.size() == 32, "found " + files.size());
+            helper.assertTrue(files.size() == 4, "found " + files.size());
             files.forEach((id, file) -> {
                 com.google.gson.JsonElement json;
                 try (var reader = file.openAsReader()) {
@@ -607,11 +691,8 @@ final class MachineTests {
                     throw new java.io.UncheckedIOException(exception);
                 }
                 var fluid = net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient.CODEC.parse(ops, json).getOrThrow();
-                boolean soul = id.getPath().matches(".*budding_(allthemodium|vibranium|unobtainium).json");
                 var lava = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000);
-                var soulLava = new net.neoforged.neoforge.fluids.FluidStack(ModFluids.SOUL_LAVA.fluid().get(), 2000);
-                helper.assertTrue(fluid.amount() == (soul ? 2000 : 1000) && fluid.test(soul ? soulLava : lava) && !fluid.ingredient().test(soul ? lava : soulLava),
-                        id + " takes " + json);
+                helper.assertTrue(fluid.amount() == 1000 && fluid.test(lava), id + " takes " + json);
             });
             helper.succeed();
         });
@@ -622,7 +703,16 @@ final class MachineTests {
                     MachineType.ADVANCED_FLUID_COLLECTOR, MachineType.LAVA_GENERATOR}) {
                 helper.setBlock(AT, Blocks.AIR);
                 MachineBlockEntity machine = place(helper, type, AT, Direction.UP, null);
+                // Keep it from working: a generator stops when it is full, the others wait for redstone.
                 machine.set(MachineSetting.REDSTONE, 2);
+                if (type.isGenerator()) {
+                    var full = machine.saveWithFullMetadata(level.registryAccess());
+                    var energy = new net.minecraft.nbt.CompoundTag();
+                    energy.putInt("energy", type.energyCapacity());
+                    full.put("energy", energy);
+                    machine.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), full));
+                    helper.assertTrue(power(helper, AT) == type.energyCapacity(), "not full: " + power(helper, AT));
+                }
                 int slot = type.fluidSlot();
                 machine.setItem(slot, new ItemStack(Items.LAVA_BUCKET));
                 helper.assertFalse(machine.canTakeItemThroughFace(slot, machine.getItem(slot), Direction.DOWN), type + ": hopper takes it too soon");

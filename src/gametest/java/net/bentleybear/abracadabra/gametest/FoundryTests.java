@@ -1,0 +1,474 @@
+package net.bentleybear.abracadabra.gametest;
+
+import static net.bentleybear.abracadabra.gametest.GameTests.add;
+import static net.bentleybear.abracadabra.gametest.MachineTests.fill;
+import static net.bentleybear.abracadabra.gametest.MachineTests.fluid;
+
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ServerPlayer;
+import net.bentleybear.abracadabra.casting.Casting;
+import net.bentleybear.abracadabra.casting.CastingBlock;
+import net.bentleybear.abracadabra.casting.CastingEntity;
+import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.fluid.ModFluids;
+import net.bentleybear.abracadabra.machine.Foundry;
+import net.bentleybear.abracadabra.machine.MachineBlockEntity;
+import net.bentleybear.abracadabra.machine.MachineType;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+
+/** The Foundry with this mod's metals and with those of another mod. */
+@EventBusSubscriber(modid = Abracadabra.MODID)
+final class FoundryTests {
+
+    private FoundryTests() {
+    }
+
+    private static final BlockPos AT = new BlockPos(5, 2, 5);
+
+    /** Stands in for another mod's molten metals. Only on the test server, so they aren't in the game when it's run to play. */
+    @SubscribeEvent
+    static void registerFluids(RegisterEvent event) {
+        if (!FMLEnvironment.getDist().isDedicatedServer()) return;
+        event.register(Registries.FLUID, helper -> {
+            for (String name : new String[] {"molten_osmium", "molten_iron", "molten_glass", "hot_tin"}) {
+                helper.register(other(name), new BaseFlowingFluid(Fluid.Properties.of(), () -> (LiquidBlock) Blocks.LAVA) {
+                });
+            }
+        });
+    }
+
+    private static Identifier other(String name) {
+        return Identifier.fromNamespaceAndPath("other_mod", name);
+    }
+
+    private static Fluid otherFluid(String name) {
+        return BuiltInRegistries.FLUID.getValue(other(name));
+    }
+
+    private static ItemStack item(String name) {
+        Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, name));
+        if (item == Items.AIR) throw new IllegalArgumentException(name);
+        return new ItemStack(item);
+    }
+
+    private static MachineBlockEntity foundry(GameTestHelper helper) {
+        return MachineTests.place(helper, MachineType.FOUNDRY, AT, Direction.NORTH, null);
+    }
+
+    private static MachineBlockEntity hotFoundry(GameTestHelper helper) {
+        MachineBlockEntity foundry = foundry(helper);
+        fill(helper, AT, FluidResource.of(Fluids.LAVA), 8000);
+        return foundry;
+    }
+
+    /** What has melted. */
+    private static int molten(GameTestHelper helper) {
+        return tanks(helper).getAmountAsInt(1);
+    }
+
+    private static net.neoforged.neoforge.transfer.ResourceHandler<FluidResource> tanks(GameTestHelper helper) {
+        return helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null);
+    }
+
+    /** Checks what is in the tank from the bottom: fluids and amounts by turns. */
+    private static void layers(GameTestHelper helper, Object... expected) {
+        for (int i = 1; i < tanks(helper).size(); i++) {
+            int at = 2 * (i - 1);
+            Fluid fluid = at < expected.length ? (Fluid) expected[at] : Fluids.EMPTY;
+            int amount = at < expected.length ? (int) expected[at + 1] : 0;
+            helper.assertTrue(tanks(helper).getResource(i).getFluid() == fluid && tanks(helper).getAmountAsInt(i) == amount,
+                    "layer " + i + " is " + tanks(helper).getAmountAsInt(i) + " " + tanks(helper).getResource(i));
+        }
+    }
+
+    private static void run(GameTestHelper helper, MachineBlockEntity foundry, int ticks) {
+        for (int i = 0; i < ticks; i++) MachineTests.tick(foundry, helper.getLevel());
+    }
+
+    /** Under the spouts on its right and left. */
+    private static final BlockPos TABLE = AT.east().below();
+    private static final BlockPos BASIN = AT.west().below();
+
+    private static void spout(GameTestHelper helper, Direction side) {
+        helper.setBlock(AT.relative(side), Casting.SPOUT.get().defaultBlockState().setValue(net.bentleybear.abracadabra.casting.SpoutBlock.FACING, side));
+    }
+
+    private static ItemStack result(GameTestHelper helper, BlockPos pos) {
+        return helper.getBlockEntity(pos, CastingEntity.class).getItem(CastingEntity.OUTPUT);
+    }
+
+    private static void tickCasting(GameTestHelper helper, BlockPos pos, int ticks) {
+        var level = helper.getLevel();
+        CastingEntity casting = helper.getBlockEntity(pos, CastingEntity.class);
+        BlockState state = casting.getBlockState();
+        for (int i = 0; i < ticks; i++) ((CastingBlock) state.getBlock()).getTicker(level, state, Casting.ENTITY.get()).tick(level, casting.getBlockPos(), state, casting);
+    }
+
+    private static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos at = helper.absolutePos(pos);
+        player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+    }
+
+    static void register() {
+        add("foundry_finds_metals_of_other_mods", helper -> {
+            for (String metal : new String[] {"osmium", "iron", "tin", "allthemodium", "vibranium", "unobtainium"}) {
+                helper.assertTrue(Foundry.metals().stream().anyMatch(found -> found.name().equals(metal)), "no " + metal + " in " + Foundry.metals());
+            }
+            // Its name doesn't tell, but the data map does.
+            Foundry.Metal tin = Foundry.metal(otherFluid("hot_tin"));
+            helper.assertTrue(tin != null && tin.name().equals("tin"), "hot tin is " + tin);
+            // There are no ingots of glass, and amethyst doesn't melt.
+            helper.assertTrue(Foundry.metal(otherFluid("molten_glass")) == null, "melts glass");
+            helper.assertTrue(Foundry.melting(new ItemStack(Items.AMETHYST_SHARD)) == null, "melts amethyst");
+            helper.assertTrue(Foundry.metal(Fluids.LAVA) == null, "lava is a metal");
+            helper.succeed();
+        });
+        add("seared_brick_recipes", helper -> {
+            var level = helper.getLevel();
+            var recipes = level.getServer().getRecipeManager();
+            var steel = new net.minecraft.world.item.crafting.SingleRecipeInput(item("steel_ingot"));
+            var smelted = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, steel, level).orElseThrow().value().assemble(steel);
+            helper.assertTrue(smelted.is(Casting.SEARED_BRICK.get()), "steel smelts into " + smelted);
+            ItemStack brick = new ItemStack(Casting.SEARED_BRICK.get());
+            ItemStack bricks = new ItemStack(Casting.SEARED_BRICKS_ITEM.get());
+            ItemStack magma = new ItemStack(Items.MAGMA_BLOCK);
+            var square = net.minecraft.world.item.crafting.CraftingInput.of(2, 2, java.util.List.of(brick, brick, brick, brick));
+            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, new ItemStack(Items.CAULDRON), bricks,
+                    magma, new ItemStack(Items.BLAST_FURNACE), magma, bricks, new ItemStack(Items.REDSTONE_BLOCK), bricks));
+            var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
+            helper.assertTrue(recipes.getRecipeFor(type, square, level).orElseThrow().value().assemble(square).is(bricks.getItem()), "no bricks block");
+            helper.assertTrue(recipes.getRecipeFor(type, grid, level).orElseThrow().value().assemble(grid).is(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry"))), "no Foundry");
+            var bucket = net.minecraft.world.item.crafting.CraftingInput.of(3, 2, java.util.List.of(brick, ItemStack.EMPTY, brick, ItemStack.EMPTY, brick, ItemStack.EMPTY));
+            helper.assertTrue(recipes.getRecipeFor(type, bucket, level).orElseThrow().value().assemble(bucket).is(Casting.SPOUT_ITEM.get()), "no spout");
+            helper.succeed();
+        });
+        add("foundry_melts_osmium", helper -> {
+            MachineBlockEntity foundry = hotFoundry(helper);
+            helper.assertFalse(foundry.canPlaceItem(0, new ItemStack(Items.DIRT)), "takes dirt");
+            helper.assertTrue(foundry.canPlaceItem(0, item("osmium_ingot")), "doesn't take osmium");
+            // All at once, so it takes no longer than a block does, and no more lava.
+            String[] items = {"osmium_nugget", "osmium_ingot", "osmium_block", "raw_osmium", "raw_osmium_block"};
+            for (int slot = 0; slot < items.length; slot++) foundry.setItem(slot, item(items[slot]));
+            run(helper, foundry, 239);
+            helper.assertTrue(molten(helper) == 190, "too soon: " + molten(helper));
+            helper.assertTrue(helper.getBlockState(AT).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT), "no fire");
+            run(helper, foundry, 1);
+            helper.assertTrue(foundry.isEmpty() && molten(helper) == 1810, "melted " + molten(helper));
+            helper.assertTrue(foundry.shownFluid() == ModFluids.MOLTEN_OSMIUM.fluid().get(), "shows " + foundry.shownFluid());
+            run(helper, foundry, 1);
+            helper.assertFalse(helper.getBlockState(AT).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT), "still burning");
+            helper.assertTrue(tanks(helper).getResource(1).getFluid() == ModFluids.MOLTEN_OSMIUM.fluid().get(), "made " + tanks(helper).getResource(1));
+            helper.assertTrue(fluid(helper, AT) == 8000 - 120, "lava left: " + fluid(helper, AT));
+            // Another metal lies on top.
+            foundry.setItem(0, new ItemStack(Items.IRON_INGOT));
+            run(helper, foundry, 40);
+            helper.assertTrue(foundry.isEmpty() && molten(helper) == 1810, "changed the osmium: " + molten(helper));
+            helper.assertTrue(tanks(helper).getResource(2).getFluid() == ModFluids.MOLTEN_IRON.fluid().get() && tanks(helper).getAmountAsInt(2) == 90, "no iron on top");
+            // Without room for it an item waits, and burns no lava.
+            fill(helper, AT, FluidResource.of(ModFluids.MOLTEN_IRON.fluid().get()), 6000);
+            int lava = fluid(helper, AT);
+            foundry.setItem(0, item("osmium_block"));
+            run(helper, foundry, 300);
+            helper.assertTrue(foundry.getItem(0).getCount() == 1 && fluid(helper, AT) == lava, "melted without room");
+            helper.succeed();
+        });
+        add("foundry_melts_own_fluids", helper -> {
+            // Ingot, block and molten fluid.
+            Object[][] all = {{Items.IRON_INGOT, Items.IRON_BLOCK, ModFluids.MOLTEN_IRON}, {Items.GOLD_INGOT, Items.GOLD_BLOCK, ModFluids.MOLTEN_GOLD},
+                    {Items.COPPER_INGOT, BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("copper_block")), ModFluids.MOLTEN_COPPER},
+                    {Items.NETHERITE_INGOT, Items.NETHERITE_BLOCK, ModFluids.MOLTEN_NETHERITE}, {Items.DIAMOND, Items.DIAMOND_BLOCK, ModFluids.MOLTEN_DIAMOND},
+                    {Items.EMERALD, Items.EMERALD_BLOCK, ModFluids.MOLTEN_EMERALD}, {Items.LAPIS_LAZULI, Items.LAPIS_BLOCK, ModFluids.MOLTEN_LAPIS},
+                    {Items.REDSTONE, Items.REDSTONE_BLOCK, ModFluids.MOLTEN_REDSTONE}, {Items.COAL, Items.COAL_BLOCK, ModFluids.MOLTEN_COAL},
+                    {Items.QUARTZ, Items.QUARTZ_BLOCK, ModFluids.MOLTEN_QUARTZ}, {Items.GLOWSTONE_DUST, Items.GLOWSTONE, ModFluids.MOLTEN_GLOWSTONE},
+                    {item("ruby").getItem(), item("ruby_block").getItem(), ModFluids.MOLTEN_RUBY}, {item("sapphire").getItem(), item("sapphire_block").getItem(), ModFluids.MOLTEN_SAPPHIRE},
+                    {item("osmium_ingot").getItem(), item("osmium_block").getItem(), ModFluids.MOLTEN_OSMIUM},
+                    {item("steel_ingot").getItem(), item("steel_block").getItem(), ModFluids.MOLTEN_STEEL},
+                    {item("uranium_ingot").getItem(), item("uranium_block").getItem(), ModFluids.MOLTEN_URANIUM}};
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            helper.setBlock(BASIN, Casting.BASIN.get());
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            for (Object[] one : all) {
+                Item ingot = (Item) one[0];
+                Item block = (Item) one[1];
+                Fluid fluid = ((ModFluids.Definition) one[2]).fluid().get();
+                String name = ingot.toString();
+                boolean metal = name.endsWith("_ingot");
+                int single = metal ? 90 : 100;
+                int inBlock = metal ? 810 : block == Items.QUARTZ_BLOCK || block == Items.GLOWSTONE ? 400 : 900;
+                MachineBlockEntity foundry = hotFoundry(helper);
+                foundry.setItem(0, new ItemStack(ingot));
+                foundry.setItem(1, new ItemStack(block));
+                run(helper, foundry, 240);
+                helper.assertTrue(foundry.isEmpty() && molten(helper) == single + inBlock && tanks(helper).getResource(1).getFluid() == fluid, name + " made " + molten(helper) + " " + tanks(helper).getResource(1));
+                fill(helper, TABLE, FluidResource.of(fluid), single);
+                fill(helper, BASIN, FluidResource.of(fluid), inBlock);
+                tickCasting(helper, TABLE, 40);
+                tickCasting(helper, BASIN, 240);
+                helper.assertTrue(result(helper, TABLE).is(ingot) && result(helper, BASIN).is(block), name + " cast " + result(helper, TABLE) + ", " + result(helper, BASIN));
+                click(helper, player, TABLE, ItemStack.EMPTY);
+                click(helper, player, BASIN, ItemStack.EMPTY);
+                helper.setBlock(AT, Blocks.AIR);
+            }
+            // The tags other mods look for.
+            for (ModFluids.Definition fluid : ModFluids.ALL) {
+                // Certus quartz is from AE2, which isn't here.
+                if (!fluid.name().startsWith("molten_") || fluid == ModFluids.MOLTEN_CERTUS_QUARTZ) continue;
+                helper.assertTrue(fluid.fluid().get().defaultFluidState().is(net.minecraft.tags.TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", fluid.name()))), "no tag on " + fluid.name());
+                helper.assertTrue(Foundry.metal(fluid.fluid().get()) != null, "Foundry doesn't know " + fluid.name());
+                var items = Foundry.metal(fluid.fluid().get()).items();
+                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty() && fluid != ModFluids.MOLTEN_DEBRIS, "nothing to cast from " + fluid.name());
+            }
+            // Nine scraps or debris are enough for GeOre's, and debris doesn't come back.
+            for (Item debris : new Item[] {Items.NETHERITE_SCRAP, Items.ANCIENT_DEBRIS}) {
+                var melting = Foundry.melting(new ItemStack(debris));
+                helper.assertTrue(melting != null && melting.amount() == 100 && melting.metal().items().get(Foundry.Form.INGOT).equals(java.util.List.of(Items.NETHERITE_SCRAP)), "melts " + melting);
+            }
+            helper.succeed();
+        });
+        // GeOre and AE2 aren't here, so their recipes don't load. This reads them with something else as the result.
+        add("casting_recipes_for_other_mods", helper -> {
+            var level = helper.getLevel();
+            var ops = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+            int found = 0;
+            for (var entry : level.getServer().getResourceManager().listResources("recipe/compat", id -> id.getPath().contains("/casting/")).entrySet()) {
+                String name = entry.getKey().getPath();
+                try (var reader = entry.getValue().openAsReader()) {
+                    var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                    json.getAsJsonObject("result").addProperty("id", "minecraft:stone");
+                    if (json.get("ingredient").getAsString().startsWith("ae2:")) json.addProperty("ingredient", "minecraft:stone");
+                    var recipe = net.bentleybear.abracadabra.casting.CastingRecipe.CODEC.codec().parse(ops, json).getOrThrow();
+                    // Nobody here has molten tungsten, and certus quartz needs AE2.
+                    String metal = json.get("metal").getAsString();
+                    helper.assertTrue(!recipe.fluids().isEmpty() || metal.equals("tungsten") || metal.equals("certus_quartz"), "nothing to pour for " + name);
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+                found++;
+            }
+            helper.assertTrue(found == 29, "found " + found);
+            helper.succeed();
+        });
+        add("foundry_pours_the_bottom_metal", helper -> {
+            MachineBlockEntity foundry = foundry(helper);
+            Fluid iron = otherFluid("molten_iron");
+            Fluid osmium = otherFluid("molten_osmium");
+            Fluid vibranium = ModFluids.MOLTEN_VIBRANIUM.fluid().get();
+            fill(helper, AT, FluidResource.of(iron), 1000);
+            fill(helper, AT, FluidResource.of(osmium), 1000);
+            fill(helper, AT, FluidResource.of(vibranium), 5000);
+            layers(helper, iron, 1000, osmium, 1000, vibranium, 5000);
+            // They share the room.
+            try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                helper.assertTrue(tanks(helper).insert(FluidResource.of(iron), 5000, transaction) == 1000, "holds more than eight buckets");
+            }
+            // The way a click on the screen does it. The others move up.
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            var menu = foundry.createMenu(1, player.getInventory(), player);
+            helper.assertTrue(menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(vibranium)), "click refused");
+            layers(helper, vibranium, 5000, iron, 1000, osmium, 1000);
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(osmium));
+            layers(helper, osmium, 1000, vibranium, 5000, iron, 1000);
+            // A metal that isn't in there changes nothing.
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(Fluids.LAVA));
+            layers(helper, osmium, 1000, vibranium, 5000, iron, 1000);
+            spout(helper, Direction.EAST);
+            // What has begun is finished with the same metal, and the next cast is of the one at the bottom.
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            run(helper, foundry, 4);
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(iron));
+            run(helper, foundry, 20);
+            layers(helper, iron, 1000, osmium, 910, vibranium, 5000);
+            tickCasting(helper, TABLE, 40);
+            helper.assertTrue(result(helper, TABLE).is(item("osmium_ingot").getItem()), "made " + result(helper, TABLE));
+            click(helper, player, TABLE, ItemStack.EMPTY);
+            run(helper, foundry, 20);
+            layers(helper, iron, 910, osmium, 910, vibranium, 5000);
+            // A bucket gets the one at the bottom too, here vibranium and not the rest of the iron.
+            foundry.setItem(MachineType.FOUNDRY.moltenSlot(), new ItemStack(Items.BUCKET));
+            run(helper, foundry, 5);
+            layers(helper, iron, 910, osmium, 910, vibranium, 5000);
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(vibranium));
+            run(helper, foundry, 2);
+            helper.assertTrue(foundry.getItem(MachineType.FOUNDRY.moltenSlot()).is(ModFluids.MOLTEN_VIBRANIUM.bucket().get()), "bucket not filled");
+            layers(helper, vibranium, 4000, iron, 910, osmium, 910);
+            // When one runs out the rest sinks, also after a reload.
+            try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                tanks(helper).extract(FluidResource.of(vibranium), 4000, transaction);
+                transaction.commit();
+            }
+            var level = helper.getLevel();
+            var copy = (MachineBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(foundry.getBlockPos(), foundry.getBlockState(),
+                    foundry.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+            level.setBlockEntity(copy);
+            run(helper, copy, 1);
+            layers(helper, iron, 910, osmium, 910);
+            helper.succeed();
+        });
+        add("foundry_needs_heat", helper -> {
+            MachineBlockEntity foundry = foundry(helper);
+            foundry.setItem(0, new ItemStack(Items.IRON_INGOT, 8));
+            run(helper, foundry, 100);
+            helper.assertTrue(molten(helper) == 0, "melted without lava");
+            fill(helper, AT, FluidResource.of(Fluids.WATER), 1000);
+            helper.assertTrue(fluid(helper, AT) == 0, "took water");
+            fill(helper, AT, FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 100);
+            // Four times as fast, and each millibucket lasts eight ticks.
+            run(helper, foundry, 40);
+            helper.assertTrue(molten(helper) == 4 * 90 && fluid(helper, AT) == 95, "melted " + molten(helper) + ", soul lava left " + fluid(helper, AT));
+            // Pipes get the metal and not the fuel.
+            try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                helper.assertTrue(tanks(helper).extract(FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 50, transaction) == 0, "took fuel out");
+                helper.assertTrue(tanks(helper).extract(FluidResource.of(ModFluids.MOLTEN_IRON.fluid().get()), 50, transaction) == 50, "no metal out");
+            }
+            // A hopper goes for the emptiest slot.
+            helper.assertFalse(foundry.canPlaceItemThroughFace(0, new ItemStack(Items.IRON_INGOT), Direction.UP), "all in one slot");
+            helper.assertTrue(foundry.canPlaceItemThroughFace(1, new ItemStack(Items.IRON_INGOT), Direction.UP), "not in the empty slot");
+            helper.succeed();
+        });
+        add("foundry_pours_from_its_spout", helper -> {
+            MachineBlockEntity foundry = foundry(helper);
+            fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 1000);
+            // Without a spout nothing pours.
+            for (BlockPos pos : new BlockPos[] {TABLE, AT.below(), AT.north().below()}) helper.setBlock(pos, Casting.TABLE.get());
+            run(helper, foundry, 20);
+            helper.assertTrue(molten(helper) == 1000, "poured without a spout");
+            // The way a player puts one on: on the right, but not on the front.
+            ServerPlayer builder = GameTests.player(helper, 2.5, 1, 2.5);
+            ItemStack spouts = new ItemStack(Casting.SPOUT_ITEM.get(), 8);
+            builder.setItemInHand(InteractionHand.MAIN_HAND, spouts);
+            BlockPos at = helper.absolutePos(AT);
+            for (Direction side : Direction.values()) {
+                helper.assertTrue(net.bentleybear.abracadabra.casting.SpoutBlock.fitsOn(helper.getBlockState(AT), side) == (side.getAxis() == Direction.Axis.X), "wrong about a spout on " + side);
+            }
+            builder.gameMode.useItemOn(builder, helper.getLevel(), spouts, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).relative(Direction.EAST, 0.5), Direction.EAST, at, false));
+            helper.assertTrue(helper.getBlockState(AT.east()).is(Casting.SPOUT.get()), "no spout on the right");
+            run(helper, foundry, 20);
+            helper.assertTrue(molten(helper) == 910 && fluid(helper, TABLE) == 90, "table has " + fluid(helper, TABLE));
+            tickCasting(helper, TABLE, 40);
+            helper.assertTrue(result(helper, TABLE).is(Items.IRON_INGOT), "made " + result(helper, TABLE));
+            run(helper, foundry, 20);
+            helper.assertTrue(molten(helper) == 910, "poured over the ingot");
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            click(helper, player, TABLE, ItemStack.EMPTY);
+            helper.assertTrue(result(helper, TABLE).isEmpty() && player.getInventory().contains(new ItemStack(Items.IRON_INGOT)), "not taken");
+            helper.setBlock(TABLE, Casting.BASIN.get());
+            run(helper, foundry, 100);
+            helper.assertTrue(molten(helper) == 100, "left " + molten(helper));
+            tickCasting(helper, TABLE, 240);
+            helper.assertTrue(result(helper, TABLE).is(Items.IRON_BLOCK), "made " + result(helper, TABLE));
+            // Both sides at once.
+            spout(helper, Direction.WEST);
+            helper.setBlock(TABLE, Blocks.AIR);
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            helper.setBlock(BASIN, Casting.TABLE.get());
+            fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 900);
+            run(helper, foundry, 9);
+            helper.assertTrue(fluid(helper, TABLE) == 90 && fluid(helper, BASIN) == 90 && molten(helper) == 820, "sides have " + fluid(helper, TABLE) + ", " + fluid(helper, BASIN));
+            // They fall off with the Foundry.
+            helper.setBlock(AT, Blocks.AIR);
+            helper.assertTrue(helper.getBlockState(AT.east()).isAir() && helper.getBlockState(AT.west()).isAir(), "spouts hang in the air");
+            helper.succeed();
+        });
+        add("casting_table_makes_nuggets", helper -> {
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            click(helper, player, TABLE, ItemStack.EMPTY);
+            fill(helper, TABLE, FluidResource.of(otherFluid("molten_iron")), 1000);
+            helper.assertTrue(fluid(helper, TABLE) == 10, "holds " + fluid(helper, TABLE));
+            // It can't change its mind now, and pipes can't have the metal back.
+            click(helper, player, TABLE, ItemStack.EMPTY);
+            helper.assertTrue(helper.getBlockState(TABLE).getValue(CastingBlock.ALTERNATE), "changed while full");
+            tickCasting(helper, TABLE, 10);
+            helper.assertTrue(result(helper, TABLE).is(Items.IRON_NUGGET) && fluid(helper, TABLE) == 0, "made " + result(helper, TABLE));
+            fill(helper, TABLE, FluidResource.of(otherFluid("molten_iron")), 1000);
+            helper.assertTrue(fluid(helper, TABLE) == 0, "poured over the nugget");
+            helper.succeed();
+        });
+        add("casting_basin_pours_over_sand", helper -> {
+            MachineTests.withRecipe(helper, """
+                    {"type": "abracadabra:casting", "ingredient": "abracadabra:sand_1x", "metal": "iron", "amount": 400, "result": {"id": "minecraft:diamond_ore"}, "time": 50}""", () -> {
+                ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+                helper.setBlock(BASIN, Casting.BASIN.get());
+                CastingEntity basin = helper.getBlockEntity(BASIN, CastingEntity.class);
+                FluidResource iron = FluidResource.of(otherFluid("molten_iron"));
+                // Set to wait for an item.
+                click(helper, player, BASIN, ItemStack.EMPTY);
+                fill(helper, BASIN, iron, 1000);
+                helper.assertTrue(fluid(helper, BASIN) == 0, "didn't wait");
+                helper.assertFalse(basin.canPlaceItem(0, new ItemStack(Items.DIRT)), "takes dirt");
+                ItemStack sand = item("sand_1x").copyWithCount(3);
+                click(helper, player, BASIN, sand);
+                helper.assertTrue(player.getMainHandItem().getCount() == 2 && basin.getItem(0).is(sand.getItem()), "sand not in: " + basin.getItem(0));
+                fill(helper, BASIN, FluidResource.of(otherFluid("molten_osmium")), 1000);
+                helper.assertTrue(fluid(helper, BASIN) == 0, "took the wrong metal");
+                fill(helper, BASIN, iron, 1000);
+                helper.assertTrue(fluid(helper, BASIN) == 400, "holds " + fluid(helper, BASIN));
+                tickCasting(helper, BASIN, 49);
+                helper.assertTrue(result(helper, BASIN).isEmpty(), "too soon");
+                tickCasting(helper, BASIN, 1);
+                helper.assertTrue(result(helper, BASIN).is(Items.DIAMOND_ORE) && basin.getItem(0).isEmpty() && fluid(helper, BASIN) == 0, "made " + result(helper, BASIN));
+                helper.assertTrue(basin.canTakeItemThroughFace(1, result(helper, BASIN), Direction.DOWN), "hopper can't take it");
+                basin.clearContent();
+                // Sand that comes after the first metal, in a basin set to blocks.
+                click(helper, player, BASIN, ItemStack.EMPTY);
+                fill(helper, BASIN, iron, 300);
+                click(helper, player, BASIN, sand);
+                fill(helper, BASIN, iron, 1000);
+                helper.assertTrue(fluid(helper, BASIN) == 400, "late sand: " + fluid(helper, BASIN));
+            });
+            helper.succeed();
+        });
+        add("foundry_buckets_and_reload", helper -> {
+            MachineBlockEntity foundry = foundry(helper);
+            int fuel = MachineType.FOUNDRY.fluidSlot();
+            int slot = MachineType.FOUNDRY.moltenSlot();
+            helper.assertFalse(foundry.canPlaceItem(slot, new ItemStack(Items.LAVA_BUCKET)), "lava in the metal slot");
+            helper.assertFalse(foundry.canPlaceItem(fuel, new ItemStack(Items.WATER_BUCKET)), "water in the lava slot");
+            foundry.setItem(fuel, new ItemStack(Items.LAVA_BUCKET));
+            foundry.setItem(slot, new ItemStack(Items.BUCKET));
+            foundry.setItem(0, item("vibranium_block").copyWithCount(2));
+            run(helper, foundry, 300);
+            helper.assertTrue(foundry.getItem(fuel).is(Items.BUCKET) && fluid(helper, AT) == 850, "lava: " + fluid(helper, AT));
+            // Halfway the second block, across a reload.
+            var level = helper.getLevel();
+            var copy = (MachineBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(foundry.getBlockPos(), foundry.getBlockState(),
+                    foundry.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+            level.setBlockEntity(copy);
+            run(helper, copy, 181);
+            helper.assertTrue(copy.getItem(0).isEmpty(), "lost progress");
+            helper.assertTrue(copy.getItem(slot).is(ModFluids.MOLTEN_VIBRANIUM.bucket().get()) && molten(helper) == 620, "bucket " + copy.getItem(slot) + ", tank " + molten(helper));
+            helper.succeed();
+        });
+        add("forger_takes_foundry_metals", helper -> {
+            MachineTests.place(helper, MachineType.FORGER, AT, Direction.UP, null);
+            fill(helper, AT, FluidResource.of(otherFluid("molten_osmium")), 500);
+            var tanks = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null);
+            helper.assertTrue(tanks.getAmountAsInt(0) == 0 && tanks.getAmountAsInt(1) == 500, "osmium not in the molten tank");
+            helper.succeed();
+        });
+    }
+}

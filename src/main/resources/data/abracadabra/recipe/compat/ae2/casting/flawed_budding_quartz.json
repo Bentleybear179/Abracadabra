@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "ae2:flawed_budding_quartz"
+    }
+  ],
+  "type": "abracadabra:casting",
+  "ingredient": "minecraft:budding_amethyst",
+  "metal": "certus_quartz",
+  "amount": 2000,
+  "result": {
+    "id": "ae2:flawed_budding_quartz"
+  },
+  "time": 240
+}

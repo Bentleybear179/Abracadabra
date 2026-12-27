@@ -1,0 +1,5 @@
+{
+  "values": {
+    "other_mod:hot_tin": { "value": "tin", "neoforge:conditions": [ { "type": "neoforge:registered", "registry": "minecraft:fluid", "value": "other_mod:hot_tin" } ] }
+  }
+}

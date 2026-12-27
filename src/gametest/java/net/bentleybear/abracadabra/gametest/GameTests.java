@@ -58,6 +58,7 @@ public final class GameTests {
         UpgradeTests.register();
         GadgetTests.register();
         MachineTests.register();
+        FoundryTests.register();
         FurnaceTests.register();
         WrenchTests.register();
         OreTests.register();
