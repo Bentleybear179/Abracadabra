@@ -7,7 +7,7 @@
   },
   "pattern": [
     "n n",
-    "nc ",
+    "ncn",
     "nnn"
   ],
   "result": {
