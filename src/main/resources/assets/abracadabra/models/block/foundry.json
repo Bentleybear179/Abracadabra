@@ -4,7 +4,8 @@
     "particle": "abracadabra:block/foundry_side",
     "top": "abracadabra:block/foundry_top",
     "window": "abracadabra:block/foundry_window",
-    "side": "abracadabra:block/foundry_side"
+    "side": "abracadabra:block/foundry_side",
+    "inside": "abracadabra:block/foundry_inside"
   },
   "elements": [
     {
@@ -47,18 +48,116 @@
     },
     {
       "from": [
-        1.5,
-        9,
-        1.5
+        4,
+        11,
+        5
       ],
       "to": [
-        14.5,
-        15.9,
-        14.5
+        12,
+        14,
+        6
       ],
       "faces": {
         "north": {
-          "texture": "#top"
+          "uv": [
+            0,
+            0,
+            8,
+            3
+          ],
+          "texture": "#inside"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        10,
+        0
+      ],
+      "to": [
+        12,
+        11,
+        5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            4,
+            8,
+            9
+          ],
+          "texture": "#inside"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        14,
+        0
+      ],
+      "to": [
+        12,
+        15,
+        5
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            8,
+            9,
+            16,
+            4
+          ],
+          "texture": "#inside"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        11,
+        0
+      ],
+      "to": [
+        4,
+        14,
+        5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            13,
+            0,
+            8,
+            3
+          ],
+          "texture": "#inside"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        11,
+        0
+      ],
+      "to": [
+        13,
+        14,
+        5
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            13,
+            3
+          ],
+          "texture": "#inside"
         }
       }
     }
