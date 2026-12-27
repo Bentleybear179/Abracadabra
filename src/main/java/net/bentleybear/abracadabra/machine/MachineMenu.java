@@ -115,7 +115,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
             @Override
             public int getMaxStackSize() {
-                return type.isFluidSlot(getContainerSlot()) ? 1 : super.getMaxStackSize();
+                return type == MachineType.FOUNDRY || type.isFluidSlot(getContainerSlot()) ? 1 : super.getMaxStackSize();
             }
         });
     }

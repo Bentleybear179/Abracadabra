@@ -6,12 +6,12 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
-/** Has a fire that burns while it melts. */
-class FoundryBlock extends MachineBlock {
+/** A Foundry or a Forger, which has a window and a fire that burns while it works. */
+class FurnaceFrontBlock extends MachineBlock {
 
     static final BooleanProperty LIT = BlockStateProperties.LIT;
 
-    FoundryBlock(MachineType type, Properties properties) {
+    FurnaceFrontBlock(MachineType type, Properties properties) {
         super(type, properties);
         registerDefaultState(defaultBlockState().setValue(LIT, false));
     }

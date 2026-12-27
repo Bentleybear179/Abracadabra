@@ -11,25 +11,39 @@ import org.jspecify.annotations.Nullable;
 
 /** The cast on a Casting Table, in the order a sneaking right-click goes through them. */
 public enum CastShape implements StringRepresentable {
-    /** Makes nothing. */
-    BLANK(null),
+    /** Becomes the one for ingots or gems that suits what is poured in. */
+    BLANK(Foundry.Form.INGOT),
     INGOT(Foundry.Form.INGOT),
     PLATE(Foundry.Form.PLATE),
     NUGGET(Foundry.Form.NUGGET),
     ROD(Foundry.Form.ROD),
     GEAR(Foundry.Form.GEAR),
-    /** For what isn't metal, which has gems, or dust or scrap, as its {@link Foundry.Form#INGOT}. */
-    GEM(Foundry.Form.INGOT);
+    /** For what isn't metal, which has gems or dust as its {@link Foundry.Form#INGOT}, unless it has a cast of its own. */
+    GEM(Foundry.Form.INGOT),
+    AMETHYST(Foundry.Form.INGOT),
+    ECHO(Foundry.Form.INGOT),
+    /** Netherite scrap. */
+    SCRAP(Foundry.Form.INGOT);
 
-    private final Foundry.@Nullable Form form;
+    private final Foundry.Form form;
 
-    CastShape(Foundry.@Nullable Form form) {
+    CastShape(Foundry.Form form) {
         this.form = form;
     }
 
     /** What shape of a metal it makes, or null if none. */
     public Foundry.@Nullable Form form(Foundry.Metal metal) {
-        return form == Foundry.Form.INGOT && metal.isGem() != (this == GEM) ? null : form;
+        return this != BLANK && form == Foundry.Form.INGOT && this != forWhole(metal) ? null : form;
+    }
+
+    /** The one for ingots or whatever it has in their place. */
+    public static CastShape forWhole(Foundry.Metal metal) {
+        return switch (metal.name()) {
+            case "amethyst" -> AMETHYST;
+            case "echo" -> ECHO;
+            case "debris" -> SCRAP;
+            default -> metal.isGem() ? GEM : INGOT;
+        };
     }
 
     public Component description() {

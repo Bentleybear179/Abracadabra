@@ -672,9 +672,27 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     // SAVING AND SYNCING
     // --------------------------------------------------
 
-    /** The metal behind a Foundry's windows. The client knows this one. */
-    public Fluid shownFluid() {
+    /** What was behind the window when players were last told. The client knows this one. */
+    private Fluid shown = Fluids.EMPTY;
+
+    public final Fluid shownFluid() {
+        return shown;
+    }
+
+    /** What is behind the window of a machine that {@link MachineType#hasFront}. */
+    protected Fluid windowFluid() {
         return Fluids.EMPTY;
+    }
+
+    /** Shows players what is in the window, and whether the fire burns. */
+    protected final void updateFront(ServerLevel level, boolean lit) {
+        if (getBlockState().getValue(FurnaceFrontBlock.LIT) != lit) {
+            level.setBlock(worldPosition, getBlockState().setValue(FurnaceFrontBlock.LIT, lit), Block.UPDATE_CLIENTS);
+        }
+        Fluid now = windowFluid();
+        if (now == shown) return;
+        shown = now;
+        sync();
     }
 
     /** Send the settings to nearby players, who may be looking at the area outline. */
@@ -708,6 +726,8 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        // Only in what players are sent. The server finds out in its next tick.
+        shown = input.read("shown", BuiltInRegistries.FLUID.byNameCodec()).orElse(Fluids.EMPTY);
         input.child("settings").ifPresent(saved -> {
             for (int i = 0; i < settings.length; i++) {
                 MachineSetting setting = type.settings.get(i);
@@ -734,10 +754,11 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
 
     @Override
     public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
-        // Players only need the settings, for the area outline.
+        // Players only need the settings, for the area outline, and what is in the window.
         try (var problems = new net.minecraft.util.ProblemReporter.ScopedCollector(problemPath(), com.mojang.logging.LogUtils.getLogger())) {
             var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(problems, registries);
             saveSettings(output);
+            if (type.hasFront()) output.store("shown", BuiltInRegistries.FLUID.byNameCodec(), windowFluid());
             return output.buildResult();
         }
     }

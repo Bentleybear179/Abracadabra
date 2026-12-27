@@ -72,6 +72,11 @@ public enum MachineType {
         return name().startsWith("ADVANCED");
     }
 
+    /** With a window and a fire on the side it faces, see {@link FurnaceFrontBlock}. */
+    public boolean hasFront() {
+        return this == FOUNDRY || this == FORGER;
+    }
+
     public boolean isGenerator() {
         return this == FUEL_GENERATOR || this == LAVA_GENERATOR;
     }

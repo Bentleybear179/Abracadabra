@@ -158,9 +158,9 @@ final class FoundryTests {
             // Its name doesn't tell, but the data map does.
             Foundry.Metal tin = Foundry.metal(otherFluid("hot_tin"));
             helper.assertTrue(tin != null && tin.name().equals("tin"), "hot tin is " + tin);
-            // There are no ingots of glass, and amethyst doesn't melt.
+            // There are no ingots of glass, and prismarine doesn't melt.
             helper.assertTrue(Foundry.metal(otherFluid("molten_glass")) == null, "melts glass");
-            helper.assertTrue(Foundry.melting(new ItemStack(Items.AMETHYST_SHARD)) == null, "melts amethyst");
+            helper.assertTrue(Foundry.melting(new ItemStack(Items.PRISMARINE_SHARD)) == null, "melts prismarine");
             helper.assertTrue(Foundry.metal(Fluids.LAVA) == null, "lava is a metal");
             helper.succeed();
         });
@@ -258,7 +258,7 @@ final class FoundryTests {
                 helper.assertTrue(fluid.fluid().get().defaultFluidState().is(net.minecraft.tags.TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", fluid.name()))), "no tag on " + fluid.name());
                 helper.assertTrue(Foundry.metal(fluid.fluid().get()) != null, "Foundry doesn't know " + fluid.name());
                 var items = Foundry.metal(fluid.fluid().get()).items();
-                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty(), "nothing to cast from " + fluid.name());
+                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty() && fluid != ModFluids.MOLTEN_ECHO, "nothing to cast from " + fluid.name());
             }
             // A scrap and ancient debris are both worth one scrap or one ancient debris.
             Fluid debris = ModFluids.MOLTEN_DEBRIS.fluid().get();
@@ -268,7 +268,7 @@ final class FoundryTests {
             }
             var dust = Foundry.melting(item("netherite_dust"));
             helper.assertTrue(dust != null && dust.amount() == 90 && dust.metal() == Foundry.metal(ModFluids.MOLTEN_NETHERITE.fluid().get()), "netherite dust melts into " + dust);
-            helper.setBlock(TABLE, table(CastShape.GEM));
+            helper.setBlock(TABLE, table(CastShape.SCRAP));
             fill(helper, TABLE, FluidResource.of(debris), 100);
             fill(helper, BASIN, FluidResource.of(debris), 100);
             tickCasting(helper, TABLE, 40);
@@ -358,23 +358,37 @@ final class FoundryTests {
         });
         add("foundry_needs_heat", helper -> {
             MachineBlockEntity foundry = foundry(helper);
-            foundry.setItem(0, new ItemStack(Items.IRON_INGOT, 8));
+            for (int i = 0; i < 4; i++) foundry.setItem(i, new ItemStack(Items.IRON_INGOT));
             run(helper, foundry, 100);
             helper.assertTrue(molten(helper) == 0, "melted without lava");
             fill(helper, AT, FluidResource.of(Fluids.WATER), 1000);
             helper.assertTrue(fluid(helper, AT) == 0, "took water");
             fill(helper, AT, FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 100);
             // Four times as fast, and each millibucket lasts eight ticks.
-            run(helper, foundry, 40);
-            helper.assertTrue(molten(helper) == 4 * 90 && fluid(helper, AT) == 95, "melted " + molten(helper) + ", soul lava left " + fluid(helper, AT));
+            run(helper, foundry, 10);
+            helper.assertTrue(molten(helper) == 4 * 90 && fluid(helper, AT) == 98, "melted " + molten(helper) + ", soul lava left " + fluid(helper, AT));
             // Pipes get the metal and not the fuel.
             try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
                 helper.assertTrue(tanks(helper).extract(FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 50, transaction) == 0, "took fuel out");
                 helper.assertTrue(tanks(helper).extract(FluidResource.of(ModFluids.MOLTEN_IRON.fluid().get()), 50, transaction) == 50, "no metal out");
             }
-            // A hopper goes for the emptiest slot.
-            helper.assertFalse(foundry.canPlaceItemThroughFace(0, new ItemStack(Items.IRON_INGOT), Direction.UP), "all in one slot");
+            // Each slot takes one item, also from a hopper, a pipe or a player.
+            foundry.setItem(0, new ItemStack(Items.IRON_INGOT));
+            helper.assertFalse(foundry.canPlaceItemThroughFace(0, new ItemStack(Items.IRON_INGOT), Direction.UP), "two in one slot");
             helper.assertTrue(foundry.canPlaceItemThroughFace(1, new ItemStack(Items.IRON_INGOT), Direction.UP), "not in the empty slot");
+            var items = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, helper.absolutePos(AT), Direction.UP);
+            try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                int in = items.insert(net.neoforged.neoforge.transfer.item.ItemResource.of(Items.IRON_INGOT), 64, transaction);
+                helper.assertTrue(in == 11, "a pipe put in " + in);
+            }
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            var menu = foundry.createMenu(1, player.getInventory(), player);
+            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 64));
+            int from = 0;
+            while (menu.getSlot(from).container != player.getInventory() || menu.getSlot(from).getContainerSlot() != 9) from++;
+            menu.clicked(from, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+            helper.assertTrue(player.getInventory().getItem(9).getCount() == 53, "left " + player.getInventory().getItem(9));
+            for (int i = 0; i < 12; i++) helper.assertTrue(foundry.getItem(i).getCount() == 1, "slot " + i + " has " + foundry.getItem(i));
             helper.succeed();
         });
         add("foundry_pours_from_its_spout", helper -> {
@@ -455,9 +469,17 @@ final class FoundryTests {
             helper.setBlock(TABLE, Casting.TABLE.get());
             FluidResource iron = FluidResource.of(otherFluid("molten_iron"));
             FluidResource diamond = FluidResource.of(ModFluids.MOLTEN_DIAMOND.fluid().get());
-            fill(helper, TABLE, iron, 1000);
-            click(helper, player, TABLE, ItemStack.EMPTY);
-            helper.assertTrue(fluid(helper, TABLE) == 0 && helper.getBlockState(TABLE) == table(CastShape.BLANK), "a new one isn't blank");
+            // A new one is blank, and makes what suits the metal.
+            Object[][] whole = {{iron.getFluid(), Items.IRON_INGOT, 90}, {diamond.getFluid(), Items.DIAMOND, 100}, {ModFluids.MOLTEN_AMETHYST.fluid().get(), Items.AMETHYST_SHARD, 100},
+                    {ModFluids.MOLTEN_ECHO.fluid().get(), Items.ECHO_SHARD, 100}, {ModFluids.MOLTEN_DEBRIS.fluid().get(), Items.NETHERITE_SCRAP, 100}};
+            for (Object[] one : whole) {
+                fill(helper, TABLE, FluidResource.of((Fluid) one[0]), 1000);
+                helper.assertTrue(fluid(helper, TABLE) == (int) one[2], "a blank one holds " + fluid(helper, TABLE));
+                tickCasting(helper, TABLE, 40);
+                helper.assertTrue(result(helper, TABLE).is((Item) one[1]), "a blank one made " + result(helper, TABLE));
+                click(helper, player, TABLE, ItemStack.EMPTY);
+                helper.assertTrue(helper.getBlockState(TABLE) == table(CastShape.BLANK), "not blank any more");
+            }
             // The cast, and what it makes of iron and of diamond with how much that takes.
             Object[][] all = {{CastShape.INGOT, Items.IRON_INGOT, 90, null, 0}, {CastShape.PLATE, item("iron_plate").getItem(), 90, item("diamond_plate").getItem(), 100},
                     {CastShape.NUGGET, Items.IRON_NUGGET, 10, null, 0}, {CastShape.ROD, item("iron_rod").getItem(), 45, item("diamond_rod").getItem(), 50},
@@ -480,6 +502,25 @@ final class FoundryTests {
                     click(helper, player, TABLE, ItemStack.EMPTY);
                 }
             }
+            // These are for one thing each, which the gem cast is not for.
+            Object[][] single = {{CastShape.AMETHYST, Items.AMETHYST_SHARD, ModFluids.MOLTEN_AMETHYST}, {CastShape.ECHO, Items.ECHO_SHARD, ModFluids.MOLTEN_ECHO},
+                    {CastShape.SCRAP, Items.NETHERITE_SCRAP, ModFluids.MOLTEN_DEBRIS}};
+            for (Object[] one : single) {
+                fill(helper, TABLE, FluidResource.of(((ModFluids.Definition) one[2]).fluid().get()), 1000);
+                helper.assertTrue(fluid(helper, TABLE) == 0, "wrong cast for " + one[1]);
+                sneakClick(helper, player, TABLE);
+                fill(helper, TABLE, iron, 1000);
+                fill(helper, TABLE, diamond, 1000);
+                helper.assertTrue(fluid(helper, TABLE) == 0 && helper.getBlockState(TABLE) == table((CastShape) one[0]), "not " + one[0]);
+                var melting = Foundry.melting(new ItemStack((Item) one[1]));
+                helper.assertTrue(melting != null && melting.amount() == 100, "melts " + melting);
+                fill(helper, TABLE, FluidResource.of(((ModFluids.Definition) one[2]).fluid().get()), 1000);
+                helper.assertTrue(fluid(helper, TABLE) == 100, one[0] + " holds " + fluid(helper, TABLE));
+                tickCasting(helper, TABLE, 40);
+                helper.assertTrue(result(helper, TABLE).is((Item) one[1]), "made " + result(helper, TABLE));
+                click(helper, player, TABLE, ItemStack.EMPTY);
+            }
+            helper.assertTrue(Foundry.melting(new ItemStack(Items.AMETHYST_BLOCK)).amount() == 400, "amethyst block");
             sneakClick(helper, player, TABLE);
             helper.assertTrue(helper.getBlockState(TABLE) == table(CastShape.BLANK), "doesn't start again");
             helper.assertTrue(Foundry.melting(item("iron_plate")) == null && Foundry.melting(item("iron_rod")) == null && Foundry.melting(item("iron_gear")) == null, "melts plates, rods or gears");
@@ -527,8 +568,10 @@ final class FoundryTests {
             helper.assertFalse(foundry.canPlaceItem(fuel, new ItemStack(Items.WATER_BUCKET)), "water in the lava slot");
             foundry.setItem(fuel, new ItemStack(Items.LAVA_BUCKET));
             foundry.setItem(slot, new ItemStack(Items.BUCKET));
-            foundry.setItem(0, item("vibranium_block").copyWithCount(2));
-            run(helper, foundry, 300);
+            foundry.setItem(0, item("vibranium_block"));
+            run(helper, foundry, 240);
+            foundry.setItem(0, item("vibranium_block"));
+            run(helper, foundry, 60);
             helper.assertTrue(foundry.getItem(fuel).is(Items.BUCKET) && fluid(helper, AT) == 850, "lava: " + fluid(helper, AT));
             // Halfway the second block, across a reload.
             var level = helper.getLevel();

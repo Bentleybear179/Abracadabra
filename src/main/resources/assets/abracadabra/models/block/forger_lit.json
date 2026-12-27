@@ -1,0 +1,6 @@
+{
+  "parent": "abracadabra:block/foundry_lit",
+  "textures": {
+    "window": "abracadabra:block/forger_window_lit"
+  }
+}

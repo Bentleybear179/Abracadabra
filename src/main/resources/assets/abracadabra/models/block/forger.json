@@ -1,8 +1,6 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "abracadabra:block/foundry",
   "textures": {
-    "top": "abracadabra:block/forger_top",
-    "side": "abracadabra:block/forger_side",
-    "bottom": "abracadabra:block/forger_bottom"
+    "window": "abracadabra:block/forger_window"
   }
 }
