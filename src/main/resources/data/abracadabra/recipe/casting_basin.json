@@ -3,12 +3,12 @@
   "category": "misc",
   "key": {
     "n": "abracadabra:seared_brick",
-    "s": "minecraft:smooth_stone_slab"
+    "c": "minecraft:cauldron"
   },
   "pattern": [
     "n n",
-    "n n",
-    "nsn"
+    "nc ",
+    "nnn"
   ],
   "result": {
     "id": "abracadabra:casting_basin"
