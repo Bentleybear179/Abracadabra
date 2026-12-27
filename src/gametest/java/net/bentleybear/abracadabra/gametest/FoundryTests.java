@@ -248,13 +248,14 @@ final class FoundryTests {
                 var items = Foundry.metal(fluid.fluid().get()).items();
                 helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty(), "nothing to cast from " + fluid.name());
             }
-            // A scrap, ancient debris and netherite dust are all worth one scrap or one ancient debris.
+            // A scrap and ancient debris are both worth one scrap or one ancient debris.
             Fluid debris = ModFluids.MOLTEN_DEBRIS.fluid().get();
-            for (Item one : new Item[] {Items.NETHERITE_SCRAP, Items.ANCIENT_DEBRIS, item("netherite_dust").getItem()}) {
+            for (Item one : new Item[] {Items.NETHERITE_SCRAP, Items.ANCIENT_DEBRIS}) {
                 var melting = Foundry.melting(new ItemStack(one));
                 helper.assertTrue(melting != null && melting.amount() == 100 && melting.metal() == Foundry.metal(debris), one + " melts into " + melting);
             }
-            helper.assertTrue(Foundry.metal(ModFluids.MOLTEN_NETHERITE.fluid().get()).items().get(Foundry.Form.DUST).isEmpty(), "netherite dust melts into both");
+            var dust = Foundry.melting(item("netherite_dust"));
+            helper.assertTrue(dust != null && dust.amount() == 90 && dust.metal() == Foundry.metal(ModFluids.MOLTEN_NETHERITE.fluid().get()), "netherite dust melts into " + dust);
             fill(helper, TABLE, FluidResource.of(debris), 100);
             fill(helper, BASIN, FluidResource.of(debris), 100);
             tickCasting(helper, TABLE, 40);
