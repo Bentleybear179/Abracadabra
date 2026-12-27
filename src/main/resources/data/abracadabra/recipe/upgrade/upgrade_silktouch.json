@@ -5,12 +5,13 @@
   "key": {
     "b": "abracadabra:upgrade_blank",
     "s": "#c:strings",
-    "g": "#c:gems/diamond"
+    "g": "#c:gems/diamond",
+    "c": "minecraft:cobweb"
   },
   "pattern": [
-    " s ",
+    "csc",
     "gbg",
-    " s "
+    "csc"
   ],
   "result": {
     "id": "abracadabra:upgrade_silktouch"

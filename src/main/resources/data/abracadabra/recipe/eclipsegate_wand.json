@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "e": "minecraft:echo_shard",
-    "i": "minecraft:blaze_rod",
+    "e": "#c:ingots/unobtainium",
+    "i": "abracadabra:voidshift_wand",
     "u": "#c:ingots/unobtainium"
   },
   "pattern": [

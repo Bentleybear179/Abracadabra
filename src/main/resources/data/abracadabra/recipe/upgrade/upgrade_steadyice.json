@@ -5,12 +5,13 @@
   "key": {
     "b": "abracadabra:upgrade_blank",
     "e": "minecraft:packed_ice",
-    "f": "minecraft:leather"
+    "f": "minecraft:leather",
+    "a": "minecraft:ice_ball"
   },
   "pattern": [
-    " e ",
+    "aea",
     "fbf",
-    " e "
+    "aea"
   ],
   "result": {
     "id": "abracadabra:upgrade_steadyice"

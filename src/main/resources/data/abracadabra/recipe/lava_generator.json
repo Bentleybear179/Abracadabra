@@ -4,7 +4,7 @@
   "key": {
     "b": "minecraft:bucket",
     "f": "abracadabra:fuel_generator",
-    "i": "#c:ingots/allthemodium",
+    "i": "minecraft:obsidian",
     "r": "minecraft:redstone"
   },
   "pattern": [

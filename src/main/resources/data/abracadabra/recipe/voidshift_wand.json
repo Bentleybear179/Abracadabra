@@ -3,8 +3,8 @@
   "category": "equipment",
   "key": {
     "c": "#c:ingots/vibranium",
-    "e": "minecraft:ender_eye",
-    "i": "minecraft:blaze_rod"
+    "e": "#c:ingots/vibranium",
+    "i": "abracadabra:blazejet_wand"
   },
   "pattern": [
     "  c",

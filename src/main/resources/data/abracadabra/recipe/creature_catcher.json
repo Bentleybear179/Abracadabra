@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "b": "#c:ingots/allthemodium",
-    "e": "minecraft:ender_pearl"
+    "b": "#c:ingots/gold",
+    "e": "minecraft:minecraft:ender_eye"
   },
   "pattern": [
     " b ",

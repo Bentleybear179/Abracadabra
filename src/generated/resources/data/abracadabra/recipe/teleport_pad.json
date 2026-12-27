@@ -1,14 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "A": "abracadabra:allthemodium_nugget",
-    "E": "minecraft:ender_pearl",
-    "O": "minecraft:obsidian"
+    "E": "abracadabra:allthemodium_nugget",
+    "A": "minecraft:ender_pearl"
   },
   "pattern": [
-    "OEO",
+    " E ",
     "EAE",
-    "OEO"
+    " E "
   ],
   "result": {
     "id": "abracadabra:teleport_pad"

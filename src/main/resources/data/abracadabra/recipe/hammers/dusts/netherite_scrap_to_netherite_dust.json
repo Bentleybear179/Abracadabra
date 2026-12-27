@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#abracadabra:ore_hammers",
+    "minecraft:netherite_scrap"
+  ],
+  "result": {
+    "id": "#c:dusts/netherite",
+    "count": 2
+  }
+}

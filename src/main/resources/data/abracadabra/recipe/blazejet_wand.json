@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "b": "#c:ingots/allthemodium",
-    "i": "minecraft:blaze_rod"
+    "b": "#c:ingots/gold",
+    "i": "minecraft:stick"
   },
   "pattern": [
     "  b",

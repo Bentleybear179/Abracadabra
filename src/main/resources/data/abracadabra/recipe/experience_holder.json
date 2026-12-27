@@ -4,7 +4,7 @@
   "key": {
     "d": "minecraft:emerald",
     "e": "minecraft:ender_pearl",
-    "f": "#c:ingots/allthemodium",
+    "f": "minecraft:diamond",
     "h": "minecraft:book"
   },
   "pattern": [
