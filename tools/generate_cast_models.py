@@ -50,17 +50,11 @@ def walls(image):
                     start = i
                 elif not edge and start is not None:
                     plane = at(line + (dx + dy > 0))
-                    metal = min(max(line + dx + dy, 0), 15)
                     if dy:
-                        ends, uv = ([at(start), FLOOR, plane], [at(i), TOP, plane]), [start, metal, i, metal + 1]
-                        rotation = 0
+                        ends = [at(start), FLOOR, plane], [at(i), TOP, plane]
                     else:
-                        ends, uv = ([plane, FLOOR, at(start)], [plane, TOP, at(i)]), [metal, start, metal + 1, i]
-                        rotation = 90
-                    side = {"texture": "#cast", "uv": uv}
-                    if rotation:
-                        side["rotation"] = rotation
-                    yield {"from": ends[0], "to": ends[1], "faces": {face: side}}
+                        ends = [plane, FLOOR, at(start)], [plane, TOP, at(i)]
+                    yield {"from": ends[0], "to": ends[1], "faces": {face: {"texture": "#wall"}}}
                     start = None
 
 
@@ -75,6 +69,7 @@ def model(cast):
             "top": "abracadabra:block/casting_top",
             "side": "abracadabra:block/casting_table_side",
             "bottom": "abracadabra:block/casting_bottom",
+            "wall": "abracadabra:block/casting_wall",
             "cast": f"abracadabra:block/cast_{cast}",
         },
         "elements": table() + [top] + list(walls(image)),

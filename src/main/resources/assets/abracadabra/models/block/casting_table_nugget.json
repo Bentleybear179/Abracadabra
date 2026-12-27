@@ -6,6 +6,7 @@
     "top": "abracadabra:block/casting_top",
     "side": "abracadabra:block/casting_table_side",
     "bottom": "abracadabra:block/casting_bottom",
+    "wall": "abracadabra:block/casting_wall",
     "cast": "abracadabra:block/cast_nugget"
   },
   "elements": [
@@ -333,13 +334,7 @@
       ],
       "faces": {
         "south": {
-          "texture": "#cast",
-          "uv": [
-            6,
-            4,
-            8,
-            5
-          ]
+          "texture": "#wall"
         }
       }
     },
@@ -356,13 +351,7 @@
       ],
       "faces": {
         "south": {
-          "texture": "#cast",
-          "uv": [
-            5,
-            5,
-            6,
-            6
-          ]
+          "texture": "#wall"
         }
       }
     },
@@ -379,13 +368,7 @@
       ],
       "faces": {
         "south": {
-          "texture": "#cast",
-          "uv": [
-            8,
-            5,
-            10,
-            6
-          ]
+          "texture": "#wall"
         }
       }
     },
@@ -402,13 +385,7 @@
       ],
       "faces": {
         "south": {
-          "texture": "#cast",
-          "uv": [
-            10,
-            6,
-            11,
-            7
-          ]
+          "texture": "#wall"
         }
       }
     },
@@ -425,13 +402,7 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cast",
-          "uv": [
-            5,
-            9,
-            6,
-            10
-          ]
+          "texture": "#wall"
         }
       }
     },
@@ -448,13 +419,7 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cast",
-          "uv": [
-            10,
-            9,
-            11,
-            10
-          ]
+          "texture": "#wall"
         }
       }
     },
@@ -471,13 +436,7 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cast",
-          "uv": [
-            8,
-            10,
-            10,
-            11
-          ]
+          "texture": "#wall"
         }
       }
     },
@@ -494,13 +453,7 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cast",
-          "uv": [
-            6,
-            11,
-            8,
-            12
-          ]
+          "texture": "#wall"
         }
       }
     },
@@ -517,14 +470,7 @@
       ],
       "faces": {
         "east": {
-          "texture": "#cast",
-          "uv": [
-            4,
-            6,
-            5,
-            9
-          ],
-          "rotation": 90
+          "texture": "#wall"
         }
       }
     },
@@ -541,14 +487,7 @@
       ],
       "faces": {
         "east": {
-          "texture": "#cast",
-          "uv": [
-            5,
-            5,
-            6,
-            6
-          ],
-          "rotation": 90
+          "texture": "#wall"
         }
       }
     },
@@ -565,14 +504,7 @@
       ],
       "faces": {
         "east": {
-          "texture": "#cast",
-          "uv": [
-            5,
-            9,
-            6,
-            11
-          ],
-          "rotation": 90
+          "texture": "#wall"
         }
       }
     },
@@ -589,14 +521,7 @@
       ],
       "faces": {
         "west": {
-          "texture": "#cast",
-          "uv": [
-            8,
-            5,
-            9,
-            6
-          ],
-          "rotation": 90
+          "texture": "#wall"
         }
       }
     },
@@ -613,14 +538,7 @@
       ],
       "faces": {
         "west": {
-          "texture": "#cast",
-          "uv": [
-            8,
-            10,
-            9,
-            11
-          ],
-          "rotation": 90
+          "texture": "#wall"
         }
       }
     },
@@ -637,14 +555,7 @@
       ],
       "faces": {
         "west": {
-          "texture": "#cast",
-          "uv": [
-            10,
-            6,
-            11,
-            7
-          ],
-          "rotation": 90
+          "texture": "#wall"
         }
       }
     },
@@ -661,14 +572,7 @@
       ],
       "faces": {
         "west": {
-          "texture": "#cast",
-          "uv": [
-            10,
-            9,
-            11,
-            10
-          ],
-          "rotation": 90
+          "texture": "#wall"
         }
       }
     },
@@ -685,14 +589,7 @@
       ],
       "faces": {
         "west": {
-          "texture": "#cast",
-          "uv": [
-            11,
-            7,
-            12,
-            9
-          ],
-          "rotation": 90
+          "texture": "#wall"
         }
       }
     }
