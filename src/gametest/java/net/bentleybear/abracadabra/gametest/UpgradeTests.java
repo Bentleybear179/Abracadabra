@@ -1,5 +1,7 @@
 package net.bentleybear.abracadabra.gametest;
 
+import java.util.List;
+
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.ability.Abilities;
@@ -75,6 +77,40 @@ final class UpgradeTests {
                     helper.assertTrue(menu.getSlot(1).getItem().isEmpty() && menu.getSlot(2).getItem().getCount() == 1, "ingredients not used up");
                 }
             }
+            helper.succeed();
+        });
+        add("bastions_hold_own_template", helper -> {
+            var level = helper.getLevel();
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(net.minecraft.world.phys.Vec3.ZERO))
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            var own = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "netherite_upgrade_smithing_template"));
+            for (String chest : List.of("treasure", "other", "bridge", "hoglin_stable")) {
+                var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/bastion_" + chest)));
+                int found = 0;
+                int vanilla = 0;
+                for (int seed = 1; seed <= 500; seed++) {
+                    for (ItemStack stack : table.getRandomItems(params, (long) seed)) {
+                        if (stack.is(own)) found++;
+                        if (stack.is(net.minecraft.world.item.Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE)) vanilla++;
+                    }
+                }
+                boolean always = chest.equals("treasure");
+                helper.assertTrue(always ? found == 500 : found > 20 && found < 90, chest + " held " + found + " of 500");
+                helper.assertTrue(always ? vanilla == 500 : vanilla > 20 && vanilla < 90, chest + " held " + vanilla + " of the game's");
+            }
+            helper.succeed();
+        });
+        add("archaeology_pages", helper -> {
+            var pages = net.bentleybear.abracadabra.worldgen.ArchaeologyLoot.of(helper.getLevel().getServer());
+            helper.assertTrue(pages.size() == 8, pages.size() + " pages");
+            for (var page : pages) {
+                double chances = page.finds().stream().mapToDouble(net.bentleybear.abracadabra.worldgen.ArchaeologyLoot.Find::chance).sum();
+                helper.assertTrue(Math.abs(chances - 1) < 0.001, page.table() + " adds up to " + chances);
+            }
+            helper.assertTrue(pages.get(0).finds().getFirst().item() == net.bentleybear.abracadabra.registry.ModItems.ALLTHEMODIUM_UPGRADE_SMITHING_TEMPLATE.get(), "clay");
+            helper.assertTrue(pages.get(1).finds().getFirst().item() == net.bentleybear.abracadabra.registry.ModItems.VIBRANIUM_UPGRADE_SMITHING_TEMPLATE.get(), "soul sand");
             helper.succeed();
         });
         add("smithing_makes_own_templates", helper -> {

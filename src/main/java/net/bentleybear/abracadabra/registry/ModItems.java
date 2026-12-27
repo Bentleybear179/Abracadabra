@@ -146,8 +146,9 @@ public class ModItems {
 
     /** The texts of the netherite one are the game's. */
     private static DeferredItem<Item> registerUpgradeTemplate(String metal) {
-        String texts = "item." + (metal.equals("netherite") ? "minecraft" : Abracadabra.MODID) + ".smithing_template." + metal + "_upgrade";
-        return ITEMS.registerItem(metal + "_upgrade_smithing_template", properties -> new PermanentTemplateItem(texts, properties.stacksTo(1)));
+        boolean vanilla = metal.equals("netherite");
+        String texts = "item." + (vanilla ? "minecraft" : Abracadabra.MODID) + ".smithing_template." + metal + "_upgrade";
+        return ITEMS.registerItem(metal + "_upgrade_smithing_template", properties -> new PermanentTemplateItem(texts, !vanilla, properties.stacksTo(1)));
     }
 
     public static final DeferredItem<Item> ALLTHEMODIUM_UPGRADE_SMITHING_TEMPLATE =
