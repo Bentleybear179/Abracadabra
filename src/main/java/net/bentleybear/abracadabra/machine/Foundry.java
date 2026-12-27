@@ -76,7 +76,7 @@ public final class Foundry {
         return switch (form) {
             case INGOT -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name);
             case BLOCK -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name + "_block");
-            case DUST, PLATE, ROD -> Identifier.fromNamespaceAndPath("c", form.tag + name);
+            case DUST, PLATE, ROD, GEAR -> Identifier.fromNamespaceAndPath("c", form.tag + name);
             default -> null;
         };
     }
@@ -91,7 +91,8 @@ public final class Foundry {
         RAW_BLOCK("storage_blocks/raw_", 810, 240),
         // These don't melt: some are crafted from less metal than it takes to cast them.
         PLATE("plates/", 90, 40),
-        ROD("rods/", 45, 20);
+        ROD("rods/", 45, 20),
+        GEAR("gears/", 360, 120);
 
         private final String tag;
         /** In millibuckets, of a metal. */
@@ -106,7 +107,7 @@ public final class Foundry {
         }
 
         public boolean melts() {
-            return this != PLATE && this != ROD;
+            return this != PLATE && this != ROD && this != GEAR;
         }
     }
 
@@ -116,7 +117,13 @@ public final class Foundry {
         /** How much a shape of it is, in millibuckets. */
         public int amount(Form form) {
             Integer inBlock = GEMS.get(name);
-            return inBlock == null ? form.amount : form == Form.BLOCK ? GEM * inBlock : form == Form.ROD ? GEM / 2 : GEM;
+            if (inBlock == null) return form.amount;
+            return switch (form) {
+                case BLOCK -> GEM * inBlock;
+                case ROD -> GEM / 2;
+                case GEAR -> GEM * 4;
+                default -> GEM;
+            };
         }
 
         /** Or anything else that isn't metal. */

@@ -461,6 +461,7 @@ final class FoundryTests {
             // The cast, and what it makes of iron and of diamond with how much that takes.
             Object[][] all = {{CastShape.INGOT, Items.IRON_INGOT, 90, null, 0}, {CastShape.PLATE, item("iron_plate").getItem(), 90, item("diamond_plate").getItem(), 100},
                     {CastShape.NUGGET, Items.IRON_NUGGET, 10, null, 0}, {CastShape.ROD, item("iron_rod").getItem(), 45, item("diamond_rod").getItem(), 50},
+                    {CastShape.GEAR, item("iron_gear").getItem(), 360, item("diamond_gear").getItem(), 400},
                     {CastShape.GEM, null, 0, Items.DIAMOND, 100}};
             for (Object[] one : all) {
                 sneakClick(helper, player, TABLE);
@@ -472,7 +473,7 @@ final class FoundryTests {
                     // It can't change now.
                     sneakClick(helper, player, TABLE);
                     helper.assertTrue(helper.getBlockState(TABLE) == table((CastShape) one[0]), "changed while full");
-                    tickCasting(helper, TABLE, 40);
+                    tickCasting(helper, TABLE, one[0] == CastShape.GEAR ? 120 : 40);
                     helper.assertTrue(result(helper, TABLE).is((Item) one[i]) && fluid(helper, TABLE) == 0, "made " + result(helper, TABLE));
                     fill(helper, TABLE, iron, 1000);
                     helper.assertTrue(fluid(helper, TABLE) == 0, "poured over the result");
@@ -481,7 +482,7 @@ final class FoundryTests {
             }
             sneakClick(helper, player, TABLE);
             helper.assertTrue(helper.getBlockState(TABLE) == table(CastShape.BLANK), "doesn't start again");
-            helper.assertTrue(Foundry.melting(item("iron_plate")) == null && Foundry.melting(item("iron_rod")) == null, "melts plates or rods");
+            helper.assertTrue(Foundry.melting(item("iron_plate")) == null && Foundry.melting(item("iron_rod")) == null && Foundry.melting(item("iron_gear")) == null, "melts plates, rods or gears");
             helper.succeed();
         });
         add("casting_basin_pours_over_sand", helper -> {

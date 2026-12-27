@@ -17,6 +17,7 @@ public enum CastShape implements StringRepresentable {
     PLATE(Foundry.Form.PLATE),
     NUGGET(Foundry.Form.NUGGET),
     ROD(Foundry.Form.ROD),
+    GEAR(Foundry.Form.GEAR),
     /** For what isn't metal, which has gems, or dust or scrap, as its {@link Foundry.Form#INGOT}. */
     GEM(Foundry.Form.INGOT);
 

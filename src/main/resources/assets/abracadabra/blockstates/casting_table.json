@@ -17,6 +17,9 @@
     },
     "cast=gem": {
       "model": "abracadabra:block/casting_table_gem"
+    },
+    "cast=gear": {
+      "model": "abracadabra:block/casting_table_gear"
     }
   }
 }
