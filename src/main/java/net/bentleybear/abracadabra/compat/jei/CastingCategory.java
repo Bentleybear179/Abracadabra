@@ -49,7 +49,7 @@ final class CastingCategory extends AbstractRecipeCategory<CastingCategory.Cast>
             if (basin) {
                 add(all, metal, Foundry.Form.BLOCK, null);
             } else {
-                for (CastShape shape : CastShape.values()) add(all, metal, shape.form(metal), shape);
+                for (CastShape shape : CastShape.values()) if (shape != CastShape.BLANK) add(all, metal, shape.form(metal), shape);
             }
         }
         if (!basin) return all;

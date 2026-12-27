@@ -1,11 +1,17 @@
 package net.bentleybear.abracadabra.client;
 
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
+import net.bentleybear.abracadabra.casting.CastShape;
 import net.bentleybear.abracadabra.casting.CastingBlock;
 import net.bentleybear.abracadabra.casting.CastingEntity;
+import net.bentleybear.abracadabra.machine.Foundry;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -22,10 +28,13 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -42,6 +51,7 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
 
     public static class State extends BlockEntityRenderState {
         boolean basin;
+        @Nullable CastCut cast;
         @Nullable MovingBlockRenderState block;
         float blockSize;
         final ItemStackRenderState item = new ItemStackRenderState();
@@ -52,6 +62,9 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
     }
 
     private final ItemModelResolver items;
+    /** There is a new renderer when resource packs change, so these can stay. */
+    private final Map<CastShape, CastCut> casts = new EnumMap<>(CastShape.class);
+    private final Map<CastShape, Map<Item, CastCut>> fitted = new EnumMap<>(CastShape.class);
 
     public CastingRenderer(BlockEntityRendererProvider.Context context) {
         items = context.itemModelResolver();
@@ -67,6 +80,7 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
                                    ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(casting, state, partialTicks, camera, breakProgress);
         state.basin = ((CastingBlock) casting.getBlockState().getBlock()).basin;
+        state.cast = null;
         state.block = null;
         state.item.clear();
         state.sprite = null;
@@ -90,6 +104,7 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
         }
 
         FluidStack fluid = casting.stored();
+        if (!state.basin) state.cast = cast(CastingBlock.cast(casting.getBlockState()), shown, fluid, level);
         if (fluid.isEmpty()) return;
         FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.getFluid().defaultFluidState());
         state.sprite = model.stillMaterial().sprite();
@@ -100,6 +115,26 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
         state.pouring = casting.pouring();
     }
 
+    /** The cast on a table with an item on it, or with metal that becomes one. */
+    private CastCut cast(CastShape shape, ItemStack item, FluidStack fluid, ClientLevel level) {
+        Foundry.Melting melting = Foundry.melting(item);
+        Foundry.Metal metal = !fluid.isEmpty() ? Foundry.metal(fluid.getFluid()) : melting == null ? null : melting.metal();
+        CastShape used = shape == CastShape.BLANK && metal != null ? CastShape.forWhole(metal) : shape;
+        CastCut cast = casts.computeIfAbsent(used, key -> CastCut.of(key.getSerializedName()));
+        if (item.isEmpty() && metal != null) {
+            Foundry.Form form = used.form(metal);
+            if (form != null && !metal.items().get(form).isEmpty()) item = new ItemStack(metal.items().get(form).getFirst());
+        }
+        if (item.isEmpty()) return cast;
+        ItemStack made = item;
+        return fitted.computeIfAbsent(used, key -> new HashMap<>()).computeIfAbsent(item.getItem(), key -> {
+            ItemStackRenderState model = new ItemStackRenderState();
+            items.updateForTopItem(model, made, ItemDisplayContext.FIXED, level, null, 0);
+            Material.Baked material = model.pickParticleMaterial(RandomSource.create(0));
+            return material == null ? cast : cast.fitting(material.sprite().contents());
+        });
+    }
+
     /** The stream starts in the block above. */
     @Override
     public AABB getRenderBoundingBox(CastingEntity casting) {
@@ -108,6 +143,9 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector submits, CameraRenderState camera) {
+        CastCut cast = state.cast;
+        int light = state.lightCoords;
+        if (cast != null) submits.submitCustomGeometry(poseStack, Sheets.cutoutBlockItemSheet(), (pose, buffer) -> cast.draw(pose, buffer, light));
         if (state.block != null) {
             float edge = (1 - state.blockSize) / 2;
             poseStack.pushPose();

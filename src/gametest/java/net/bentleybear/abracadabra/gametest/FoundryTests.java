@@ -455,9 +455,17 @@ final class FoundryTests {
             helper.setBlock(TABLE, Casting.TABLE.get());
             FluidResource iron = FluidResource.of(otherFluid("molten_iron"));
             FluidResource diamond = FluidResource.of(ModFluids.MOLTEN_DIAMOND.fluid().get());
-            fill(helper, TABLE, iron, 1000);
-            click(helper, player, TABLE, ItemStack.EMPTY);
-            helper.assertTrue(fluid(helper, TABLE) == 0 && helper.getBlockState(TABLE) == table(CastShape.BLANK), "a new one isn't blank");
+            // A new one is blank, and makes what suits the metal.
+            Object[][] whole = {{iron.getFluid(), Items.IRON_INGOT, 90}, {diamond.getFluid(), Items.DIAMOND, 100}, {ModFluids.MOLTEN_AMETHYST.fluid().get(), Items.AMETHYST_SHARD, 100},
+                    {ModFluids.MOLTEN_ECHO.fluid().get(), Items.ECHO_SHARD, 100}, {ModFluids.MOLTEN_DEBRIS.fluid().get(), Items.NETHERITE_SCRAP, 100}};
+            for (Object[] one : whole) {
+                fill(helper, TABLE, FluidResource.of((Fluid) one[0]), 1000);
+                helper.assertTrue(fluid(helper, TABLE) == (int) one[2], "a blank one holds " + fluid(helper, TABLE));
+                tickCasting(helper, TABLE, 40);
+                helper.assertTrue(result(helper, TABLE).is((Item) one[1]), "a blank one made " + result(helper, TABLE));
+                click(helper, player, TABLE, ItemStack.EMPTY);
+                helper.assertTrue(helper.getBlockState(TABLE) == table(CastShape.BLANK), "not blank any more");
+            }
             // The cast, and what it makes of iron and of diamond with how much that takes.
             Object[][] all = {{CastShape.INGOT, Items.IRON_INGOT, 90, null, 0}, {CastShape.PLATE, item("iron_plate").getItem(), 90, item("diamond_plate").getItem(), 100},
                     {CastShape.NUGGET, Items.IRON_NUGGET, 10, null, 0}, {CastShape.ROD, item("iron_rod").getItem(), 45, item("diamond_rod").getItem(), 50},

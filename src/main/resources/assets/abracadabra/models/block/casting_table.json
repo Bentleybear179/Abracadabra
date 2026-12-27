@@ -1,13 +1,10 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
   "textures": {
     "particle": "abracadabra:block/casting_table_side",
     "top": "abracadabra:block/casting_top",
     "side": "abracadabra:block/casting_table_side",
-    "bottom": "abracadabra:block/casting_bottom",
-    "wall": "abracadabra:block/casting_wall",
-    "cast": "abracadabra:block/cast_blank"
+    "bottom": "abracadabra:block/casting_bottom"
   },
   "elements": [
     {
@@ -295,29 +292,6 @@
         },
         "east": {
           "texture": "#side"
-        }
-      }
-    },
-    {
-      "from": [
-        1,
-        16,
-        1
-      ],
-      "to": [
-        15,
-        16,
-        15
-      ],
-      "faces": {
-        "up": {
-          "texture": "#cast",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
         }
       }
     }
