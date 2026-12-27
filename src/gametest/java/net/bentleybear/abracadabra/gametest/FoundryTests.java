@@ -185,7 +185,8 @@ final class FoundryTests {
             var basin = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(brick, ItemStack.EMPTY, brick,
                     brick, new ItemStack(Items.CAULDRON), brick, brick, brick, brick));
             helper.assertTrue(recipes.getRecipeFor(type, basin, level).orElseThrow().value().assemble(basin).is(item("casting_basin").getItem()), "no basin");
-            var table = net.minecraft.world.item.crafting.CraftingInput.of(3, 2, java.util.List.of(bricks, item("blank_cast"), bricks, brick, ItemStack.EMPTY, brick));
+            var table = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, item("blank_cast"), bricks,
+                    brick, ItemStack.EMPTY, brick, brick, ItemStack.EMPTY, brick));
             helper.assertTrue(recipes.getRecipeFor(type, table, level).orElseThrow().value().assemble(table).is(item("casting_table").getItem()), "no table");
             var bucket = net.minecraft.world.item.crafting.CraftingInput.of(3, 2, java.util.List.of(brick, ItemStack.EMPTY, brick, ItemStack.EMPTY, brick, ItemStack.EMPTY));
             helper.assertTrue(recipes.getRecipeFor(type, bucket, level).orElseThrow().value().assemble(bucket).is(Casting.SPOUT_ITEM.get()), "no spout");
