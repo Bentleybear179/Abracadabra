@@ -519,6 +519,20 @@ final class MachineTests {
                 helper.succeed();
             });
         });
+        add("generator_ignores_redstone", helper -> {
+            // Saved with a setting from when it had one.
+            MachineBlockEntity generator = place(helper, MachineType.FUEL_GENERATOR, AT, Direction.UP, null);
+            var saved = generator.saveWithFullMetadata(helper.getLevel().registryAccess());
+            var settings = new net.minecraft.nbt.CompoundTag();
+            settings.putInt(MachineSetting.REDSTONE.id(), 2);
+            saved.put("settings", settings);
+            generator.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+            generator.setItem(0, new ItemStack(Items.COAL));
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(power(helper, AT) > 0, "waits for redstone");
+                helper.succeed();
+            });
+        });
         add("generator_charges_gem_gear", helper -> {
             ServerPlayer player = player(helper, 4.5, 1, 6.5);
             BlockPos[] places = {AT, new BlockPos(5, 2, 9)};
@@ -622,7 +636,16 @@ final class MachineTests {
                     MachineType.ADVANCED_FLUID_COLLECTOR, MachineType.LAVA_GENERATOR}) {
                 helper.setBlock(AT, Blocks.AIR);
                 MachineBlockEntity machine = place(helper, type, AT, Direction.UP, null);
+                // Keep it from working: a generator stops when it is full, the others wait for redstone.
                 machine.set(MachineSetting.REDSTONE, 2);
+                if (type.isGenerator()) {
+                    var full = machine.saveWithFullMetadata(level.registryAccess());
+                    var energy = new net.minecraft.nbt.CompoundTag();
+                    energy.putInt("energy", type.energyCapacity());
+                    full.put("energy", energy);
+                    machine.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), full));
+                    helper.assertTrue(power(helper, AT) == type.energyCapacity(), "not full: " + power(helper, AT));
+                }
                 int slot = type.fluidSlot();
                 machine.setItem(slot, new ItemStack(Items.LAVA_BUCKET));
                 helper.assertFalse(machine.canTakeItemThroughFace(slot, machine.getItem(slot), Direction.DOWN), type + ": hopper takes it too soon");

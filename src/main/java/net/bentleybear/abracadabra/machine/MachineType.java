@@ -33,8 +33,8 @@ public enum MachineType {
     ITEM_COLLECTOR(ItemCollectorEntity::new, 0, 9, REDSTONE, SPEED, PICKUP_DELAY),
     EXPERIENCE_HOLDER(ExperienceHolderEntity::new, 1, 0, REDSTONE, STORE_XP, TAKE_XP, TARGET_LEVEL, COLLECT_ORBS, OWNER_ONLY),
     PLAYER_ACCESSOR(PlayerAccessorEntity::new, 0, 0, SIDE_DOWN, SIDE_UP, SIDE_NORTH, SIDE_SOUTH, SIDE_WEST, SIDE_EAST),
-    FUEL_GENERATOR(GeneratorEntity::new, 2, 0, REDSTONE),
-    LAVA_GENERATOR(GeneratorEntity::new, 2, 0, REDSTONE),
+    FUEL_GENERATOR(GeneratorEntity::new, 2, 0),
+    LAVA_GENERATOR(GeneratorEntity::new, 2, 0),
     FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 3, 0, REDSTONE);
 
     interface Factory {

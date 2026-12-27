@@ -75,7 +75,7 @@ public class MachineMenu extends AbstractContainerMenu {
         return type.extraWidth() / 2;
     }
 
-    /** Where the fluid bar is, from the screen's left. The fluid slot is under it. */
+    /** Where the fluid bar is, from the screen's left. The fluid slot is under it, except in a generator. */
     public int fluidBarX() {
         return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : 24;
     }
@@ -104,16 +104,15 @@ public class MachineMenu extends AbstractContainerMenu {
 
     private void addMachineSlots() {
         for (int i = 0; i < type.slots; i++) {
-            if (i == type.fluidSlot()) {
+            if (type.isGenerator()) {
+                // What it burns to the left of the middle, what it charges to the right.
+                addMachineSlot(i, i == type.chargeSlot() ? 104 : 56, 39);
+            } else if (i == type.fluidSlot()) {
                 if (type == MachineType.EXPERIENCE_HOLDER) addMachineSlot(i, 152, 42);
                 else addMachineSlot(i, fluidBarX() - left() + 1, 80);
             } else if (type == MachineType.FORGER) {
                 if (i == type.chargeSlot()) addMachineSlot(i, 6, 80);
                 else addMachineSlot(i, i < type.outputSlot() ? 48 + 18 * i : 138, 39);
-            } else if (i == type.chargeSlot()) {
-                addMachineSlot(i, 134, 39);
-            } else if (type == MachineType.FUEL_GENERATOR) {
-                addMachineSlot(i, 80, 39);
             } else if (type == MachineType.ADVANCED_DROPPER) {
                 addMachineSlot(i, 62 + 18 * (i % 3), 25 + 18 * (i / 3));
             } else if (type.slots > 1) {

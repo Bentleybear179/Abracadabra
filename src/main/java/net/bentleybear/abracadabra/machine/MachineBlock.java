@@ -108,7 +108,7 @@ public class MachineBlock extends Block implements EntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    // Redstone: every machine can be switched by it, and sensors give it off.
+    // Redstone: every machine but the generators can be switched by it, and sensors give it off.
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {

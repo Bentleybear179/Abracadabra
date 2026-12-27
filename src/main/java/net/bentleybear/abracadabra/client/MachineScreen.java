@@ -99,7 +99,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return switch (setting) {
             case REDSTONE -> switch (type) {
                 case FORGER -> new Spot(138, 62);
-                case SIMPLE_BLOCK_BREAKER, SIMPLE_BLOCK_PLACER, SIMPLE_CLICKER, SIMPLE_DROPPER, FUEL_GENERATOR, LAVA_GENERATOR -> new Spot(104, 38);
+                case SIMPLE_BLOCK_BREAKER, SIMPLE_BLOCK_PLACER, SIMPLE_CLICKER, SIMPLE_DROPPER -> new Spot(104, 38);
                 case SIMPLE_SWAPPER -> new Spot(124, 38);
                 default -> new Spot(134, 62);
             };
@@ -482,9 +482,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         };
     }
 
+    /** In the middle, between the slots. */
     private void flame(GuiGraphicsExtractor graphics) {
         int x = screenX(79);
-        int y = screenY(56);
+        int y = screenY(38);
         graphics.blit(GuiPipeline.TEXTURED, SLOT, x, y, 0, 18, 18, 18, 256, 256);
         if (menu.fullBurnTime() == 0) return;
         int height = Math.min(18, (18 * menu.burnTime() + menu.fullBurnTime() - 1) / menu.fullBurnTime());
