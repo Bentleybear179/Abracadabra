@@ -36,7 +36,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Molten allthemodium, vibranium and unobtainium, and soul lava. */
+/** The molten metals and diamond, soul lava, experience and time fluid. */
 public final class ModFluids {
 
     private ModFluids() {
@@ -64,6 +64,22 @@ public final class ModFluids {
             create("molten_vibranium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_GREEN, false, FogType.LAVA);
     public static final Definition MOLTEN_UNOBTAINIUM =
             create("molten_unobtainium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_PURPLE, false, FogType.LAVA);
+    public static final Definition MOLTEN_IRON =
+            create("molten_iron", 8, ParticleTypes.DRIPPING_HONEY, MapColor.METAL, false, FogType.LAVA);
+    public static final Definition MOLTEN_DIAMOND =
+            create("molten_diamond", 8, ParticleTypes.DRIPPING_HONEY, MapColor.DIAMOND, false, FogType.LAVA);
+    public static final Definition MOLTEN_GOLD =
+            create("molten_gold", 8, ParticleTypes.DRIPPING_HONEY, MapColor.GOLD, false, FogType.LAVA);
+    public static final Definition MOLTEN_COPPER =
+            create("molten_copper", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_ORANGE, false, FogType.LAVA);
+    public static final Definition MOLTEN_NETHERITE =
+            create("molten_netherite", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_BLACK, false, FogType.LAVA);
+    public static final Definition MOLTEN_URANIUM =
+            create("molten_uranium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_GREEN, false, FogType.LAVA);
+    public static final Definition MOLTEN_OSMIUM =
+            create("molten_osmium", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_BLUE, false, FogType.LAVA);
+    public static final Definition MOLTEN_STEEL =
+            create("molten_steel", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_GRAY, false, FogType.LAVA);
     /** Experience from an Experience Holder. Other mods' experience is as good; see the tag c:experience. */
     public static final Definition LIQUID_EXPERIENCE =
             create("liquid_experience", 5, ParticleTypes.HAPPY_VILLAGER, MapColor.COLOR_LIGHT_GREEN, false, FogType.WATER);

@@ -134,9 +134,9 @@ final class FoundryTests {
             for (String metal : new String[] {"osmium", "iron", "tin", "allthemodium", "vibranium", "unobtainium"}) {
                 helper.assertTrue(Foundry.metals().stream().anyMatch(found -> found.name().equals(metal)), "no " + metal + " in " + Foundry.metals());
             }
-            // There are no ingots of glass, and nobody has molten gold here.
+            // There are no ingots of glass, and nobody has molten emerald here.
             helper.assertTrue(Foundry.metal(otherFluid("molten_glass")) == null, "melts glass");
-            helper.assertTrue(Foundry.melting(new ItemStack(Items.GOLD_INGOT)) == null, "melts gold");
+            helper.assertTrue(Foundry.melting(new ItemStack(Items.EMERALD)) == null, "melts emerald");
             helper.assertTrue(Foundry.metal(Fluids.LAVA) == null, "lava is a metal");
             helper.succeed();
         });
@@ -151,19 +151,60 @@ final class FoundryTests {
             helper.assertTrue(molten(helper) == 190, "too soon: " + molten(helper));
             run(helper, foundry, 1);
             helper.assertTrue(foundry.isEmpty() && molten(helper) == 1810, "melted " + molten(helper));
-            helper.assertTrue(tanks(helper).getResource(1).getFluid() == otherFluid("molten_osmium"), "made " + tanks(helper).getResource(1));
+            helper.assertTrue(tanks(helper).getResource(1).getFluid() == ModFluids.MOLTEN_OSMIUM.fluid().get(), "made " + tanks(helper).getResource(1));
             helper.assertTrue(fluid(helper, AT) == 8000 - 120, "lava left: " + fluid(helper, AT));
             // Another metal lies on top.
             foundry.setItem(0, new ItemStack(Items.IRON_INGOT));
             run(helper, foundry, 40);
             helper.assertTrue(foundry.isEmpty() && molten(helper) == 1810, "changed the osmium: " + molten(helper));
-            helper.assertTrue(tanks(helper).getResource(2).getFluid() == otherFluid("molten_iron") && tanks(helper).getAmountAsInt(2) == 90, "no iron on top");
+            helper.assertTrue(tanks(helper).getResource(2).getFluid() == ModFluids.MOLTEN_IRON.fluid().get() && tanks(helper).getAmountAsInt(2) == 90, "no iron on top");
             // Without room for it an item waits, and burns no lava.
-            fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 6000);
+            fill(helper, AT, FluidResource.of(ModFluids.MOLTEN_IRON.fluid().get()), 6000);
             int lava = fluid(helper, AT);
             foundry.setItem(0, item("osmium_block"));
             run(helper, foundry, 300);
             helper.assertTrue(foundry.getItem(0).getCount() == 1 && fluid(helper, AT) == lava, "melted without room");
+            helper.succeed();
+        });
+        add("foundry_melts_own_fluids", helper -> {
+            // Ingot, block and molten fluid.
+            Object[][] all = {{Items.IRON_INGOT, Items.IRON_BLOCK, ModFluids.MOLTEN_IRON}, {Items.GOLD_INGOT, Items.GOLD_BLOCK, ModFluids.MOLTEN_GOLD},
+                    {Items.COPPER_INGOT, BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("copper_block")), ModFluids.MOLTEN_COPPER},
+                    {Items.NETHERITE_INGOT, Items.NETHERITE_BLOCK, ModFluids.MOLTEN_NETHERITE}, {Items.DIAMOND, Items.DIAMOND_BLOCK, ModFluids.MOLTEN_DIAMOND},
+                    {item("osmium_ingot").getItem(), item("osmium_block").getItem(), ModFluids.MOLTEN_OSMIUM},
+                    {item("steel_ingot").getItem(), item("steel_block").getItem(), ModFluids.MOLTEN_STEEL},
+                    {item("uranium_ingot").getItem(), item("uranium_block").getItem(), ModFluids.MOLTEN_URANIUM}};
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            helper.setBlock(BASIN, Casting.BASIN.get());
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            for (Object[] one : all) {
+                Item ingot = (Item) one[0];
+                Item block = (Item) one[1];
+                Fluid fluid = ((ModFluids.Definition) one[2]).fluid().get();
+                String name = ingot.toString();
+                MachineBlockEntity foundry = hotFoundry(helper);
+                foundry.setItem(0, new ItemStack(ingot));
+                foundry.setItem(1, new ItemStack(block));
+                // Into the tank only: the table is full of what was cast, or empty and waits for the last tick.
+                helper.setBlock(AT.east(), Blocks.STONE);
+                run(helper, foundry, 240);
+                helper.assertTrue(foundry.isEmpty() && molten(helper) == 900 && tanks(helper).getResource(1).getFluid() == fluid, name + " made " + molten(helper) + " " + tanks(helper).getResource(1));
+                fill(helper, TABLE, FluidResource.of(fluid), 90);
+                fill(helper, BASIN, FluidResource.of(fluid), 810);
+                tickCasting(helper, TABLE, 40);
+                tickCasting(helper, BASIN, 240);
+                helper.assertTrue(result(helper, TABLE).is(ingot) && result(helper, BASIN).is(block), name + " cast " + result(helper, TABLE) + ", " + result(helper, BASIN));
+                click(helper, player, TABLE, ItemStack.EMPTY);
+                click(helper, player, BASIN, ItemStack.EMPTY);
+                helper.setBlock(AT, Blocks.AIR);
+            }
+            // The tags other mods look for.
+            for (ModFluids.Definition fluid : ModFluids.ALL) {
+                if (!fluid.name().startsWith("molten_")) continue;
+                helper.assertTrue(fluid.fluid().get().defaultFluidState().is(net.minecraft.tags.TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", fluid.name()))), "no tag on " + fluid.name());
+                helper.assertTrue(Foundry.metal(fluid.fluid().get()) != null, "Foundry doesn't know " + fluid.name());
+            }
+            helper.assertTrue(Foundry.melting(new ItemStack(Items.QUARTZ_BLOCK)) == null, "melts quartz");
             helper.succeed();
         });
         add("foundry_pours_the_bottom_metal", helper -> {
@@ -235,7 +276,7 @@ final class FoundryTests {
             // Pipes get the metal and not the fuel.
             try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
                 helper.assertTrue(tanks(helper).extract(FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 50, transaction) == 0, "took fuel out");
-                helper.assertTrue(tanks(helper).extract(FluidResource.of(otherFluid("molten_iron")), 50, transaction) == 50, "no metal out");
+                helper.assertTrue(tanks(helper).extract(FluidResource.of(ModFluids.MOLTEN_IRON.fluid().get()), 50, transaction) == 50, "no metal out");
             }
             // A hopper goes for the emptiest slot.
             helper.assertFalse(foundry.canPlaceItemThroughFace(0, new ItemStack(Items.IRON_INGOT), Direction.UP), "all in one slot");

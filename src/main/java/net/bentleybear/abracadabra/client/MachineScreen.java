@@ -391,7 +391,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         } else {
             int amount = hovered.fluid.getAmount();
             lines.add(Component.translatable("screen.abracadabra.foundry.layer", hovered.fluid.getHoverName(), number(amount)));
-            lines.add(Component.translatable("screen.abracadabra.foundry.ingots", number(amount / Foundry.Form.INGOT.amount)).withStyle(ChatFormatting.GRAY));
+            Foundry.Metal metal = Foundry.metal(hovered.fluid.getFluid());
+            if (metal != null) {
+                Component ingot = new ItemStack(metal.items().get(Foundry.Form.INGOT).getFirst()).getHoverName();
+                lines.add(Component.translatable("screen.abracadabra.foundry.ingots", number(amount / Foundry.Form.INGOT.amount), ingot).withStyle(ChatFormatting.GRAY));
+            }
             if (layers.size() > 1) {
                 boolean next = hovered.isBottom();
                 lines.add(Component.translatable("screen.abracadabra.foundry." + (next ? "next" : "to_bottom")).withStyle(next ? ChatFormatting.GRAY : ChatFormatting.AQUA));

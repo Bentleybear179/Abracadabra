@@ -2,6 +2,14 @@
   "values": [
     "abracadabra:molten_allthemodium",
     "abracadabra:molten_vibranium",
-    "abracadabra:molten_unobtainium"
+    "abracadabra:molten_unobtainium",
+    "abracadabra:molten_iron",
+    "abracadabra:molten_diamond",
+    "abracadabra:molten_gold",
+    "abracadabra:molten_copper",
+    "abracadabra:molten_netherite",
+    "abracadabra:molten_uranium",
+    "abracadabra:molten_osmium",
+    "abracadabra:molten_steel"
   ]
 }

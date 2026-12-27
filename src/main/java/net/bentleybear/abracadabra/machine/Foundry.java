@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 import com.mojang.serialization.Codec;
@@ -61,6 +62,9 @@ public final class Foundry {
     public static String seconds(int ticks) {
         return new DecimalFormat("0.#").format(ticks / 20.0);
     }
+
+    /** Gems that melt as well, with the gem as the ingot. Only ones with nine in a block: quartz and amethyst have four. */
+    private static final Set<String> GEMS = Set.of("diamond", "emerald");
 
     /** The shapes a metal comes in, how much of it they are and how long they take. An ingot is 90 mB, so all come out even. */
     public enum Form {
@@ -130,12 +134,12 @@ public final class Foundry {
             Map<Form, List<Item>> items = new EnumMap<>(Form.class);
             for (Form form : Form.values()) {
                 List<Item> tagged = new ArrayList<>();
-                Identifier tag = Identifier.tryBuild("c", form.tag + name);
+                Identifier tag = Identifier.tryBuild("c", (form == Form.INGOT && GEMS.contains(name) ? "gems/" : form.tag) + name);
                 if (tag != null) BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, tag)).forEach(item -> tagged.add(item.value()));
                 tagged.sort(Comparator.comparing(item -> order(BuiltInRegistries.ITEM.getKey(item))));
                 items.put(form, List.copyOf(tagged));
             }
-            // Glass, gems and the like have no ingots, and other amounts.
+            // Glass, other gems and the like have no ingots, and other amounts.
             if (items.get(Form.INGOT).isEmpty()) return;
             molten.sort(Comparator.comparing(fluid -> order(BuiltInRegistries.FLUID.getKey(fluid))));
             Metal metal = new Metal(name, List.copyOf(molten), items);
