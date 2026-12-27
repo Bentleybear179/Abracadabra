@@ -208,8 +208,8 @@ public final class AbilityClient {
                 tooltip.add(Component.translatable("tooltip.abracadabra.can_add").withStyle(ChatFormatting.AQUA));
                 for (Ability ability : addable) {
                     Component line = Component.literal(" ").append(ability.displayName());
-                    if (ability.maxUpgrades() > 1) {
-                        line = line.copy().append(" (" + ModAbilities.upgrades(stack, ability) + "/" + ability.maxUpgrades() + ")");
+                    if (ability.isLayered()) {
+                        line = line.copy().append(" (" + ModAbilities.upgrades(stack, ability) + "/" + ability.maxUpgrades(stack) + ")");
                     }
                     tooltip.add(line.copy().withStyle(ChatFormatting.DARK_AQUA));
                 }
@@ -227,7 +227,7 @@ public final class AbilityClient {
         Abilities abilities = ModAbilities.get(stack);
         List<Ability> list = new ArrayList<>();
         for (Ability ability : Ability.values()) {
-            if (!ability.fits(stack) || ModAbilities.upgrades(stack, ability) >= ability.maxUpgrades()) continue;
+            if (!ability.fits(stack) || ModAbilities.upgrades(stack, ability) >= ability.maxUpgrades(stack)) continue;
             boolean replaced = false;
             for (Ability other : Ability.values()) {
                 if (other.upgradeOf() == ability && abilities.has(other)) replaced = true;

@@ -44,6 +44,7 @@ public enum Ability implements StringRepresentable {
     DROP_TELEPORT("dropteleport", 3, 1, PICKAXE, AXE, SHOVEL, HOE, SWORD),
     INSTANT_BREAK("instabreak", 4, 1, PICKAXE, AXE, SHOVEL),
     FORTUNE("fortune", 1, 10, PICKAXE, AXE, SHOVEL, HOE),
+    EFFICIENCY("efficiency", 1, 5, PICKAXE, AXE, SHOVEL, HOE),
     SILK_TOUCH("silktouch", 1, 1, PICKAXE, AXE, SHOVEL, HOE),
     // Armor (ArmorAbilities)
     NIGHT_VISION("nightvision", 3, 1, HELMET),
@@ -147,14 +148,20 @@ public enum Ability implements StringRepresentable {
     /** Whether its level is picked on a slider. It is remembered, as a negative number, while the ability is off. */
     public boolean hasSlider() {
         return switch (this) {
-            case FORTUNE, WALK_SPEED, RUN_SPEED, SWIM_SPEED, JUMP_BOOST -> true;
+            case FORTUNE, EFFICIENCY, WALK_SPEED, RUN_SPEED, SWIM_SPEED, JUMP_BOOST -> true;
             default -> isWandAbility() && settings > 1;
         };
     }
 
-    /** How many of this upgrade one item can take. Each extra Fortune upgrade adds a level, up to 10. */
-    public int maxUpgrades() {
-        return this == FORTUNE ? settings : 1;
+    /** Whether each extra upgrade of this kind adds a level (Fortune and Efficiency). */
+    public boolean isLayered() {
+        return this == FORTUNE || this == EFFICIENCY;
+    }
+
+    /** How many of this upgrade {@code gear} can take: one, or one per level. Gem tools stop at Efficiency III. */
+    public int maxUpgrades(ItemStack gear) {
+        if (this == EFFICIENCY && GearKind.tier(gear) == 1) return 3;
+        return isLayered() ? settings : 1;
     }
 
     /** Seconds before an active ability can be used again; 0 for the others. */

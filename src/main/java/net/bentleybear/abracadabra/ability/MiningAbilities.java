@@ -279,13 +279,17 @@ public final class MiningAbilities {
         if (level.isClientSide()) ModAbilities.openSettings.accept(hand);
     }
 
-    /** Fortune and Silk Touch upgrades act as the enchantments while switched on. */
+    /** Fortune, Efficiency and Silk Touch upgrades act as the enchantments while switched on. */
     @SubscribeEvent
     static void onEnchantmentLevel(GetEnchantmentLevelEvent event) {
         Abilities abilities = event.getStack().getOrDefault(ModAbilities.ABILITIES.get(), Abilities.NONE);
         int fortune = abilities.setting(Ability.FORTUNE);
         if (fortune > 0 && event.isTargetting(Enchantments.FORTUNE)) {
             event.getHolder(Enchantments.FORTUNE).ifPresent(holder -> event.getEnchantments().upgrade(holder, fortune));
+        }
+        int efficiency = abilities.setting(Ability.EFFICIENCY);
+        if (efficiency > 0 && event.isTargetting(Enchantments.EFFICIENCY)) {
+            event.getHolder(Enchantments.EFFICIENCY).ifPresent(holder -> event.getEnchantments().upgrade(holder, efficiency));
         }
         if (abilities.isOn(Ability.SILK_TOUCH) && event.isTargetting(Enchantments.SILK_TOUCH)) {
             event.getHolder(Enchantments.SILK_TOUCH).ifPresent(holder -> event.getEnchantments().upgrade(holder, 1));

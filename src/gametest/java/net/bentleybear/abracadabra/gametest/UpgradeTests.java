@@ -82,6 +82,29 @@ final class UpgradeTests {
             }
             helper.succeed();
         });
+        add("efficiency_adds_up", helper -> {
+            for (var tool : java.util.Map.of("ruby_pickaxe", 3, "allthemodium_shovel", 5, "unobtainium_axe", 5).entrySet()) {
+                ServerPlayer player = player(helper, 1.5, 1, 1.5);
+                ItemStack stack = gear(tool.getKey());
+                for (int level = 1; level <= tool.getValue(); level++) {
+                    stack = ModAbilities.install(stack, Ability.EFFICIENCY);
+                    helper.assertFalse(stack.isEmpty(), tool.getKey() + " doesn't take level " + level);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                    player.doTick();
+                    double speed = player.getAttributeValue(Attributes.MINING_EFFICIENCY);
+                    helper.assertTrue(speed == level * level + 1, tool.getKey() + " level " + level + " adds " + speed);
+                }
+                helper.assertTrue(ModAbilities.install(stack, Ability.EFFICIENCY).isEmpty(), tool.getKey() + " takes too many");
+                // Switched off, it does nothing.
+                ItemStack off = stack.copy();
+                off.set(ModAbilities.ABILITIES.get(), ModAbilities.get(off).with(Ability.EFFICIENCY, -tool.getValue()));
+                player.setItemInHand(InteractionHand.MAIN_HAND, off);
+                player.doTick();
+                helper.assertTrue(player.getAttributeValue(Attributes.MINING_EFFICIENCY) == 0, "still faster while off");
+            }
+            helper.assertFalse(Ability.EFFICIENCY.fits(gear("ruby_sword")), "Efficiency should not fit a sword");
+            helper.succeed();
+        });
         add("fe_power_instead_of_durability", helper -> {
             helper.assertFalse(Ability.FE_POWER.fits(gear("unobtainium_pickaxe")), "FE Power should only fit tools that can break");
             helper.assertFalse(Ability.FE_POWER.fits(gear("ruby_helmet")), "FE Power should only fit tools");
