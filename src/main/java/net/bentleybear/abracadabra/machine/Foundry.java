@@ -67,7 +67,8 @@ public final class Foundry {
      * and {@code abracadabra:foundry/diamond_block}, and dust in {@code c:dusts/diamond}. The block of debris is ancient debris, which is worth one scrap.
      */
     private static final Map<String, Integer> GEMS = Map.ofEntries(Map.entry("diamond", 9), Map.entry("emerald", 9), Map.entry("lapis", 9), Map.entry("redstone", 9),
-            Map.entry("coal", 9), Map.entry("ruby", 9), Map.entry("sapphire", 9), Map.entry("quartz", 4), Map.entry("glowstone", 4), Map.entry("certus_quartz", 4), Map.entry("debris", 1));
+            Map.entry("coal", 9), Map.entry("ruby", 9), Map.entry("sapphire", 9), Map.entry("quartz", 4), Map.entry("glowstone", 4), Map.entry("certus_quartz", 4), Map.entry("debris", 1),
+            Map.entry("amethyst", 4), Map.entry("echo", 9));
     /** In millibuckets. */
     private static final int GEM = 100;
 

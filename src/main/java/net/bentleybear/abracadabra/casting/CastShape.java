@@ -18,8 +18,12 @@ public enum CastShape implements StringRepresentable {
     NUGGET(Foundry.Form.NUGGET),
     ROD(Foundry.Form.ROD),
     GEAR(Foundry.Form.GEAR),
-    /** For what isn't metal, which has gems, or dust or scrap, as its {@link Foundry.Form#INGOT}. */
-    GEM(Foundry.Form.INGOT);
+    /** For what isn't metal, which has gems or dust as its {@link Foundry.Form#INGOT}, unless it has a cast of its own. */
+    GEM(Foundry.Form.INGOT),
+    AMETHYST(Foundry.Form.INGOT),
+    ECHO(Foundry.Form.INGOT),
+    /** Netherite scrap. */
+    SCRAP(Foundry.Form.INGOT);
 
     private final Foundry.@Nullable Form form;
 
@@ -29,7 +33,17 @@ public enum CastShape implements StringRepresentable {
 
     /** What shape of a metal it makes, or null if none. */
     public Foundry.@Nullable Form form(Foundry.Metal metal) {
-        return form == Foundry.Form.INGOT && metal.isGem() != (this == GEM) ? null : form;
+        return form == Foundry.Form.INGOT && this != forWhole(metal) ? null : form;
+    }
+
+    /** The one for ingots or whatever it has in their place. */
+    private static CastShape forWhole(Foundry.Metal metal) {
+        return switch (metal.name()) {
+            case "amethyst" -> AMETHYST;
+            case "echo" -> ECHO;
+            case "debris" -> SCRAP;
+            default -> metal.isGem() ? GEM : INGOT;
+        };
     }
 
     public Component description() {

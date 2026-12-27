@@ -20,6 +20,15 @@
     },
     "cast=gear": {
       "model": "abracadabra:block/casting_table_gear"
+    },
+    "cast=amethyst": {
+      "model": "abracadabra:block/casting_table_amethyst"
+    },
+    "cast=echo": {
+      "model": "abracadabra:block/casting_table_echo"
+    },
+    "cast=scrap": {
+      "model": "abracadabra:block/casting_table_scrap"
     }
   }
 }

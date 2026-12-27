@@ -158,9 +158,9 @@ final class FoundryTests {
             // Its name doesn't tell, but the data map does.
             Foundry.Metal tin = Foundry.metal(otherFluid("hot_tin"));
             helper.assertTrue(tin != null && tin.name().equals("tin"), "hot tin is " + tin);
-            // There are no ingots of glass, and amethyst doesn't melt.
+            // There are no ingots of glass, and prismarine doesn't melt.
             helper.assertTrue(Foundry.metal(otherFluid("molten_glass")) == null, "melts glass");
-            helper.assertTrue(Foundry.melting(new ItemStack(Items.AMETHYST_SHARD)) == null, "melts amethyst");
+            helper.assertTrue(Foundry.melting(new ItemStack(Items.PRISMARINE_SHARD)) == null, "melts prismarine");
             helper.assertTrue(Foundry.metal(Fluids.LAVA) == null, "lava is a metal");
             helper.succeed();
         });
@@ -258,7 +258,7 @@ final class FoundryTests {
                 helper.assertTrue(fluid.fluid().get().defaultFluidState().is(net.minecraft.tags.TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", fluid.name()))), "no tag on " + fluid.name());
                 helper.assertTrue(Foundry.metal(fluid.fluid().get()) != null, "Foundry doesn't know " + fluid.name());
                 var items = Foundry.metal(fluid.fluid().get()).items();
-                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty(), "nothing to cast from " + fluid.name());
+                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty() && fluid != ModFluids.MOLTEN_ECHO, "nothing to cast from " + fluid.name());
             }
             // A scrap and ancient debris are both worth one scrap or one ancient debris.
             Fluid debris = ModFluids.MOLTEN_DEBRIS.fluid().get();
@@ -268,7 +268,7 @@ final class FoundryTests {
             }
             var dust = Foundry.melting(item("netherite_dust"));
             helper.assertTrue(dust != null && dust.amount() == 90 && dust.metal() == Foundry.metal(ModFluids.MOLTEN_NETHERITE.fluid().get()), "netherite dust melts into " + dust);
-            helper.setBlock(TABLE, table(CastShape.GEM));
+            helper.setBlock(TABLE, table(CastShape.SCRAP));
             fill(helper, TABLE, FluidResource.of(debris), 100);
             fill(helper, BASIN, FluidResource.of(debris), 100);
             tickCasting(helper, TABLE, 40);
@@ -480,6 +480,25 @@ final class FoundryTests {
                     click(helper, player, TABLE, ItemStack.EMPTY);
                 }
             }
+            // These are for one thing each, which the gem cast is not for.
+            Object[][] single = {{CastShape.AMETHYST, Items.AMETHYST_SHARD, ModFluids.MOLTEN_AMETHYST}, {CastShape.ECHO, Items.ECHO_SHARD, ModFluids.MOLTEN_ECHO},
+                    {CastShape.SCRAP, Items.NETHERITE_SCRAP, ModFluids.MOLTEN_DEBRIS}};
+            for (Object[] one : single) {
+                fill(helper, TABLE, FluidResource.of(((ModFluids.Definition) one[2]).fluid().get()), 1000);
+                helper.assertTrue(fluid(helper, TABLE) == 0, "wrong cast for " + one[1]);
+                sneakClick(helper, player, TABLE);
+                fill(helper, TABLE, iron, 1000);
+                fill(helper, TABLE, diamond, 1000);
+                helper.assertTrue(fluid(helper, TABLE) == 0 && helper.getBlockState(TABLE) == table((CastShape) one[0]), "not " + one[0]);
+                var melting = Foundry.melting(new ItemStack((Item) one[1]));
+                helper.assertTrue(melting != null && melting.amount() == 100, "melts " + melting);
+                fill(helper, TABLE, FluidResource.of(((ModFluids.Definition) one[2]).fluid().get()), 1000);
+                helper.assertTrue(fluid(helper, TABLE) == 100, one[0] + " holds " + fluid(helper, TABLE));
+                tickCasting(helper, TABLE, 40);
+                helper.assertTrue(result(helper, TABLE).is((Item) one[1]), "made " + result(helper, TABLE));
+                click(helper, player, TABLE, ItemStack.EMPTY);
+            }
+            helper.assertTrue(Foundry.melting(new ItemStack(Items.AMETHYST_BLOCK)).amount() == 400, "amethyst block");
             sneakClick(helper, player, TABLE);
             helper.assertTrue(helper.getBlockState(TABLE) == table(CastShape.BLANK), "doesn't start again");
             helper.assertTrue(Foundry.melting(item("iron_plate")) == null && Foundry.melting(item("iron_rod")) == null && Foundry.melting(item("iron_gear")) == null, "melts plates, rods or gears");

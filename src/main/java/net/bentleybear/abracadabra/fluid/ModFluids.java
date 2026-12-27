@@ -138,6 +138,10 @@ public final class ModFluids {
             create("molten_sapphire", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_BLUE, false, FogType.LAVA);
     public static final Definition MOLTEN_CERTUS_QUARTZ =
             create("molten_certus_quartz", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_BLUE, false, FogType.LAVA);
+    public static final Definition MOLTEN_AMETHYST =
+            create("molten_amethyst", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_PURPLE, false, FogType.LAVA);
+    public static final Definition MOLTEN_ECHO =
+            create("molten_echo", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_CYAN, false, FogType.LAVA);
     /** Experience from an Experience Holder. Other mods' experience is as good; see the tag c:experience. */
     public static final Definition LIQUID_EXPERIENCE =
             create("liquid_experience", 5, ParticleTypes.HAPPY_VILLAGER, MapColor.COLOR_LIGHT_GREEN, false, FogType.WATER);
