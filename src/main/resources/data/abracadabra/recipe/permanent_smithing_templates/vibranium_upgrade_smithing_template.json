@@ -1,17 +1,8 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "aaa",
-    "aba",
-    "aaa"
-  ],
-  "key": {
-    "a": "abracadabra:vibranium_ingot",
-    "b": "abracadabra:allthemodium_upgrade_smithing_template"
-  },
+  "type": "minecraft:smithing_transform",
+  "base": "abracadabra:upgrade_blank",
+  "addition": "abracadabra:vibranium_ingot",
   "result": {
-    "id": "abracadabra:vibranium_upgrade_smithing_template",
-    "count": 1
+    "id": "abracadabra:vibranium_upgrade_smithing_template"
   }
 }

@@ -53,6 +53,49 @@ final class UpgradeTests {
     }
 
     static void register() {
+        add("smithing_keeps_own_templates", helper -> {
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            // The template, what it upgrades with what, and the result. The game's own template is still used up.
+            String[][] all = {{"abracadabra:netherite", "minecraft:diamond_sword", "minecraft:netherite_ingot", "minecraft:netherite_sword"},
+                    {"abracadabra:allthemodium", "minecraft:netherite_sword", "abracadabra:allthemodium_ingot", "abracadabra:allthemodium_sword"},
+                    {"abracadabra:vibranium", "abracadabra:allthemodium_sword", "abracadabra:vibranium_ingot", "abracadabra:vibranium_sword"},
+                    {"abracadabra:unobtainium", "abracadabra:vibranium_sword", "abracadabra:unobtainium_ingot", "abracadabra:unobtainium_sword"},
+                    {"minecraft:netherite", "minecraft:diamond_sword", "minecraft:netherite_ingot", "minecraft:netherite_sword"}};
+            for (String[] one : all) {
+                for (var click : new net.minecraft.world.inventory.ContainerInput[] {net.minecraft.world.inventory.ContainerInput.PICKUP, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE}) {
+                    var menu = new net.minecraft.world.inventory.SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
+                    ItemStack template = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(one[0] + "_upgrade_smithing_template")));
+                    menu.getSlot(0).set(template.copy());
+                    menu.getSlot(1).set(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(one[1]))));
+                    menu.getSlot(2).set(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(one[2])), 2));
+                    helper.assertTrue(menu.getSlot(3).getItem().is(BuiltInRegistries.ITEM.getValue(Identifier.parse(one[3]))), one[0] + " makes " + menu.getSlot(3).getItem());
+                    menu.clicked(3, 0, click, player);
+                    boolean kept = one[0].startsWith(Abracadabra.MODID);
+                    helper.assertTrue(kept ? ItemStack.matches(menu.getSlot(0).getItem(), template) : menu.getSlot(0).getItem().isEmpty(), one[0] + " left " + menu.getSlot(0).getItem());
+                    helper.assertTrue(menu.getSlot(1).getItem().isEmpty() && menu.getSlot(2).getItem().getCount() == 1, "ingredients not used up");
+                }
+            }
+            helper.succeed();
+        });
+        add("smithing_makes_own_templates", helper -> {
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            // What goes in the middle, the ingot, and the template. The slot for a template stays empty.
+            String[][] all = {{"abracadabra:upgrade_blank", "minecraft:netherite", "netherite"}, {"minecraft:netherite_upgrade_smithing_template", "minecraft:netherite", "netherite"},
+                    {"abracadabra:upgrade_blank", "abracadabra:allthemodium", "allthemodium"}, {"abracadabra:upgrade_blank", "abracadabra:vibranium", "vibranium"},
+                    {"abracadabra:upgrade_blank", "abracadabra:unobtainium", "unobtainium"}};
+            for (String[] one : all) {
+                var menu = new net.minecraft.world.inventory.SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
+                ItemStack base = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(one[0])));
+                ItemStack ingot = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(one[1] + "_ingot")));
+                helper.assertTrue(menu.getSlot(1).mayPlace(base) && menu.getSlot(2).mayPlace(ingot), "slots refuse " + base + " or " + ingot);
+                menu.getSlot(1).set(base);
+                menu.getSlot(2).set(ingot);
+                menu.clicked(3, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+                helper.assertTrue(menu.getCarried().is(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, one[2] + "_upgrade_smithing_template"))), one[0] + " made " + menu.getCarried());
+                helper.assertTrue(menu.getSlot(1).getItem().isEmpty() && menu.getSlot(2).getItem().isEmpty(), "ingredients not used up");
+            }
+            helper.succeed();
+        });
         add("station_takes_every_gem", helper -> {
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
             for (String gem : ModEquipment.GEMS) {

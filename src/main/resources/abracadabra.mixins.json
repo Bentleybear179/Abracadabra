@@ -6,7 +6,8 @@
     "BrittleIceBlockMixin",
     "CollisionGetterMixin",
     "EntityMixin",
-    "SculkStepMixin"
+    "SculkStepMixin",
+    "SmithingMenuMixin"
   ],
   "injectors": {
     "defaultRequire": 1
