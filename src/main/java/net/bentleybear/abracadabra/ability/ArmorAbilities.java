@@ -40,11 +40,11 @@ public final class ArmorAbilities {
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        Abilities helmet = ModAbilities.get(player.getItemBySlot(EquipmentSlot.HEAD));
+        Abilities helmet = ModAbilities.working(player.getItemBySlot(EquipmentSlot.HEAD));
         ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
-        Abilities chest = ModAbilities.get(chestStack);
-        Abilities legs = ModAbilities.get(player.getItemBySlot(EquipmentSlot.LEGS));
-        Abilities boots = ModAbilities.get(player.getItemBySlot(EquipmentSlot.FEET));
+        Abilities chest = ModAbilities.working(chestStack);
+        Abilities legs = ModAbilities.working(player.getItemBySlot(EquipmentSlot.LEGS));
+        Abilities boots = ModAbilities.working(player.getItemBySlot(EquipmentSlot.FEET));
 
         // Attributes run on both sides so movement feels right straight away.
         modifier(player, Attributes.MOVEMENT_SPEED, Ability.WALK_SPEED, legs.level(Ability.WALK_SPEED) * 0.1);

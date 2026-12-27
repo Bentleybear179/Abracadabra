@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.gadget.WandItem;
+import net.bentleybear.abracadabra.item.GemGearItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 import net.bentleybear.abracadabra.item.TimeCrystalItem;
 import net.bentleybear.abracadabra.registry.ModBlocks;
@@ -161,6 +162,16 @@ public final class ModAbilities {
         return stack.getOrDefault(ABILITIES.get(), Abilities.NONE);
     }
 
+    /** The same, but none for gem gear without power, whose abilities don't work. */
+    public static Abilities working(ItemStack stack) {
+        return GemGearItem.isDead(stack) ? Abilities.NONE : get(stack);
+    }
+
+    /** Whether there is something to set up: anything installed but a battery. */
+    public static boolean hasSettings(ItemStack stack) {
+        return get(stack).settings().keySet().stream().anyMatch(ability -> ability != Ability.FE_POWER);
+    }
+
     /** How many upgrades of an ability are installed: 0, 1, or more for Fortune and Efficiency. */
     public static int upgrades(ItemStack stack, Ability ability) {
         if (!get(stack).has(ability)) return 0;
@@ -261,8 +272,8 @@ public final class ModAbilities {
         return ability.usedWithClick() && isOn(stack, ability) && (keys.has(ability) ? keys.setting(ability) : RIGHT_CLICK) == code;
     }
 
-    /** Whether {@code stack} has {@code ability} installed and switched on. */
+    /** Whether {@code stack} has {@code ability} installed, switched on and working. */
     public static boolean isOn(ItemStack stack, Ability ability) {
-        return get(stack).isOn(ability);
+        return working(stack).isOn(ability);
     }
 }

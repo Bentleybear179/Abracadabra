@@ -91,7 +91,7 @@ public class AbilitySettingsScreen extends Screen {
     }
 
     private static boolean hasAbilities(ItemStack stack) {
-        return !ModAbilities.get(stack).settings().isEmpty();
+        return ModAbilities.hasSettings(stack);
     }
 
     private static Player player() {
@@ -107,7 +107,7 @@ public class AbilitySettingsScreen extends Screen {
         Abilities abilities = ModAbilities.get(selected());
         List<Ability> list = new ArrayList<>();
         for (Ability ability : Ability.values()) {
-            if (abilities.has(ability)) list.add(ability);
+            if (abilities.has(ability) && ability != Ability.FE_POWER) list.add(ability);
         }
         return list;
     }
@@ -234,7 +234,7 @@ public class AbilitySettingsScreen extends Screen {
             List<Component> lines = new ArrayList<>();
             lines.add(ability.displayName().copy().withStyle(ChatFormatting.GOLD).append(Component.literal(": ")
                     .append(ability.settingName(setting)).withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
-            lines.add(Component.translatable("ability.abracadabra." + ability.id() + ".desc").withStyle(ChatFormatting.GRAY));
+            lines.add(ability.description(selected()).copy().withStyle(ChatFormatting.GRAY));
             if (ability.cooldownSeconds() > 0) {
                 lines.add(Component.translatable(ability.usedWithKey() ? "screen.abracadabra.active" : "screen.abracadabra.automatic",
                         ability.cooldownSeconds()).withStyle(ChatFormatting.YELLOW));

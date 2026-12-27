@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import net.bentleybear.abracadabra.Abracadabra;
-import net.bentleybear.abracadabra.item.GemToolItem;
+import net.bentleybear.abracadabra.item.GemGearItem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -65,7 +65,7 @@ public final class MiningAbilities {
         if (breakingExtra || !(event.getPlayer() instanceof ServerPlayer player)) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         ItemStack tool = player.getMainHandItem();
-        Abilities abilities = ModAbilities.get(tool);
+        Abilities abilities = ModAbilities.working(tool);
         if (abilities.settings().isEmpty()) return;
 
         BlockPos origin = event.getPos();
@@ -107,8 +107,8 @@ public final class MiningAbilities {
         breakingExtra = true;
         try {
             for (BlockPos pos : extra) {
-                // Keep the tool in one piece for the block that was hit, which breaks last. Bare hands may get nothing out of it.
-                if (player.getMainHandItem() != tool || tool.isEmpty() || GemToolItem.onLastUse(tool)) break;
+                // Keep some power for the block that was hit, which breaks last and may drop nothing without.
+                if (player.getMainHandItem() != tool || tool.isEmpty() || !player.hasInfiniteMaterials() && GemGearItem.onLastBlock(tool)) break;
                 player.gameMode.destroyBlock(pos);
             }
         } finally {
@@ -271,7 +271,7 @@ public final class MiningAbilities {
      */
     private static boolean opensSettings(Player player, ItemStack stack, Level level, BlockPos pos) {
         Abilities abilities = ModAbilities.get(stack);
-        if (!player.isShiftKeyDown() || abilities.settings().isEmpty()) return false;
+        if (!player.isShiftKeyDown() || !ModAbilities.hasSettings(stack)) return false;
         return pos == null || !abilities.has(Ability.DROP_TELEPORT) || level.getBlockEntity(pos) == null;
     }
 
@@ -282,6 +282,7 @@ public final class MiningAbilities {
     /** Fortune, Efficiency and Silk Touch upgrades act as the enchantments while switched on. */
     @SubscribeEvent
     static void onEnchantmentLevel(GetEnchantmentLevelEvent event) {
+        if (event.getStack() instanceof ItemStack stack && GemGearItem.isDead(stack)) return;
         Abilities abilities = event.getStack().getOrDefault(ModAbilities.ABILITIES.get(), Abilities.NONE);
         int fortune = abilities.setting(Ability.FORTUNE);
         if (fortune > 0 && event.isTargetting(Enchantments.FORTUNE)) {

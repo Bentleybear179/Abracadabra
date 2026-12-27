@@ -6,7 +6,7 @@ import com.mojang.serialization.Codec;
 
 import io.netty.buffer.ByteBuf;
 
-import net.bentleybear.abracadabra.item.GemToolItem;
+import net.bentleybear.abracadabra.item.GemGearItem;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -76,7 +76,7 @@ public enum Ability implements StringRepresentable {
     STUPEFY("stupefy", 2, 1, HELMET),
     NO_AI("noai", 4, 1, HELMET),
     // Passive
-    FE_POWER("fepower", 1, 1, PICKAXE, AXE, SHOVEL, HOE, SWORD), // only on tools that can break (GemToolItem)
+    FE_POWER("fepower", 1, 1, PICKAXE, AXE, SHOVEL, HOE, SWORD, HELMET, CHESTPLATE, LEGGINGS, BOOTS), // the battery of GemGearItem
     SMOKER("smoker", 2, 1, SWORD),
     MIND_FOG("mindfog", 1, 1, HELMET),
     TIME_PROTECTION("timeprotection", 4, 1, CHESTPLATE),
@@ -127,7 +127,7 @@ public enum Ability implements StringRepresentable {
 
     /** Whether this ability can be installed on {@code stack}. */
     public boolean fits(ItemStack stack) {
-        if (this == FE_POWER && !(stack.getItem() instanceof GemToolItem && stack.isDamageableItem())) return false;
+        if (this == FE_POWER && !(stack.getItem() instanceof GemGearItem)) return false;
         return GearKind.tier(stack) >= minTier && GearKind.of(stack).stream().anyMatch(kinds::contains);
     }
 
@@ -138,6 +138,13 @@ public enum Ability implements StringRepresentable {
 
     public Component displayName() {
         return Component.translatable("ability.abracadabra." + id);
+    }
+
+    /** What it does. Efficiency also names the highest level {@code gear} can reach, or every limit if that is empty. */
+    public Component description(ItemStack gear) {
+        String key = "ability.abracadabra." + id + ".desc";
+        if (this != EFFICIENCY) return Component.translatable(key);
+        return Component.translatable(key, gear.isEmpty() ? Component.translatable("ability.abracadabra.efficiency.limits") : settingName(maxUpgrades(gear)));
     }
 
     /** Whether it comes with a wand, so there is no upgrade for it. */

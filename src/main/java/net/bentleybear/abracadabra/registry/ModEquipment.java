@@ -9,7 +9,7 @@ import java.util.function.Function;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.item.AlloyTridentItem;
-import net.bentleybear.abracadabra.item.GemToolItem;
+import net.bentleybear.abracadabra.item.GemGearItem;
 import net.bentleybear.abracadabra.item.ModBowItem;
 import net.bentleybear.abracadabra.item.ModBrushItem;
 import net.bentleybear.abracadabra.item.ModCrossbowItem;
@@ -210,7 +210,7 @@ public final class ModEquipment {
     }
 
     // --------------------------------------------------
-    // GEMS (as good as diamond, and they wear out)
+    // GEMS (as good as diamond, but they need power)
     // --------------------------------------------------
 
     public static final List<String> GEMS = List.of("ruby", "sapphire", "peridot");
@@ -225,15 +225,15 @@ public final class ModEquipment {
                 best.knockbackResistance(), gems,
                 ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(Abracadabra.MODID, gem)));
 
-        add(gem + "_sword", properties -> new GemToolItem(properties.sword(tool, 3.0F, -2.4F)));
-        add(gem + "_pickaxe", properties -> new GemToolItem(properties.pickaxe(tool, 1.0F, -2.8F)));
-        add(gem + "_axe", properties -> new GemToolItem(properties.axe(tool, 5.0F, -3.0F)));
-        add(gem + "_shovel", properties -> new GemToolItem(properties.shovel(tool, 1.5F, -3.0F)));
-        add(gem + "_hoe", properties -> new GemToolItem(properties.hoe(tool, -3.0F, 0.0F)));
-        add(gem + "_helmet", properties -> new Item(properties.humanoidArmor(armor, ArmorType.HELMET)));
-        add(gem + "_chestplate", properties -> new Item(properties.humanoidArmor(armor, ArmorType.CHESTPLATE)));
-        add(gem + "_leggings", properties -> new Item(properties.humanoidArmor(armor, ArmorType.LEGGINGS)));
-        add(gem + "_boots", properties -> new Item(properties.humanoidArmor(armor, ArmorType.BOOTS)));
+        add(gem + "_sword", properties -> new GemGearItem(properties.sword(tool, 3.0F, -2.4F)));
+        add(gem + "_pickaxe", properties -> new GemGearItem(properties.pickaxe(tool, 1.0F, -2.8F)));
+        add(gem + "_axe", properties -> new GemGearItem(properties.axe(tool, 5.0F, -3.0F)));
+        add(gem + "_shovel", properties -> new GemGearItem(properties.shovel(tool, 1.5F, -3.0F)));
+        add(gem + "_hoe", properties -> new GemGearItem(properties.hoe(tool, -3.0F, 0.0F)));
+        add(gem + "_helmet", properties -> new GemGearItem(properties.humanoidArmor(armor, ArmorType.HELMET)));
+        add(gem + "_chestplate", properties -> new GemGearItem(properties.humanoidArmor(armor, ArmorType.CHESTPLATE)));
+        add(gem + "_leggings", properties -> new GemGearItem(properties.humanoidArmor(armor, ArmorType.LEGGINGS)));
+        add(gem + "_boots", properties -> new GemGearItem(properties.humanoidArmor(armor, ArmorType.BOOTS)));
     }
 
     // --------------------------------------------------

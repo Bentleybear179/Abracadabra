@@ -154,7 +154,7 @@ public record ToggleAbilityPayload(int slot, Ability ability) implements CustomP
             Player player = context.player();
             ItemStack stack = stack(player, payload.slot());
             Abilities abilities = ModAbilities.get(stack);
-            if (!abilities.has(payload.ability())) return;
+            if (!abilities.has(payload.ability()) || payload.ability() == Ability.FE_POWER) return;
             abilities = abilities.cycle(payload.ability(), ModAbilities.maxSetting(stack, payload.ability()));
             stack.set(ModAbilities.ABILITIES.get(), abilities);
             int setting = abilities.setting(payload.ability());
