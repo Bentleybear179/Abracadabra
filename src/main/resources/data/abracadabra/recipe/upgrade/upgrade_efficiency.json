@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "b": "abracadabra:upgrade_blank",
+    "l": "#c:storage_blocks/redstone",
+    "i": "#c:gems/quartz"
+  },
+  "pattern": [
+    "lil",
+    "ibi",
+    "lil"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_efficiency"
+  }
+}

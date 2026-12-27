@@ -161,7 +161,7 @@ public final class ModAbilities {
         return stack.getOrDefault(ABILITIES.get(), Abilities.NONE);
     }
 
-    /** How many upgrades of an ability are installed: 0, 1, or up to 10 for Fortune. */
+    /** How many upgrades of an ability are installed: 0, 1, or more for Fortune and Efficiency. */
     public static int upgrades(ItemStack stack, Ability ability) {
         if (!get(stack).has(ability)) return 0;
         return Math.max(1, stack.getOrDefault(ABILITY_LEVELS.get(), Abilities.NONE).setting(ability));
@@ -170,7 +170,7 @@ public final class ModAbilities {
     /** The highest setting an ability can be switched to on this item. */
     public static int maxSetting(ItemStack stack, Ability ability) {
         if (stack.getItem() instanceof WandItem wand) return wand.strongest(ability);
-        return ability.maxUpgrades() > 1 ? upgrades(stack, ability) : ability.settings();
+        return ability.isLayered() ? upgrades(stack, ability) : ability.settings();
     }
 
     /** Ticks until an active ability on this item can be used again, 0 if ready. */
@@ -193,10 +193,10 @@ public final class ModAbilities {
             if (other.upgradeOf() == ability && get(gear).has(other)) return ItemStack.EMPTY;
         }
         int upgrades = upgrades(gear, ability) + 1;
-        if (upgrades > ability.maxUpgrades()) return ItemStack.EMPTY;
+        if (upgrades > ability.maxUpgrades(gear)) return ItemStack.EMPTY;
         ItemStack result = gear.copyWithCount(1);
         // A new upgrade switches the ability on at its new highest setting (Fortune IV, V, ...).
-        result.set(ABILITIES.get(), get(gear).set(ability, ability.maxUpgrades() > 1 ? upgrades : 1));
+        result.set(ABILITIES.get(), get(gear).set(ability, ability.isLayered() ? upgrades : 1));
         if (upgrades > 1) {
             result.set(ABILITY_LEVELS.get(), gear.getOrDefault(ABILITY_LEVELS.get(), Abilities.NONE).with(ability, upgrades));
         }
@@ -210,7 +210,7 @@ public final class ModAbilities {
         return result;
     }
 
-    /** The gear with one of this upgrade taken out (one Fortune level at a time), and everything that belonged to it. */
+    /** The gear with one of this upgrade taken out (one Fortune or Efficiency level at a time), and everything that belonged to it. */
     public static ItemStack remove(ItemStack gear, Ability ability) {
         ItemStack result = gear.copy();
         int upgrades = upgrades(gear, ability);

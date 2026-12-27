@@ -239,8 +239,8 @@ public class AbilitySettingsScreen extends Screen {
                 lines.add(Component.translatable(ability.usedWithKey() ? "screen.abracadabra.active" : "screen.abracadabra.automatic",
                         ability.cooldownSeconds()).withStyle(ChatFormatting.YELLOW));
             }
-            if (ability.maxUpgrades() > 1) {
-                lines.add(Component.translatable("screen.abracadabra.upgrades", ModAbilities.upgrades(selected(), ability), ability.maxUpgrades())
+            if (ability.isLayered()) {
+                lines.add(Component.translatable("screen.abracadabra.upgrades", ModAbilities.upgrades(selected(), ability), ability.maxUpgrades(selected()))
                         .withStyle(ChatFormatting.GRAY));
             }
             Click click = click(ability);
