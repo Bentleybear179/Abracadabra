@@ -5,12 +5,13 @@
     "n": "abracadabra:seared_steel_bricks",
     "u": "#c:storage_blocks/unobtainium",
     "r": "minecraft:redstone_block",
-    "a": "minecraft:anvil"
+    "a": "minecraft:anvil",
+    "f": "abracadabra:foundry"
   },
   "pattern": [
     "nun",
     "rar",
-    "n n"
+    "nfn"
   ],
   "result": {
     "id": "abracadabra:forger"

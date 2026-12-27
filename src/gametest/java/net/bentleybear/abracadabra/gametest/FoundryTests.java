@@ -138,12 +138,6 @@ final class FoundryTests {
         return Casting.TABLE.get().defaultBlockState().setValue(CastingBlock.CAST, shape);
     }
 
-    private static void sneakClick(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
-        player.setShiftKeyDown(true);
-        click(helper, player, pos, ItemStack.EMPTY);
-        player.setShiftKeyDown(false);
-    }
-
     private static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos, ItemStack stack) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPos at = helper.absolutePos(pos);
@@ -177,7 +171,7 @@ final class FoundryTests {
             var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, item("casting_basin"), bricks,
                     bricks, redstone, bricks, bricks, new ItemStack(Items.BLAST_FURNACE), bricks));
             var forger = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, item("unobtainium_block"), bricks,
-                    redstone, new ItemStack(Items.ANVIL), redstone, bricks, ItemStack.EMPTY, bricks));
+                    redstone, new ItemStack(Items.ANVIL), redstone, bricks, item("foundry"), bricks));
             var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
             helper.assertTrue(recipes.getRecipeFor(type, square, level).orElseThrow().value().assemble(square).is(bricks.getItem()), "no bricks block");
             helper.assertTrue(recipes.getRecipeFor(type, grid, level).orElseThrow().value().assemble(grid).is(item("foundry").getItem()), "no Foundry");
@@ -400,6 +394,29 @@ final class FoundryTests {
             for (int i = 0; i < 12; i++) helper.assertTrue(foundry.getItem(i).getCount() == 1, "slot " + i + " has " + foundry.getItem(i));
             helper.succeed();
         });
+        add("foundry_needs_soul_lava", helper -> {
+            MachineBlockEntity foundry = hotFoundry(helper);
+            String[] items = {"allthemodium_ingot", "vibranium_ingot", "unobtainium_ingot", "unobtainium_vibranium_alloy_ingot"};
+            for (int i = 0; i < items.length; i++) foundry.setItem(i, item(items[i]));
+            run(helper, foundry, 100);
+            helper.assertTrue(molten(helper) == 0 && fluid(helper, AT) == 8000, "lava melted " + molten(helper) + ", left " + fluid(helper, AT));
+            // Lava still melts the rest next to them.
+            foundry.setItem(4, item("steel_ingot"));
+            run(helper, foundry, 40);
+            helper.assertTrue(molten(helper) == 90 && foundry.getItem(4).isEmpty() && !foundry.getItem(0).isEmpty(), "melted " + molten(helper));
+            // An empty bucket takes the lava out, to make room for soul lava.
+            helper.setBlock(AT, Blocks.AIR);
+            MachineBlockEntity other = foundry(helper);
+            fill(helper, AT, FluidResource.of(Fluids.LAVA), 1000);
+            other.setItem(MachineType.FOUNDRY.fluidSlot(), new ItemStack(Items.BUCKET));
+            run(helper, other, 5);
+            helper.assertTrue(fluid(helper, AT) == 0 && other.getItem(MachineType.FOUNDRY.fluidSlot()).is(Items.LAVA_BUCKET), "lava stays in");
+            fill(helper, AT, FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 1000);
+            for (int i = 0; i < items.length; i++) other.setItem(i, item(items[i]));
+            run(helper, other, 10);
+            for (int i = 0; i < items.length; i++) helper.assertTrue(other.getItem(i).isEmpty(), "soul lava doesn't melt " + items[i]);
+            helper.succeed();
+        });
         add("foundry_pours_from_its_spout", helper -> {
             MachineBlockEntity foundry = foundry(helper);
             fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 1000);
@@ -495,14 +512,14 @@ final class FoundryTests {
                     {CastShape.GEAR, item("iron_gear").getItem(), 360, item("diamond_gear").getItem(), 400},
                     {CastShape.GEM, null, 0, Items.DIAMOND, 100}};
             for (Object[] one : all) {
-                sneakClick(helper, player, TABLE);
+                click(helper, player, TABLE, ItemStack.EMPTY);
                 helper.assertTrue(helper.getBlockState(TABLE) == table((CastShape) one[0]), "not " + one[0] + ": " + helper.getBlockState(TABLE));
                 for (int i = 1; i < 5; i += 2) {
                     fill(helper, TABLE, i == 1 ? iron : diamond, 1000);
                     helper.assertTrue(fluid(helper, TABLE) == (int) one[i + 1], one[0] + " holds " + fluid(helper, TABLE));
                     if (one[i] == null) continue;
                     // It can't change now.
-                    sneakClick(helper, player, TABLE);
+                    click(helper, player, TABLE, ItemStack.EMPTY);
                     helper.assertTrue(helper.getBlockState(TABLE) == table((CastShape) one[0]), "changed while full");
                     tickCasting(helper, TABLE, one[0] == CastShape.GEAR ? 120 : 40);
                     helper.assertTrue(result(helper, TABLE).is((Item) one[i]) && fluid(helper, TABLE) == 0, "made " + result(helper, TABLE));
@@ -517,7 +534,7 @@ final class FoundryTests {
             for (Object[] one : single) {
                 fill(helper, TABLE, FluidResource.of(((ModFluids.Definition) one[2]).fluid().get()), 1000);
                 helper.assertTrue(fluid(helper, TABLE) == 0, "wrong cast for " + one[1]);
-                sneakClick(helper, player, TABLE);
+                click(helper, player, TABLE, ItemStack.EMPTY);
                 fill(helper, TABLE, iron, 1000);
                 fill(helper, TABLE, diamond, 1000);
                 helper.assertTrue(fluid(helper, TABLE) == 0 && helper.getBlockState(TABLE) == table((CastShape) one[0]), "not " + one[0]);
@@ -530,7 +547,7 @@ final class FoundryTests {
                 click(helper, player, TABLE, ItemStack.EMPTY);
             }
             helper.assertTrue(Foundry.melting(new ItemStack(Items.AMETHYST_BLOCK)).amount() == 400, "amethyst block");
-            sneakClick(helper, player, TABLE);
+            click(helper, player, TABLE, ItemStack.EMPTY);
             helper.assertTrue(helper.getBlockState(TABLE) == table(CastShape.BLANK), "doesn't start again");
             helper.assertTrue(Foundry.melting(item("iron_plate")) == null && Foundry.melting(item("iron_rod")) == null && Foundry.melting(item("iron_gear")) == null, "melts plates, rods or gears");
             helper.succeed();
@@ -577,9 +594,9 @@ final class FoundryTests {
             helper.assertFalse(foundry.canPlaceItem(fuel, new ItemStack(Items.WATER_BUCKET)), "water in the lava slot");
             foundry.setItem(fuel, new ItemStack(Items.LAVA_BUCKET));
             foundry.setItem(slot, new ItemStack(Items.BUCKET));
-            foundry.setItem(0, item("vibranium_block"));
+            foundry.setItem(0, item("steel_block"));
             run(helper, foundry, 240);
-            foundry.setItem(0, item("vibranium_block"));
+            foundry.setItem(0, item("steel_block"));
             run(helper, foundry, 60);
             helper.assertTrue(foundry.getItem(fuel).is(Items.BUCKET) && fluid(helper, AT) == 850, "lava: " + fluid(helper, AT));
             // Halfway the second block, across a reload.
@@ -589,7 +606,7 @@ final class FoundryTests {
             level.setBlockEntity(copy);
             run(helper, copy, 181);
             helper.assertTrue(copy.getItem(0).isEmpty(), "lost progress");
-            helper.assertTrue(copy.getItem(slot).is(ModFluids.MOLTEN_VIBRANIUM.bucket().get()) && molten(helper) == 620, "bucket " + copy.getItem(slot) + ", tank " + molten(helper));
+            helper.assertTrue(copy.getItem(slot).is(ModFluids.MOLTEN_STEEL.bucket().get()) && molten(helper) == 620, "bucket " + copy.getItem(slot) + ", tank " + molten(helper));
             helper.succeed();
         });
         add("forger_takes_foundry_metals", helper -> {

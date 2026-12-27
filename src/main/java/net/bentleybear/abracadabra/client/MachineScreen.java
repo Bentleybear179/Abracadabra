@@ -1,5 +1,9 @@
 package net.bentleybear.abracadabra.client;
 
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.world.level.material.Fluid;
@@ -74,10 +78,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     /** What shows the recipes when clicked, from the screen's corner: the Forger's arrow or the Foundry's tank. */
     public Rect2i recipesArea() {
         if (type == MachineType.FOUNDRY) {
-            // With more than one metal, a click on another than the one at the bottom moves it there.
-            List<TankLayer> layers = tankLayers();
-            int height = layers.size() > 1 ? layers.getFirst().height + 1 : BAR_HEIGHT;
-            return new Rect2i(MachineMenu.FOUNDRY_TANK_X, MachineMenu.PANEL_Y + 5 + BAR_HEIGHT - height, MachineMenu.FOUNDRY_TANK_WIDTH, height);
+            return new Rect2i(MachineMenu.FOUNDRY_TANK_X, MachineMenu.PANEL_Y + 5, MachineMenu.FOUNDRY_TANK_WIDTH, BAR_HEIGHT);
         }
         return new Rect2i(menu.left() + ARROW_X, MachineMenu.PANEL_Y + ARROW_Y, 24, 16);
     }
@@ -339,15 +340,28 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return null;
     }
 
+    /** A right-click on a metal in the Foundry's tank pours it next. A left-click shows the recipes, see {@link #recipesArea}. */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        TankLayer layer = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? layerAt(event.x(), event.y()) : null;
+        TankLayer layer = event.button() == InputConstants.MOUSE_BUTTON_RIGHT ? layerAt(event.x(), event.y()) : null;
         if (layer != null && !layer.isBottom()) {
             AbstractButton.playButtonClickSound(minecraft.getSoundManager());
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MachineMenu.toBottomId(layer.fluid.getFluid()));
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    /** Tells in the Foundry which items lava doesn't melt. */
+    @EventBusSubscriber(modid = Abracadabra.MODID, value = Dist.CLIENT)
+    static class SoulLavaTooltip {
+        @SubscribeEvent
+        static void onTooltip(ItemTooltipEvent event) {
+            if (event.getEntity() == null || !(event.getEntity().containerMenu instanceof MachineMenu menu) || menu.type != MachineType.FOUNDRY) return;
+            Foundry.Melting melting = Foundry.melting(event.getItemStack());
+            if (melting == null || !melting.metal().needsSoulLava()) return;
+            event.getToolTip().add(1, Component.translatable("screen.abracadabra.foundry.needs_soul_lava").withStyle(ChatFormatting.AQUA));
+        }
     }
 
     /** The wide tank for what has melted, and the heat of each item behind it. */
@@ -401,8 +415,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 lines.add(Component.translatable("screen.abracadabra.foundry." + (next ? "next" : "to_bottom")).withStyle(next ? ChatFormatting.GRAY : ChatFormatting.AQUA));
             }
         }
-        // Where a click shows them, see recipesArea.
-        if (layers.size() < 2 || hovered != null && hovered.isBottom()) recipeHint(lines);
+        recipeHint(lines);
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
 
@@ -688,6 +701,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             lines.add(Component.translatable("screen.abracadabra.machine_fluid", name, number(amount), number(MachineBlockEntity.TANK_CAPACITY)));
             if (!wanted.isEmpty()) lines.add(needs(wanted));
             if (type == MachineType.FOUNDRY) lines.add(Component.translatable("screen.abracadabra.foundry.fuel", Foundry.SOUL_LAVA_SPEED).withStyle(ChatFormatting.GRAY));
+            if (type == MachineType.FOUNDRY) lines.add(Component.translatable("screen.abracadabra.foundry.soul_metals").withStyle(ChatFormatting.GRAY));
             graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
         }
     }

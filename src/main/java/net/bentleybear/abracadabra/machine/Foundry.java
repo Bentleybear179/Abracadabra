@@ -57,6 +57,9 @@ public final class Foundry {
     /** How many times as fast as lava soul lava melts. */
     public static final int SOUL_LAVA_SPEED = 4;
 
+    /** What only soul lava is hot enough for, with every alloy of them. */
+    private static final List<String> NEEDS_SOUL_LAVA = List.of("allthemodium", "vibranium", "unobtainium");
+
     /** Ticks as seconds, for the screens. */
     public static String seconds(int ticks) {
         return new DecimalFormat("0.#").format(ticks / 20.0);
@@ -125,6 +128,11 @@ public final class Foundry {
                 case GEAR -> GEM * 4;
                 default -> GEM;
             };
+        }
+
+        /** Lava doesn't melt it. */
+        public boolean needsSoulLava() {
+            return NEEDS_SOUL_LAVA.stream().anyMatch(name::contains);
         }
 
         /** Or anything else that isn't metal. */

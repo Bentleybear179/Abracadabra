@@ -104,6 +104,8 @@ class FoundryEntity extends MachineBlockEntity {
         boolean melted = false;
         // Found out once a tick, and only if there is something to melt.
         int warmth = -1;
+        // What is burning, or will be.
+        boolean soul = burnTime > 0 ? soulLava : isSoulLava(tank.getResource(0));
         for (int slot = 0; slot < INPUTS; slot++) {
             Item item = getItem(slot).getItem();
             if (heated[slot] != null && heated[slot] != item) heat[slot] = 0;
@@ -111,7 +113,7 @@ class FoundryEntity extends MachineBlockEntity {
             Foundry.Melting melting = Foundry.melting(getItem(slot));
             if (melting == null || !metals().add(melting.metal(), melting.amount(), true)) continue;
             any = true;
-            if (!isActive()) continue;
+            if (!isActive() || melting.metal().needsSoulLava() && !soul) continue;
             if (warmth < 0) warmth = burn();
             if (warmth == 0) continue;
             heat[slot] += warmth;

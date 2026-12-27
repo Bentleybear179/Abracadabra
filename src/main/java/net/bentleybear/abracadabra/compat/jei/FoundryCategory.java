@@ -49,9 +49,10 @@ final class FoundryCategory extends AbstractRecipeCategory<FoundryCategory.Work>
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, Work work, IFocusGroup focuses) {
-        var form = work.form();
-        builder.addAnimatedRecipeArrowWidget(form.time).setPosition(56, 6);
-        builder.addText(Component.translatable("jei.abracadabra.foundry_melting.time", Foundry.seconds(form.time)),
+        boolean soul = work.metal().needsSoulLava();
+        int time = Math.ceilDiv(work.form().time, soul ? Foundry.SOUL_LAVA_SPEED : 1);
+        builder.addAnimatedRecipeArrowWidget(time).setPosition(56, 6);
+        builder.addText(Component.translatable("jei.abracadabra.foundry_melting." + (soul ? "soul_time" : "time"), Foundry.seconds(time)),
                 getWidth(), 10).setPosition(0, 30).setTextAlignment(HorizontalAlignment.CENTER).setColor(ForgingCategory.TEXT);
     }
 
