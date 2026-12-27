@@ -91,7 +91,7 @@ final class CastingCategory extends AbstractRecipeCategory<CastingCategory.Cast>
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, Cast cast, IFocusGroup focuses) {
         // Which cast the table needs.
-        if (cast.shape() != null) builder.addDrawable(shapes.get(cast.shape()), SHAPE_X, 6);
+        if (cast.shape() != null) builder.addDrawableWidget(shapes.get(cast.shape())).setPosition(SHAPE_X, 6);
         builder.addAnimatedRecipeArrowWidget(cast.time()).setPosition(56, 6);
         builder.addText(Component.translatable("jei.abracadabra.casting.cools", Foundry.seconds(cast.time())), getWidth(), 10).setPosition(0, 30)
                 .setTextAlignment(HorizontalAlignment.CENTER).setColor(ForgingCategory.TEXT);
