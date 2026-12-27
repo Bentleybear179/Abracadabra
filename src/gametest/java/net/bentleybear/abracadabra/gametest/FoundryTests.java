@@ -172,13 +172,16 @@ final class FoundryTests {
             helper.assertTrue(smelted.is(Casting.SEARED_BRICK.get()), "steel smelts into " + smelted);
             ItemStack brick = new ItemStack(Casting.SEARED_BRICK.get());
             ItemStack bricks = new ItemStack(Casting.SEARED_BRICKS_ITEM.get());
-            ItemStack magma = new ItemStack(Items.MAGMA_BLOCK);
+            ItemStack redstone = new ItemStack(Items.REDSTONE_BLOCK);
             var square = net.minecraft.world.item.crafting.CraftingInput.of(2, 2, java.util.List.of(brick, brick, brick, brick));
-            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, new ItemStack(Items.CAULDRON), bricks,
-                    magma, new ItemStack(Items.BLAST_FURNACE), magma, bricks, new ItemStack(Items.REDSTONE_BLOCK), bricks));
+            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, item("casting_basin"), bricks,
+                    bricks, redstone, bricks, bricks, new ItemStack(Items.BLAST_FURNACE), bricks));
+            var forger = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, item("unobtainium_block"), bricks,
+                    redstone, new ItemStack(Items.ANVIL), redstone, bricks, ItemStack.EMPTY, bricks));
             var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
             helper.assertTrue(recipes.getRecipeFor(type, square, level).orElseThrow().value().assemble(square).is(bricks.getItem()), "no bricks block");
-            helper.assertTrue(recipes.getRecipeFor(type, grid, level).orElseThrow().value().assemble(grid).is(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry"))), "no Foundry");
+            helper.assertTrue(recipes.getRecipeFor(type, grid, level).orElseThrow().value().assemble(grid).is(item("foundry").getItem()), "no Foundry");
+            helper.assertTrue(recipes.getRecipeFor(type, forger, level).orElseThrow().value().assemble(forger).is(item("forger").getItem()), "no Forger");
             var bucket = net.minecraft.world.item.crafting.CraftingInput.of(3, 2, java.util.List.of(brick, ItemStack.EMPTY, brick, ItemStack.EMPTY, brick, ItemStack.EMPTY));
             helper.assertTrue(recipes.getRecipeFor(type, bucket, level).orElseThrow().value().assemble(bucket).is(Casting.SPOUT_ITEM.get()), "no spout");
             helper.succeed();
