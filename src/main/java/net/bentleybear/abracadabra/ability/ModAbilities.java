@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.gadget.WandItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 import net.bentleybear.abracadabra.item.TimeCrystalItem;
@@ -227,6 +228,7 @@ public final class ModAbilities {
         if (ability == Ability.ELYTRA) result.remove(DataComponents.GLIDER);
         if (ability == Ability.DROP_TELEPORT) result.remove(DROP_TARGET.get());
         if (ability == Ability.EPIC_ARROW) result.remove(EPIC_READY.get());
+        if (ability == Ability.FE_POWER) result.remove(Gadgets.WAND_POWER.get());
         return result;
     }
 

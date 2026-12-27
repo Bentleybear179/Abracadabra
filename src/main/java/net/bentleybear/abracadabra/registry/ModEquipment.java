@@ -9,6 +9,7 @@ import java.util.function.Function;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.item.AlloyTridentItem;
+import net.bentleybear.abracadabra.item.GemToolItem;
 import net.bentleybear.abracadabra.item.ModBowItem;
 import net.bentleybear.abracadabra.item.ModBrushItem;
 import net.bentleybear.abracadabra.item.ModCrossbowItem;
@@ -40,6 +41,7 @@ import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.component.Weapon;
 import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.level.block.Block;
@@ -47,9 +49,9 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 /**
- * Allthemodium, Vibranium and Unobtainium tools and armor.
+ * Allthemodium, Vibranium and Unobtainium tools and armor, and those of the gems.
  *
- * Every piece is unbreakable, fire resistant and epic. The tiers upgrade in
+ * Every piece that isn't from a gem is unbreakable, fire resistant and epic. The tiers upgrade in
  * the smithing table: netherite -> allthemodium -> vibranium -> unobtainium.
  */
 public final class ModEquipment {
@@ -208,6 +210,33 @@ public final class ModEquipment {
     }
 
     // --------------------------------------------------
+    // GEMS (as good as diamond, and they wear out)
+    // --------------------------------------------------
+
+    public static final List<String> GEMS = List.of("ruby", "sapphire", "peridot");
+
+    private static void registerGem(String gem) {
+        TagKey<Item> gems = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "gems/" + gem));
+        ToolMaterial diamond = ToolMaterial.DIAMOND;
+        ToolMaterial tool = new ToolMaterial(diamond.incorrectBlocksForDrops(), diamond.durability(), diamond.speed(), diamond.attackDamageBonus(),
+                diamond.enchantmentValue(), gems);
+        ArmorMaterial best = ArmorMaterials.DIAMOND;
+        ArmorMaterial armor = new ArmorMaterial(best.durability(), best.defense(), best.enchantmentValue(), best.equipSound(), best.toughness(),
+                best.knockbackResistance(), gems,
+                ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(Abracadabra.MODID, gem)));
+
+        add(gem + "_sword", properties -> new GemToolItem(properties.sword(tool, 3.0F, -2.4F)));
+        add(gem + "_pickaxe", properties -> new GemToolItem(properties.pickaxe(tool, 1.0F, -2.8F)));
+        add(gem + "_axe", properties -> new GemToolItem(properties.axe(tool, 5.0F, -3.0F)));
+        add(gem + "_shovel", properties -> new GemToolItem(properties.shovel(tool, 1.5F, -3.0F)));
+        add(gem + "_hoe", properties -> new GemToolItem(properties.hoe(tool, -3.0F, 0.0F)));
+        add(gem + "_helmet", properties -> new Item(properties.humanoidArmor(armor, ArmorType.HELMET)));
+        add(gem + "_chestplate", properties -> new Item(properties.humanoidArmor(armor, ArmorType.CHESTPLATE)));
+        add(gem + "_leggings", properties -> new Item(properties.humanoidArmor(armor, ArmorType.LEGGINGS)));
+        add(gem + "_boots", properties -> new Item(properties.humanoidArmor(armor, ArmorType.BOOTS)));
+    }
+
+    // --------------------------------------------------
     // ALLOY TOOLS (no armor, no hoe: the paxel covers it)
     // --------------------------------------------------
 
@@ -300,5 +329,6 @@ public final class ModEquipment {
         registerTier(UNOBTAINIUM);
         registerAlloyTools();
         registerRangedGear();
+        GEMS.forEach(ModEquipment::registerGem);
     }
 }

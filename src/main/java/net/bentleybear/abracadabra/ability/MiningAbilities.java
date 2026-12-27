@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.item.GemToolItem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -105,7 +106,11 @@ public final class MiningAbilities {
 
         breakingExtra = true;
         try {
-            for (BlockPos pos : extra) player.gameMode.destroyBlock(pos);
+            for (BlockPos pos : extra) {
+                // Keep the tool in one piece for the block that was hit, which breaks last. Bare hands may get nothing out of it.
+                if (player.getMainHandItem() != tool || tool.isEmpty() || GemToolItem.onLastUse(tool)) break;
+                player.gameMode.destroyBlock(pos);
+            }
         } finally {
             breakingExtra = false;
         }

@@ -6,6 +6,8 @@ import com.mojang.serialization.Codec;
 
 import io.netty.buffer.ByteBuf;
 
+import net.bentleybear.abracadabra.item.GemToolItem;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -73,6 +75,7 @@ public enum Ability implements StringRepresentable {
     STUPEFY("stupefy", 2, 1, HELMET),
     NO_AI("noai", 4, 1, HELMET),
     // Passive
+    FE_POWER("fepower", 1, 1, PICKAXE, AXE, SHOVEL, HOE, SWORD), // only on tools that can break (GemToolItem)
     SMOKER("smoker", 2, 1, SWORD),
     MIND_FOG("mindfog", 1, 1, HELMET),
     TIME_PROTECTION("timeprotection", 4, 1, CHESTPLATE),
@@ -123,6 +126,7 @@ public enum Ability implements StringRepresentable {
 
     /** Whether this ability can be installed on {@code stack}. */
     public boolean fits(ItemStack stack) {
+        if (this == FE_POWER && !(stack.getItem() instanceof GemToolItem && stack.isDamageableItem())) return false;
         return GearKind.tier(stack) >= minTier && GearKind.of(stack).stream().anyMatch(kinds::contains);
     }
 

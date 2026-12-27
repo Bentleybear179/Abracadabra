@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.item.GemToolItem;
+import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.ModAbilities;
 import net.bentleybear.abracadabra.entity.ModEntities;
@@ -167,6 +169,13 @@ public final class Gadgets {
         for (DeferredItem<WandItem> wand : List.of(VOIDSHIFT_WAND, ECLIPSEGATE_WAND)) {
             event.registerItem(Capabilities.Energy.ITEM, (stack, access) ->
                     new ItemAccessEnergyHandler(access, WAND_POWER.get(), wand.get().capacity(), wand.get().capacity(), 0), wand.get());
+        }
+        for (String gem : ModEquipment.GEMS) {
+            for (String tool : List.of("sword", "pickaxe", "axe", "shovel", "hoe")) {
+                event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> !ModAbilities.get(stack).has(Ability.FE_POWER) ? null
+                        : new ItemAccessEnergyHandler(access, WAND_POWER.get(), GemToolItem.CAPACITY, GemToolItem.CAPACITY, 0),
+                        ModEquipment.EQUIPMENT.get(gem + "_" + tool).get());
+            }
         }
     }
 }

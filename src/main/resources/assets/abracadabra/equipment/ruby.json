@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "abracadabra:ruby"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "abracadabra:ruby"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "abracadabra:ruby"
+      }
+    ]
+  }
+}

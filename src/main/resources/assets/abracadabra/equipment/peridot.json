@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "abracadabra:peridot"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "abracadabra:peridot"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "abracadabra:peridot"
+      }
+    ]
+  }
+}

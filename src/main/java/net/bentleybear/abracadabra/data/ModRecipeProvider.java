@@ -12,6 +12,9 @@ import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 
+import net.bentleybear.abracadabra.registry.ModEquipment;
+import net.minecraft.tags.TagKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.data.worldgen.BootstrapContext;
@@ -71,6 +74,7 @@ public class ModRecipeProvider extends RecipeProvider {
         addPartCraftingRecipes(hammerTiers);
 
         addTeleportPadRecipe();
+        addGemEquipmentRecipes();
 
         addCompressedRecipes();
     }
@@ -114,6 +118,31 @@ public class ModRecipeProvider extends RecipeProvider {
                 .group("compressed_crushing")
                 .unlockedBy("has_block", this.has(input))
                 .save(this.output, Abracadabra.MODID + ":compressed/crush/" + from + "_" + level + "x_to_" + to);
+    }
+
+    /** Ruby, sapphire and peridot tools and armor, in the usual patterns. */
+    private void addGemEquipmentRecipes() {
+        for (String gem : ModEquipment.GEMS) {
+            TagKey<Item> gems = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "gems/" + gem));
+            addGemRecipe(gem, "sword", gems, true, "G", "G", "S");
+            addGemRecipe(gem, "pickaxe", gems, true, "GGG", " S ", " S ");
+            addGemRecipe(gem, "axe", gems, true, "GG", "GS", " S");
+            addGemRecipe(gem, "shovel", gems, true, "G", "S", "S");
+            addGemRecipe(gem, "hoe", gems, true, "GG", " S", " S");
+            addGemRecipe(gem, "helmet", gems, false, "GGG", "G G");
+            addGemRecipe(gem, "chestplate", gems, false, "G G", "GGG", "GGG");
+            addGemRecipe(gem, "leggings", gems, false, "GGG", "G G", "G G");
+            addGemRecipe(gem, "boots", gems, false, "G G", "G G");
+        }
+    }
+
+    private void addGemRecipe(String gem, String piece, TagKey<Item> gems, boolean stick, String... pattern) {
+        var recipe = ShapedRecipeBuilder.shaped(this.items, piece.equals("sword") || !stick ? RecipeCategory.COMBAT : RecipeCategory.TOOLS,
+                ModEquipment.EQUIPMENT.get(gem + "_" + piece).get());
+        for (String row : pattern) recipe.pattern(row);
+        recipe.define('G', gems);
+        if (stick) recipe.define('S', Items.STICK);
+        recipe.unlockedBy("has_" + gem, this.has(gems)).save(this.output, Abracadabra.MODID + ":equipment/" + gem + "_" + piece);
     }
 
     private void addTeleportPadRecipe() {

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "abracadabra_upgrades",
+  "key": {
+    "a": "minecraft:redstone",
+    "b": "abracadabra:upgrade_blank",
+    "e": "minecraft:redstone_block",
+    "f": "#c:ingots/copper"
+  },
+  "pattern": [
+    "aea",
+    "fbf",
+    "aea"
+  ],
+  "result": {
+    "id": "abracadabra:upgrade_fepower"
+  }
+}

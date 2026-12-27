@@ -1,5 +1,7 @@
 package net.bentleybear.abracadabra.ability;
 
+import net.bentleybear.abracadabra.Abracadabra;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -16,8 +18,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Slots for a tool or armor piece, an upgrade and rubies. An upgrade put in is installed
- * straight away for one ruby; clicking an installed upgrade in the screen takes it out and
+ * Slots for a tool or armor piece, an upgrade and gems. An upgrade put in is installed
+ * straight away for one gem; clicking an installed upgrade in the screen takes it out and
  * gives it back for free.
  */
 public class UpgradeStationMenu extends AbstractContainerMenu {
@@ -27,8 +29,8 @@ public class UpgradeStationMenu extends AbstractContainerMenu {
     public static final int FUEL_SLOT = 2;
     private static final int STATION_SLOTS = 3;
 
-    /** One ruby is used up for each upgrade installed. */
-    public static final TagKey<Item> FUEL = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "gems/ruby"));
+    /** Rubies, sapphires and peridots. One is used up for each upgrade installed. */
+    public static final TagKey<Item> FUEL = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Abracadabra.MODID, "upgrade_station_gems"));
 
     private final ContainerLevelAccess access;
     private final Player player;
@@ -81,7 +83,7 @@ public class UpgradeStationMenu extends AbstractContainerMenu {
         return station.getItem(GEAR_SLOT);
     }
 
-    /** Installs the upgrade, one ruby each, while it still fits (so a stack of Fortune adds level after level). */
+    /** Installs the upgrade, one gem each, while it still fits (so a stack of Fortune adds level after level). */
     @Override
     public void slotsChanged(net.minecraft.world.Container container) {
         super.slotsChanged(container);
