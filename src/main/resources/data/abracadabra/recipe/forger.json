@@ -2,16 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "a": "minecraft:anvil",
-    "b": "minecraft:blast_furnace",
-    "r": "#c:ingots/allthemodium",
-    "i": "minecraft:redstone_block",
-    "t": "abracadabra:time_crystal"
+    "n": "abracadabra:seared_bricks",
+    "u": "#c:storage_blocks/unobtainium",
+    "r": "minecraft:redstone_block",
+    "a": "minecraft:anvil"
   },
   "pattern": [
-    "iti",
-    "bab",
-    "iri"
+    "nun",
+    "rar",
+    "n n"
   ],
   "result": {
     "id": "abracadabra:forger"
