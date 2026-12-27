@@ -116,10 +116,10 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
             submits.submitMovingBlock(poseStack, state.block, 0);
             poseStack.popPose();
         } else if (!state.item.isEmpty()) {
-            // On a table it is just below the top, and seen through the hole in the cast, which has the shape of the item.
-            float size = state.basin ? 0.75F : 0.98F;
+            // On a table it is in the hole in the cast, which has the shape of the item.
+            float size = state.basin ? 0.75F : 0.86F;
             poseStack.pushPose();
-            poseStack.translate(0.5F, (state.basin ? 5 : 15.4F) * PIXEL, 0.5F);
+            poseStack.translate(0.5F, (state.basin ? 5 : 15.45F) * PIXEL, 0.5F);
             poseStack.rotateDegrees(Axis.XP, 90);
             poseStack.scale(size, size, size);
             state.item.submit(poseStack, submits, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
@@ -130,10 +130,10 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
         int color = state.color;
         submits.submitCustomGeometry(poseStack, Sheets.cutoutBlockItemSheet(), (pose, buffer) -> {
             float bottom = state.basin ? 4 : 15;
-            float top = bottom + state.filled * (state.basin ? 11 : 0.9F);
+            float top = bottom + state.filled * (state.basin ? 11 : 0.75F);
             if (state.basin) box(pose, buffer, sprite, color, 2, bottom, 2, 14, top, 14);
             // The cast covers all but its hole.
-            else box(pose, buffer, sprite, color, 0.5F, bottom, 0.5F, 15.5F, top, 15.5F);
+            else box(pose, buffer, sprite, color, 1.5F, bottom, 1.5F, 14.5F, top, 14.5F);
             if (state.pouring == null) return;
             // Along the spout, which is in the block above, and down from its end.
             float height = 22;
