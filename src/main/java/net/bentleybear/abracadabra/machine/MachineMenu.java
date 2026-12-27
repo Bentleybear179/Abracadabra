@@ -1,5 +1,8 @@
 package net.bentleybear.abracadabra.machine;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -190,6 +193,20 @@ public class MachineMenu extends AbstractContainerMenu {
         return extra(MachineBlockEntity.MOLTEN_AMOUNT);
     }
 
+    /** A metal in a Foundry's tank. */
+    public record Layer(Fluid fluid, int amount) {
+    }
+
+    /** The metals in a Foundry's tank, from the bottom. */
+    public List<Layer> layers() {
+        List<Layer> layers = new ArrayList<>();
+        for (int i = 0; i < FoundryTank.LAYERS; i++) {
+            int amount = extra(MachineBlockEntity.LAYERS + 2 * i + 1);
+            if (amount > 0) layers.add(new Layer(BuiltInRegistries.FLUID.byId(extra(MachineBlockEntity.LAYERS + 2 * i)), amount));
+        }
+        return layers;
+    }
+
     public int status() {
         return big(MachineBlockEntity.STATUS_LOW, MachineBlockEntity.STATUS_HIGH);
     }
@@ -235,8 +252,20 @@ public class MachineMenu extends AbstractContainerMenu {
         return setting * 4 + (right ? 1 : 0) + (shift ? 2 : 0);
     }
 
+    private static final int TO_BOTTOM = 1000;
+
+    /** The number a click on a metal in a Foundry's tank is sent as. The metal and not its place, which can change meanwhile. */
+    public static int toBottomId(Fluid fluid) {
+        return TO_BOTTOM + BuiltInRegistries.FLUID.getId(fluid);
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id >= TO_BOTTOM) {
+            if (!(machine instanceof FoundryEntity foundry)) return false;
+            foundry.toBottom(BuiltInRegistries.FLUID.byId(id - TO_BOTTOM));
+            return true;
+        }
         int index = id / 4;
         if (id < 0 || index >= type.settings.size() || !(machine instanceof MachineBlockEntity entity)) return false;
         MachineSetting setting = type.settings.get(index);

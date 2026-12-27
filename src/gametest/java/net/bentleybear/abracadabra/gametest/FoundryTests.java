@@ -93,6 +93,17 @@ final class FoundryTests {
         return helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null);
     }
 
+    /** Checks what is in the tank from the bottom: fluids and amounts by turns. */
+    private static void layers(GameTestHelper helper, Object... expected) {
+        for (int i = 1; i < tanks(helper).size(); i++) {
+            int at = 2 * (i - 1);
+            Fluid fluid = at < expected.length ? (Fluid) expected[at] : Fluids.EMPTY;
+            int amount = at < expected.length ? (int) expected[at + 1] : 0;
+            helper.assertTrue(tanks(helper).getResource(i).getFluid() == fluid && tanks(helper).getAmountAsInt(i) == amount,
+                    "layer " + i + " is " + tanks(helper).getAmountAsInt(i) + " " + tanks(helper).getResource(i));
+        }
+    }
+
     private static void run(GameTestHelper helper, MachineBlockEntity foundry, int ticks) {
         for (int i = 0; i < ticks; i++) MachineTests.tick(foundry, helper.getLevel());
     }
@@ -142,10 +153,72 @@ final class FoundryTests {
             helper.assertTrue(foundry.isEmpty() && molten(helper) == 1810, "melted " + molten(helper));
             helper.assertTrue(tanks(helper).getResource(1).getFluid() == otherFluid("molten_osmium"), "made " + tanks(helper).getResource(1));
             helper.assertTrue(fluid(helper, AT) == 8000 - 120, "lava left: " + fluid(helper, AT));
-            // Another metal has to wait, and uses no lava.
+            // Another metal lies on top.
             foundry.setItem(0, new ItemStack(Items.IRON_INGOT));
-            run(helper, foundry, 100);
-            helper.assertTrue(foundry.getItem(0).getCount() == 1 && molten(helper) == 1810 && fluid(helper, AT) == 8000 - 120, "mixed metals");
+            run(helper, foundry, 40);
+            helper.assertTrue(foundry.isEmpty() && molten(helper) == 1810, "changed the osmium: " + molten(helper));
+            helper.assertTrue(tanks(helper).getResource(2).getFluid() == otherFluid("molten_iron") && tanks(helper).getAmountAsInt(2) == 90, "no iron on top");
+            // Without room for it an item waits, and burns no lava.
+            fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 6000);
+            int lava = fluid(helper, AT);
+            foundry.setItem(0, item("osmium_block"));
+            run(helper, foundry, 300);
+            helper.assertTrue(foundry.getItem(0).getCount() == 1 && fluid(helper, AT) == lava, "melted without room");
+            helper.succeed();
+        });
+        add("foundry_pours_the_bottom_metal", helper -> {
+            MachineBlockEntity foundry = foundry(helper);
+            Fluid iron = otherFluid("molten_iron");
+            Fluid osmium = otherFluid("molten_osmium");
+            Fluid vibranium = ModFluids.MOLTEN_VIBRANIUM.fluid().get();
+            fill(helper, AT, FluidResource.of(iron), 1000);
+            fill(helper, AT, FluidResource.of(osmium), 1000);
+            fill(helper, AT, FluidResource.of(vibranium), 5000);
+            layers(helper, iron, 1000, osmium, 1000, vibranium, 5000);
+            // They share the room.
+            try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                helper.assertTrue(tanks(helper).insert(FluidResource.of(iron), 5000, transaction) == 1000, "holds more than eight buckets");
+            }
+            // The way a click on the screen does it. The others move up.
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            var menu = foundry.createMenu(1, player.getInventory(), player);
+            helper.assertTrue(menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(vibranium)), "click refused");
+            layers(helper, vibranium, 5000, iron, 1000, osmium, 1000);
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(osmium));
+            layers(helper, osmium, 1000, vibranium, 5000, iron, 1000);
+            // A metal that isn't in there changes nothing.
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(Fluids.LAVA));
+            layers(helper, osmium, 1000, vibranium, 5000, iron, 1000);
+            // What has begun is finished with the same metal, and the next cast is of the one at the bottom.
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            run(helper, foundry, 4);
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(iron));
+            run(helper, foundry, 20);
+            layers(helper, iron, 1000, osmium, 910, vibranium, 5000);
+            tickCasting(helper, TABLE, 40);
+            helper.assertTrue(result(helper, TABLE).is(item("osmium_ingot").getItem()), "made " + result(helper, TABLE));
+            click(helper, player, TABLE, ItemStack.EMPTY);
+            run(helper, foundry, 20);
+            layers(helper, iron, 910, osmium, 910, vibranium, 5000);
+            // A bucket gets the one at the bottom too, here vibranium and not the rest of the iron.
+            foundry.setItem(MachineType.FOUNDRY.moltenSlot(), new ItemStack(Items.BUCKET));
+            run(helper, foundry, 5);
+            layers(helper, iron, 910, osmium, 910, vibranium, 5000);
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(vibranium));
+            run(helper, foundry, 2);
+            helper.assertTrue(foundry.getItem(MachineType.FOUNDRY.moltenSlot()).is(ModFluids.MOLTEN_VIBRANIUM.bucket().get()), "bucket not filled");
+            layers(helper, vibranium, 4000, iron, 910, osmium, 910);
+            // When one runs out the rest sinks, also after a reload.
+            try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                tanks(helper).extract(FluidResource.of(vibranium), 4000, transaction);
+                transaction.commit();
+            }
+            var level = helper.getLevel();
+            var copy = (MachineBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(foundry.getBlockPos(), foundry.getBlockState(),
+                    foundry.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+            level.setBlockEntity(copy);
+            run(helper, copy, 1);
+            layers(helper, iron, 910, osmium, 910);
             helper.succeed();
         });
         add("foundry_needs_heat", helper -> {

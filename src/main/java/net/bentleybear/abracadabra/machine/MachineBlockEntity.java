@@ -95,7 +95,9 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     static final int MOLTEN_AMOUNT = 8;
     /** One for each of a Foundry's slots. */
     static final int HEAT = 9;
-    static final int EXTRA_DATA = HEAT + FoundryEntity.INPUTS;
+    /** The fluid and amount of each layer in a Foundry, from the bottom. */
+    static final int LAYERS = HEAT + FoundryEntity.INPUTS;
+    static final int EXTRA_DATA = LAYERS + 2 * FoundryTank.LAYERS;
 
     public final MachineType type;
     private final int[] settings;
@@ -153,7 +155,8 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
             }
         };
         tank = type.hasFluid() ? newTank(resource -> !(type.hasMolten() && isMolten(resource)) && acceptsFluid(resource)) : null;
-        moltenTank = type.hasMolten() ? newTank(MachineBlockEntity::isMolten) : null;
+        moltenTank = type == MachineType.FOUNDRY ? new FoundryTank(TANK_CAPACITY, MachineBlockEntity::isMolten, this::setChanged)
+                : type.hasMolten() ? newTank(MachineBlockEntity::isMolten) : null;
         tanks = moltenTank == null ? tank : new CombinedResourceHandler<>(type == MachineType.FOUNDRY ? new FuelTank(tank) : tank, moltenTank);
         if (type.fluidSlot() >= 0) fluidSlots.add(new FluidSlot(type.fluidSlot(), "fluid_move", moltenTank == null ? this::fluids : () -> tank));
         if (type.hasMolten()) fluidSlots.add(new FluidSlot(type.moltenSlot(), "molten_move", () -> moltenTank));
@@ -517,7 +520,9 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
                 setChanged();
             }
             boolean in = move == FluidMove.INTO_MACHINE;
-            if (ResourceHandlerUtil.move(in ? item : machine.get(), in ? machine.get() : item, fluid -> true, Integer.MAX_VALUE, null) == 0) return;
+            // Of the metals in a Foundry, only the one at the bottom comes out.
+            FluidResource bottom = machine.get() == moltenTank ? moltenTank.getResource(0) : null;
+            if (ResourceHandlerUtil.move(in ? item : machine.get(), in ? machine.get() : item, fluid -> in || bottom == null || fluid.equals(bottom), Integer.MAX_VALUE, null) == 0) return;
             last = holder.getItem(0).copy();
             setItem(slot, holder.getItem(0));
         }
@@ -613,6 +618,11 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         return 0;
     }
 
+    private int layer(int index) {
+        if (!(moltenTank instanceof FoundryTank layers)) return 0;
+        return index % 2 == 0 ? BuiltInRegistries.FLUID.getId(layers.getResource(index / 2).getFluid()) : layers.getAmountAsInt(index / 2);
+    }
+
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
@@ -628,7 +638,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
                 case POWER -> power();
                 case MOLTEN -> moltenTank == null ? 0 : BuiltInRegistries.FLUID.getId(moltenTank.getResource(0).getFluid());
                 case MOLTEN_AMOUNT -> moltenTank == null ? 0 : moltenTank.getAmountAsInt(0);
-                default -> heat(index - settings.length - HEAT);
+                default -> index - settings.length < LAYERS ? heat(index - settings.length - HEAT) : layer(index - settings.length - LAYERS);
             };
         }
 

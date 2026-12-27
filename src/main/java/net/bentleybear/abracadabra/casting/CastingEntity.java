@@ -110,9 +110,10 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
         return new Cast(new ItemStack(metal.items().get(form).getFirst()), form.amount, form.time);
     }
 
-    /** Takes what it can of a Foundry's metal in a tick. */
+    /** Takes what it can of a Foundry's metal in a tick: the one at the bottom, or more of what is in here already. */
     public void pour(ResourceHandler<FluidResource> from, int most, Direction side) {
-        if (ResourceHandlerUtil.move(from, tank, fluid -> true, most, null) == 0) return;
+        FluidResource metal = tank.getResource(0).isEmpty() ? from.getResource(0) : tank.getResource(0);
+        if (ResourceHandlerUtil.move(from, tank, metal::equals, most, null) == 0) return;
         lastPour = level.getGameTime();
         if (pouring != side) {
             pouring = side;

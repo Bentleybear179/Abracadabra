@@ -23,8 +23,8 @@ import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Melts metal with the heat of lava or soul lava, see {@link Foundry}: all its slots at once, into one tank. Its spout
- * pours into the casting table or basin in front of it, one block down.
+ * Melts metal with the heat of lava or soul lava, see {@link Foundry}: all its slots at once, into one tank where
+ * the metals lie on top of each other. Its spout pours the one at the bottom into the casting table or basin in front of it, one block down.
  */
 class FoundryEntity extends MachineBlockEntity {
 
@@ -46,6 +46,15 @@ class FoundryEntity extends MachineBlockEntity {
 
     FoundryEntity(MachineType type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    private FoundryTank metals() {
+        return (FoundryTank) moltenTank;
+    }
+
+    /** Makes a metal the next one to be poured. */
+    void toBottom(Fluid fluid) {
+        metals().toBottom(fluid);
     }
 
     private static boolean isSoulLava(FluidResource resource) {
@@ -86,6 +95,7 @@ class FoundryEntity extends MachineBlockEntity {
 
     @Override
     protected void tick(ServerLevel level) {
+        metals().settle();
         if (isActive()) pour(level);
         boolean any = false;
         boolean melted = false;
@@ -96,7 +106,7 @@ class FoundryEntity extends MachineBlockEntity {
             if (heated[slot] != null && heated[slot] != item) heat[slot] = 0;
             heated[slot] = item;
             Foundry.Melting melting = Foundry.melting(getItem(slot));
-            if (melting == null || !fits(melting)) continue;
+            if (melting == null || !metals().add(melting.metal(), melting.form().amount, true)) continue;
             any = true;
             if (!isActive()) continue;
             if (warmth < 0) warmth = burn();
@@ -104,9 +114,7 @@ class FoundryEntity extends MachineBlockEntity {
             heat[slot] += warmth;
             if (heat[slot] < melting.form().time) continue;
             heat[slot] = 0;
-            int stored = moltenTank.getAmountAsInt(0);
-            // The same metal from another mod is fine to add to.
-            moltenTank.set(0, stored > 0 ? moltenTank.getResource(0) : FluidResource.of(melting.metal().fluids().getFirst()), stored + melting.form().amount);
+            metals().add(melting.metal(), melting.form().amount, false);
             getItem(slot).shrink(1);
             melted = true;
         }
@@ -114,13 +122,6 @@ class FoundryEntity extends MachineBlockEntity {
         if (melted) level.playSound(null, worldPosition, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, 0.3F, 1.2F);
         // A redstone pulse lasts until something has melted.
         if (melted || !any) finishRound();
-    }
-
-    /** Whether the tank has no other metal in it, and room. */
-    private boolean fits(Foundry.Melting melting) {
-        int stored = moltenTank.getAmountAsInt(0);
-        Fluid fluid = moltenTank.getResource(0).getFluid();
-        return stored == 0 || melting.metal().fluids().contains(fluid) && stored + melting.form().amount <= TANK_CAPACITY;
     }
 
     /** Burns for a tick and returns how fast that melts: 0 without fuel, 1 with lava and 4 with soul lava. */
