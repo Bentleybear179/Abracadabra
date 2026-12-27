@@ -10,7 +10,7 @@ import java.util.Set;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.entity.ModEntities;
 import net.bentleybear.abracadabra.item.ModFoods;
-import net.bentleybear.abracadabra.item.ReusableCraftingItem;
+import net.bentleybear.abracadabra.item.PermanentTemplateItem;
 import net.bentleybear.abracadabra.item.ReusableHammerItem;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
 import net.bentleybear.abracadabra.material.Materials;
@@ -144,26 +144,23 @@ public class ModItems {
      * Smithing template ingredients
      */
 
-    private static DeferredItem<Item> registerUpgradeTemplate(String name) {
-        return ITEMS.registerItem(
-                name,
-                properties -> new ReusableCraftingItem(
-                        properties.stacksTo(1)
-                )
-        );
+    /** The texts of the netherite one are the game's. */
+    private static DeferredItem<Item> registerUpgradeTemplate(String metal) {
+        String texts = "item." + (metal.equals("netherite") ? "minecraft" : Abracadabra.MODID) + ".smithing_template." + metal + "_upgrade";
+        return ITEMS.registerItem(metal + "_upgrade_smithing_template", properties -> new PermanentTemplateItem(texts, properties.stacksTo(1)));
     }
 
     public static final DeferredItem<Item> ALLTHEMODIUM_UPGRADE_SMITHING_TEMPLATE =
-            registerUpgradeTemplate("allthemodium_upgrade_smithing_template");
+            registerUpgradeTemplate("allthemodium");
 
     public static final DeferredItem<Item> NETHERITE_UPGRADE_SMITHING_TEMPLATE =
-            registerUpgradeTemplate("netherite_upgrade_smithing_template");
+            registerUpgradeTemplate("netherite");
 
     public static final DeferredItem<Item> UNOBTAINIUM_UPGRADE_SMITHING_TEMPLATE =
-            registerUpgradeTemplate("unobtainium_upgrade_smithing_template");
+            registerUpgradeTemplate("unobtainium");
 
     public static final DeferredItem<Item> VIBRANIUM_UPGRADE_SMITHING_TEMPLATE =
-            registerUpgradeTemplate("vibranium_upgrade_smithing_template");
+            registerUpgradeTemplate("vibranium");
 
     /*
      * Ore hammer registration
