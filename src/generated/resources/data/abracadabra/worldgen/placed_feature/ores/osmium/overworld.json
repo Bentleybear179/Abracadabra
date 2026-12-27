@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_osmium",
+  "feature": "abracadabra:overworld/ore_osmium",
   "placement": [
     {
       "type": "minecraft:count",

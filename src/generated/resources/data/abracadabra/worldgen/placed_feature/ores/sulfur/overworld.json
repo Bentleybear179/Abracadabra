@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_sulfur",
+  "feature": "abracadabra:overworld/ore_sulfur",
   "placement": [
     {
       "type": "minecraft:count",

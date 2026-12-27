@@ -57,7 +57,7 @@ public final class ModPlacedFeatureProvider {
                         context,
                         features,
                         ModWorldgenKeys.overworldOre(material),
-                        material,
+                        ModWorldgenKeys.overworldConfiguredOre(material),
                         worldgen
                 );
             }
@@ -70,7 +70,7 @@ public final class ModPlacedFeatureProvider {
                         context,
                         features,
                         ModWorldgenKeys.netherOre(material),
-                        material,
+                        ModWorldgenKeys.configuredOre(material),
                         worldgen
                 );
             }
@@ -83,7 +83,7 @@ public final class ModPlacedFeatureProvider {
                         context,
                         features,
                         ModWorldgenKeys.endOre(material),
-                        material,
+                        ModWorldgenKeys.configuredOre(material),
                         worldgen
                 );
             }
@@ -98,16 +98,14 @@ public final class ModPlacedFeatureProvider {
             BootstrapContext<PlacedFeature> context,
             HolderGetter<Feature> features,
             ResourceKey<PlacedFeature> placedKey,
-            MaterialDefinition material,
+            ResourceKey<Feature> feature,
             MaterialDefinition.WorldgenSettings worldgen
     ) {
 
         PlacementUtils.register(
                 context,
                 placedKey,
-                features.getOrThrow(
-                        ModWorldgenKeys.configuredOre(material)
-                ),
+                features.getOrThrow(feature),
                 List.of(
                         CountPlacement.of(worldgen.veinsPerChunk()),
                         InSquarePlacement.spread(),

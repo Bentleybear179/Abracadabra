@@ -1,5 +1,5 @@
 {
-  "feature": "abracadabra:mining/ore_cinnabar",
+  "feature": "abracadabra:overworld/ore_cinnabar",
   "placement": [
     {
       "type": "minecraft:count",

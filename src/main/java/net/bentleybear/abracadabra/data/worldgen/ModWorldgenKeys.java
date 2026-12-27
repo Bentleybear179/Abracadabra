@@ -30,6 +30,20 @@ public final class ModWorldgenKeys {
         );
     }
 
+    /** Smaller veins than {@link #configuredOre}, which the other dimensions use. */
+    public static ResourceKey<Feature> overworldConfiguredOre(
+            MaterialDefinition material
+    ) {
+
+        return ResourceKey.create(
+                Registries.FEATURE,
+                Identifier.fromNamespaceAndPath(
+                        Abracadabra.MODID,
+                        "overworld/ore_" + material.id()
+                )
+        );
+    }
+
     // --------------------------------------------------
     // PLACED ORE FEATURES
     // --------------------------------------------------

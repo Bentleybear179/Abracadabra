@@ -385,6 +385,16 @@ public final class ModConfiguredFeatureProvider {
             ));
         }
 
+        if (!targets.isEmpty()) {
+            context.register(
+                    ModWorldgenKeys.overworldConfiguredOre(material), new OreFeature(
+                            List.copyOf(targets),
+                            overworldVeinSize(material.id()),
+                            0.0F
+                    )
+            );
+        }
+
         if (ModWorldgenKeys.hasOrePart(
                 material,
                 MaterialDefinition.Part.NETHER_ORE
@@ -430,6 +440,21 @@ public final class ModConfiguredFeatureProvider {
         );
     }
 
+    /** About the size of vanilla veins: iron is 9, redstone 8, lapis 7 and diamond 4 to 12. */
+    private static int overworldVeinSize(String material) {
+
+        return switch (material) {
+            case "iridium" -> 5;
+
+            case "peridot", "ruby", "sapphire" -> 7;
+
+            case "cinnabar", "fluorite", "salt", "sulfur" -> 8;
+
+            default -> 9;
+        };
+    }
+
+    /** For the mining dimension, the Nether and the End. */
     private static int materialVeinSize(String material) {
 
         return switch (material) {
