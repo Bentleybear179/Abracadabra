@@ -1,5 +1,7 @@
 package net.bentleybear.abracadabra.compat.jei;
 
+import java.util.stream.Collectors;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -24,7 +26,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-import org.apache.commons.lang3.text.WordUtils;
 
 /** Where an ore generates: the dimension, the biomes, and a graph of how much of it there is at each height. */
 final class OreCategory extends AbstractRecipeCategory<OreGeneration> {
@@ -102,7 +103,13 @@ final class OreCategory extends AbstractRecipeCategory<OreGeneration> {
     /** Not every mod names its dimensions and biomes. */
     private static Component name(String type, Identifier id) {
         String path = id.getPath().substring(id.getPath().lastIndexOf('/') + 1);
-        return Component.translatableWithFallback(id.toLanguageKey(type), WordUtils.capitalize(path.replace('_', ' ')));
+        return Component.translatableWithFallback(id.toLanguageKey(type), capitalize(path));
+    }
+
+    /** Turns "deep_dark" into "Deep Dark". */
+    private static String capitalize(String path) {
+        return Arrays.stream(path.split("_")).filter(word -> !word.isEmpty())
+                .map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1)).collect(Collectors.joining(" "));
     }
 
     /** Small numbers need their decimals. */

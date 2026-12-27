@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.FluidTags;
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.CookingFuel;
@@ -69,7 +69,7 @@ class GeneratorEntity extends MachineBlockEntity {
 
     @Override
     protected boolean acceptsFluid(FluidResource resource) {
-        return resource.getFluid().defaultFluidState().is(FluidTags.LAVA) || isSoulLava(resource);
+        return resource.getFluid().defaultFluidState().is(Tags.Fluids.LAVA) || isSoulLava(resource);
     }
 
     @Override

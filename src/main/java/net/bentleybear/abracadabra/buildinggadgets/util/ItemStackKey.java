@@ -3,6 +3,7 @@ package net.bentleybear.abracadabra.buildinggadgets.util;
 import java.util.Objects;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -12,7 +13,7 @@ public class ItemStackKey {
     private final int hash;
 
     public ItemStackKey(ItemStack stack, boolean compareNBT) {
-        this.item = stack.getItem().builtInRegistryHolder();
+        this.item = BuiltInRegistries.ITEM.wrapAsHolder(stack.getItem());
         this.dataComponents = compareNBT ? stack.getComponentsPatch() : DataComponentPatch.EMPTY;
         this.hash = Objects.hash(this.item, this.dataComponents);
     }

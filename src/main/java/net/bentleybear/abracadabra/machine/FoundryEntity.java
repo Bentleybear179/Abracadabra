@@ -10,7 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,7 +63,7 @@ class FoundryEntity extends MachineBlockEntity {
     }
 
     static boolean isFuel(FluidResource resource) {
-        return isSoulLava(resource) || resource.getFluid().defaultFluidState().is(FluidTags.LAVA);
+        return isSoulLava(resource) || resource.getFluid().defaultFluidState().is(Tags.Fluids.LAVA);
     }
 
     @Override

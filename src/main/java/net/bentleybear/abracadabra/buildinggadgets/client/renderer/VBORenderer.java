@@ -34,7 +34,6 @@ import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockQuadOutput;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
@@ -233,26 +232,6 @@ public class VBORenderer {
         Color color = Color.BLUE;
         MyRenderMethods.renderCopy(matrix, blockPos, blockPos, color, submits);
         matrix.popPose();
-    }
-
-    public static boolean isModelRender(BlockState state) {
-        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
-        List<BlockStateModelPart> parts = new ArrayList<>();
-        model.collectParts(RandomSource.create(), parts);
-
-        for (BlockStateModelPart part : parts) {
-            for (Direction d : Direction.values()) {
-                if (!part.getQuads(d).isEmpty()) {
-                    return true;
-                }
-            }
-
-            if (!part.getQuads(null).isEmpty()) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** Gets this frame's preview ready. {@link #draw} then draws it with the world's see-through blocks. */

@@ -97,7 +97,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE, Render
                 BlockState renderBlock = state.renderBlock;
                 BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(renderBlock);
                 List<BlockStateModelPart> parts = new ArrayList<>();
-                model.collectParts(RandomSource.create(), parts);
+                model.collectParts(state.level, state.blockPos, renderBlock, RandomSource.create(), parts);
                 byte type = state.renderType;
                 if (type == 0) {
                     this.renderGrow(state, poseStack, collector, renderBlock, parts);
