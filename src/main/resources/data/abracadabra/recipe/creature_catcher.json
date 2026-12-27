@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "b": "#c:ingots/gold",
-    "e": "minecraft:minecraft:ender_eye"
+    "e": "minecraft:ender_eye"
   },
   "pattern": [
     " b ",

@@ -1,8 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "E": "abracadabra:allthemodium_nugget",
-    "A": "minecraft:ender_pearl"
+    "A": "minecraft:ender_pearl",
+    "E": "abracadabra:allthemodium_nugget"
   },
   "pattern": [
     " E ",
