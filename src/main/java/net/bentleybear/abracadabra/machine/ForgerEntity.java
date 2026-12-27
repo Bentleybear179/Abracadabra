@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -72,6 +73,17 @@ class ForgerEntity extends MachineBlockEntity {
     @Override
     protected void tick(ServerLevel level) {
         using = 0;
+        forge(level);
+        updateFront(level, using > 0);
+    }
+
+    /** The molten metal, or else what is in the other tank. */
+    @Override
+    protected Fluid windowFluid() {
+        return (moltenTank.getAmountAsInt(0) > 0 ? moltenTank : tank).getResource(0).getFluid();
+    }
+
+    private void forge(ServerLevel level) {
         var input = new ForgingRecipe.Input(getItems().subList(0, OUTPUT), stored(tank), stored(moltenTank));
         RecipeHolder<ForgingRecipe> found = input.isEmpty() ? null
                 : level.recipeAccess().getRecipeFor(Machines.FORGING.get(), input, level, recipe).orElse(null);

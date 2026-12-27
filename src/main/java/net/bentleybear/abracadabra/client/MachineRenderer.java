@@ -27,7 +27,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 import org.jspecify.annotations.Nullable;
 
-/** Outlines a machine's area while its "Show area" setting is on, and shows the metal behind a Foundry's windows. */
+/** Outlines a machine's area while its "Show area" setting is on, and shows the fluid behind the window of a Foundry or a Forger. */
 public class MachineRenderer implements BlockEntityRenderer<MachineBlockEntity, MachineRenderer.State> {
 
     private static final int COLOR = 0xFF40E0FF;

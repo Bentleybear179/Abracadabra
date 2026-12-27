@@ -640,6 +640,9 @@ final class MachineTests {
             helper.assertTrue(power(helper, AT) == MachineType.FORGER.energyCapacity(), "started with too little experience");
             fill(helper, AT, experience, 501);
             helper.runAfterDelay(20, () -> {
+                var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+                helper.assertTrue(helper.getBlockState(AT).getValue(lit), "no fire while forging");
+                helper.assertTrue(forger.shownFluid() == ModFluids.LIQUID_EXPERIENCE.fluid().get(), "window shows " + forger.shownFluid());
                 int used = MachineType.FORGER.energyCapacity() - power(helper, AT);
                 helper.assertTrue(used >= 18_000 && used <= 22_000, "used " + used);
                 // The rest of the thousand ticks at once, across a reload halfway.
@@ -651,6 +654,8 @@ final class MachineTests {
                 for (int i = 0; i < 600; i++) tick(copy, helper.getLevel());
                 helper.assertTrue(copy.getItem(3).is(ModCrystals.BUDDING_TIME_CRYSTAL.get().asItem()) && copy.getItem(3).getCount() == 1, "made " + copy.getItem(3));
                 helper.assertTrue(copy.getItem(0).getCount() == 1 && fluid(helper, AT) == 500, "ingredients left");
+                tick(copy, helper.getLevel());
+                helper.assertFalse(helper.getBlockState(AT).getValue(lit), "fire still burning");
                 helper.assertTrue(power(helper, AT) == 0, "power left " + power(helper, AT));
                 helper.succeed();
             });
