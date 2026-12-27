@@ -168,8 +168,8 @@ final class FoundryTests {
             ItemStack bricks = new ItemStack(Casting.SEARED_STEEL_BRICKS_ITEM.get());
             ItemStack redstone = new ItemStack(Items.REDSTONE_BLOCK);
             var square = net.minecraft.world.item.crafting.CraftingInput.of(2, 2, java.util.List.of(brick, brick, brick, brick));
-            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, item("casting_basin"), bricks,
-                    bricks, redstone, bricks, bricks, new ItemStack(Items.BLAST_FURNACE), bricks));
+            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, new ItemStack(Items.BLAST_FURNACE), bricks,
+                    bricks, redstone, bricks, bricks, item("casting_basin"), bricks));
             var forger = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, item("unobtainium_block"), bricks,
                     redstone, new ItemStack(Items.ANVIL), redstone, bricks, item("foundry"), bricks));
             var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
