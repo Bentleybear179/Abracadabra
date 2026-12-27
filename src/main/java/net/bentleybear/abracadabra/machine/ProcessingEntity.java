@@ -38,7 +38,7 @@ abstract class ProcessingEntity extends MachineBlockEntity {
     /** What it works with stays in; only what it makes comes out. */
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return slot >= type.outputSlot() && super.canTakeItemThroughFace(slot, stack, side);
+        return (slot == type.outputSlot() || slot >= type.chargeSlot()) && super.canTakeItemThroughFace(slot, stack, side);
     }
 
     @Override

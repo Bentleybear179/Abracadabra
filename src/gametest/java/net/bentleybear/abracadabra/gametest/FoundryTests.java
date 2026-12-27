@@ -5,11 +5,18 @@ import static net.bentleybear.abracadabra.gametest.MachineTests.fill;
 import static net.bentleybear.abracadabra.gametest.MachineTests.fluid;
 import static net.bentleybear.abracadabra.gametest.MachineTests.power;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ServerPlayer;
+import net.bentleybear.abracadabra.casting.Casting;
+import net.bentleybear.abracadabra.casting.CastingBlock;
+import net.bentleybear.abracadabra.casting.CastingEntity;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.fluid.ModFluids;
 import net.bentleybear.abracadabra.machine.Foundry;
 import net.bentleybear.abracadabra.machine.MachineBlockEntity;
-import net.bentleybear.abracadabra.machine.MachineSetting;
 import net.bentleybear.abracadabra.machine.MachineType;
 
 import net.minecraft.core.BlockPos;
@@ -80,6 +87,26 @@ final class FoundryTests {
         return helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null).getResource(0).getFluid();
     }
 
+    private static final BlockPos TABLE = AT.east();
+    private static final BlockPos BASIN = AT.north();
+
+    private static ItemStack result(GameTestHelper helper, BlockPos pos) {
+        return helper.getBlockEntity(pos, CastingEntity.class).getItem(CastingEntity.OUTPUT);
+    }
+
+    private static void tickCasting(GameTestHelper helper, BlockPos pos, int ticks) {
+        var level = helper.getLevel();
+        CastingEntity casting = helper.getBlockEntity(pos, CastingEntity.class);
+        BlockState state = casting.getBlockState();
+        for (int i = 0; i < ticks; i++) ((CastingBlock) state.getBlock()).getTicker(level, state, Casting.ENTITY.get()).tick(level, casting.getBlockPos(), state, casting);
+    }
+
+    private static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos at = helper.absolutePos(pos);
+        player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+    }
+
     static void register() {
         add("foundry_finds_metals_of_other_mods", helper -> {
             for (String metal : new String[] {"osmium", "iron", "tin", "allthemodium", "vibranium", "unobtainium"}) {
@@ -111,26 +138,78 @@ final class FoundryTests {
             helper.assertTrue(foundry.getItem(0).getCount() == 1 && fluid(helper, AT) == expected, "mixed metals");
             helper.succeed();
         });
-        add("foundry_casts", helper -> {
+        add("foundry_fills_table_and_basin", helper -> {
             MachineBlockEntity foundry = foundry(helper);
             fill(helper, AT, FluidResource.of(Fluids.LAVA), 1000);
             helper.assertTrue(fluid(helper, AT) == 0, "took lava");
             fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 1000);
-            foundry.set(MachineSetting.FOUNDRY_MODE, 2);
-            run(helper, foundry, 500);
-            helper.assertTrue(foundry.getItem(1).is(Items.IRON_BLOCK) && foundry.getItem(1).getCount() == 1 && fluid(helper, AT) == 190, "blocks: " + foundry.getItem(1));
-            // Something else in the way.
-            foundry.set(MachineSetting.FOUNDRY_MODE, 1);
-            run(helper, foundry, 100);
-            helper.assertTrue(fluid(helper, AT) == 190, "cast with a full output");
-            foundry.setItem(1, ItemStack.EMPTY);
-            run(helper, foundry, 200);
-            helper.assertTrue(foundry.getItem(1).is(Items.IRON_INGOT) && foundry.getItem(1).getCount() == 2 && fluid(helper, AT) == 10, "ingots: " + foundry.getItem(1));
-            foundry.setItem(1, ItemStack.EMPTY);
-            foundry.set(MachineSetting.FOUNDRY_MODE, 3);
-            run(helper, foundry, 30);
-            helper.assertTrue(foundry.getItem(1).is(Items.IRON_NUGGET) && fluid(helper, AT) == 0, "nuggets: " + foundry.getItem(1));
-            helper.assertTrue(foundry.canTakeItemThroughFace(1, foundry.getItem(1), Direction.DOWN), "hopper can't take the result");
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            helper.setBlock(BASIN, Casting.BASIN.get());
+            helper.runAfterDelay(20, () -> {
+                run(helper, foundry, 200);
+                helper.assertTrue(fluid(helper, AT) == 100, "left " + fluid(helper, AT));
+                helper.assertTrue(result(helper, TABLE).isEmpty() && result(helper, BASIN).isEmpty(), "didn't cool");
+            });
+            helper.runAfterDelay(195, () -> {
+                // The table is done and waits to be emptied. The basin's block needs longer than a test lasts.
+                helper.assertTrue(result(helper, TABLE).is(Items.IRON_INGOT) && fluid(helper, AT) == 100, "table: " + result(helper, TABLE));
+                tickCasting(helper, BASIN, 240);
+                helper.assertTrue(result(helper, BASIN).is(Items.IRON_BLOCK), "basin: " + result(helper, BASIN));
+                ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+                click(helper, player, TABLE, ItemStack.EMPTY);
+                helper.assertTrue(result(helper, TABLE).isEmpty() && player.getInventory().contains(new ItemStack(Items.IRON_INGOT)), "not taken");
+                run(helper, foundry, 20);
+                helper.assertTrue(fluid(helper, AT) == 10, "second ingot: " + fluid(helper, AT));
+                helper.succeed();
+            });
+        });
+        add("casting_table_makes_nuggets", helper -> {
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            click(helper, player, TABLE, ItemStack.EMPTY);
+            fill(helper, TABLE, FluidResource.of(otherFluid("molten_iron")), 1000);
+            helper.assertTrue(fluid(helper, TABLE) == 10, "holds " + fluid(helper, TABLE));
+            // It can't change its mind now, and pipes can't have the metal back.
+            click(helper, player, TABLE, ItemStack.EMPTY);
+            helper.assertTrue(helper.getBlockState(TABLE).getValue(CastingBlock.ALTERNATE), "changed while full");
+            tickCasting(helper, TABLE, 10);
+            helper.assertTrue(result(helper, TABLE).is(Items.IRON_NUGGET) && fluid(helper, TABLE) == 0, "made " + result(helper, TABLE));
+            fill(helper, TABLE, FluidResource.of(otherFluid("molten_iron")), 1000);
+            helper.assertTrue(fluid(helper, TABLE) == 0, "poured over the nugget");
+            helper.succeed();
+        });
+        add("casting_basin_pours_over_sand", helper -> {
+            MachineTests.withRecipe(helper, """
+                    {"type": "abracadabra:casting", "ingredient": "abracadabra:sand_1x", "metal": "iron", "amount": 400, "result": {"id": "minecraft:diamond_ore"}, "time": 50}""", () -> {
+                ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+                helper.setBlock(BASIN, Casting.BASIN.get());
+                CastingEntity basin = helper.getBlockEntity(BASIN, CastingEntity.class);
+                FluidResource iron = FluidResource.of(otherFluid("molten_iron"));
+                // Set to wait for an item.
+                click(helper, player, BASIN, ItemStack.EMPTY);
+                fill(helper, BASIN, iron, 1000);
+                helper.assertTrue(fluid(helper, BASIN) == 0, "didn't wait");
+                helper.assertFalse(basin.canPlaceItem(0, new ItemStack(Items.DIRT)), "takes dirt");
+                ItemStack sand = item("sand_1x").copyWithCount(3);
+                click(helper, player, BASIN, sand);
+                helper.assertTrue(player.getMainHandItem().getCount() == 2 && basin.getItem(0).is(sand.getItem()), "sand not in: " + basin.getItem(0));
+                fill(helper, BASIN, FluidResource.of(otherFluid("molten_osmium")), 1000);
+                helper.assertTrue(fluid(helper, BASIN) == 0, "took the wrong metal");
+                fill(helper, BASIN, iron, 1000);
+                helper.assertTrue(fluid(helper, BASIN) == 400, "holds " + fluid(helper, BASIN));
+                tickCasting(helper, BASIN, 49);
+                helper.assertTrue(result(helper, BASIN).isEmpty(), "too soon");
+                tickCasting(helper, BASIN, 1);
+                helper.assertTrue(result(helper, BASIN).is(Items.DIAMOND_ORE) && basin.getItem(0).isEmpty() && fluid(helper, BASIN) == 0, "made " + result(helper, BASIN));
+                helper.assertTrue(basin.canTakeItemThroughFace(1, result(helper, BASIN), Direction.DOWN), "hopper can't take it");
+                basin.clearContent();
+                // Sand that comes after the first metal, in a basin set to blocks.
+                click(helper, player, BASIN, ItemStack.EMPTY);
+                fill(helper, BASIN, iron, 300);
+                click(helper, player, BASIN, sand);
+                fill(helper, BASIN, iron, 1000);
+                helper.assertTrue(fluid(helper, BASIN) == 400, "late sand: " + fluid(helper, BASIN));
+            });
             helper.succeed();
         });
         add("foundry_buckets_and_reload", helper -> {

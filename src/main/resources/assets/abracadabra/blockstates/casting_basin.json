@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "alternate=false": {
+      "model": "abracadabra:block/casting_basin"
+    },
+    "alternate=true": {
+      "model": "abracadabra:block/casting_basin"
+    }
+  }
+}

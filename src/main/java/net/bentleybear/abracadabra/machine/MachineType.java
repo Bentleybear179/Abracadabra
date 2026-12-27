@@ -36,7 +36,7 @@ public enum MachineType {
     FUEL_GENERATOR(GeneratorEntity::new, 2, 0),
     LAVA_GENERATOR(GeneratorEntity::new, 2, 0),
     FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 4, 0, REDSTONE),
-    FOUNDRY(FoundryEntity::new, 4, 0, REDSTONE, FOUNDRY_MODE);
+    FOUNDRY(FoundryEntity::new, 3, 0, REDSTONE);
 
     interface Factory {
         MachineBlockEntity create(MachineType type, BlockPos pos, BlockState state);
@@ -96,7 +96,7 @@ public enum MachineType {
 
     /** The slot for what the machine makes, or -1. Nothing can be put in it. */
     public int outputSlot() {
-        return this == FORGER ? ForgerEntity.OUTPUT : this == FOUNDRY ? FoundryEntity.OUTPUT : -1;
+        return this == FORGER ? ForgerEntity.OUTPUT : -1;
     }
 
     /** The slot that charges the item in it, or -1. */
@@ -104,7 +104,8 @@ public enum MachineType {
         return switch (this) {
             case LAVA_GENERATOR -> 0;
             case FUEL_GENERATOR -> 1;
-            case FORGER, FOUNDRY -> outputSlot() + 1;
+            case FORGER -> ForgerEntity.OUTPUT + 1;
+            case FOUNDRY -> FoundryEntity.INPUT + 1;
             default -> -1;
         };
     }

@@ -77,7 +77,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
     /** Where the fluid bar is, from the screen's left. The fluid slot is under it, except in a generator. */
     public int fluidBarX() {
-        return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : 24;
+        return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : type == MachineType.FOUNDRY ? 132 : 24;
     }
 
     /** Where the bar for molten metal is, with its slot under it. */
@@ -120,7 +120,8 @@ public class MachineMenu extends AbstractContainerMenu {
             } else if (type.isProcessing() && i == type.chargeSlot()) {
                 addMachineSlot(i, 6, 80);
             } else if (type == MachineType.FOUNDRY) {
-                addMachineSlot(i, i == type.outputSlot() ? 133 : 67, 39);
+                // It melts into the tank to the right.
+                addMachineSlot(i, 67, 39);
             } else if (type == MachineType.FORGER) {
                 addMachineSlot(i, i < type.outputSlot() ? 67 + 18 * i : 152, 39);
             } else if (type == MachineType.ADVANCED_DROPPER) {

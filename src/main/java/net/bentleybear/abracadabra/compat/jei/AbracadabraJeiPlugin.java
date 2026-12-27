@@ -24,6 +24,7 @@ import mezz.jei.api.runtime.IRecipesGui;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.buildinggadgets.client.screen.TemplateManagerGUI;
+import net.bentleybear.abracadabra.casting.Casting;
 import net.bentleybear.abracadabra.client.ForgerRecipes;
 import net.bentleybear.abracadabra.client.FurnaceScreen;
 import net.bentleybear.abracadabra.client.MachineScreen;
@@ -58,7 +59,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     private static final IRecipeType<GeneratorCategory.Fuel> SMOKING_GENERATOR =
             IRecipeType.create(Abracadabra.MODID, "smoking_generator", GeneratorCategory.Fuel.class);
     private static final IRecipeType<FoundryCategory.Work> MELTING = IRecipeType.create(Abracadabra.MODID, "foundry_melting", FoundryCategory.Work.class);
-    private static final IRecipeType<FoundryCategory.Work> CASTING = IRecipeType.create(Abracadabra.MODID, "foundry_casting", FoundryCategory.Work.class);
+    private static final IRecipeType<CastingCategory.Cast> CASTING = IRecipeType.create(Abracadabra.MODID, "casting", CastingCategory.Cast.class);
     private static final IRecipeType<OreGeneration> ORE_GENERATION =
             IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
 
@@ -72,14 +73,14 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new ForgingCategory(gui), new GeneratorCategory(BLASTING_GENERATOR, Augment.BLASTING, gui),
                 new GeneratorCategory(SMOKING_GENERATOR, Augment.SMOKING, gui), new OreCategory(ORE_GENERATION, gui),
-                new FoundryCategory(MELTING, false, gui), new FoundryCategory(CASTING, true, gui));
+                new FoundryCategory(MELTING, gui), new CastingCategory(CASTING, gui));
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(FORGING.get(), ForgerRecipes.all);
-        registration.addRecipes(MELTING, FoundryCategory.all(false));
-        registration.addRecipes(CASTING, FoundryCategory.all(true));
+        registration.addRecipes(MELTING, FoundryCategory.all());
+        registration.addRecipes(CASTING, CastingCategory.all());
         registration.addRecipes(BLASTING_GENERATOR, fuels(stack -> {
             Integer power = stack.typeHolder().getData(Furnaces.BLASTING_POWER);
             return power == null ? 0 : power;
@@ -100,7 +101,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(FORGING.get(), Machines.block(MachineType.FORGER));
         registration.addCraftingStation(MELTING, Machines.block(MachineType.FOUNDRY));
-        registration.addCraftingStation(CASTING, Machines.block(MachineType.FOUNDRY));
+        registration.addCraftingStation(CASTING, Casting.TABLE.get(), Casting.BASIN.get(), Machines.block(MachineType.FOUNDRY));
         ItemLike blasting = Furnaces.augment(Augment.BLASTING);
         ItemLike smoking = Furnaces.augment(Augment.SMOKING);
         ItemLike generator = Furnaces.augment(Augment.GENERATOR);

@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "geore"
+    },
+    {
+      "type": "neoforge:registered",
+      "value": "geore:budding_nickel"
+    }
+  ],
+  "type": "abracadabra:casting",
+  "ingredient": "abracadabra:sand_1x",
+  "metal": "nickel",
+  "amount": 810,
+  "result": {
+    "id": "geore:budding_nickel"
+  },
+  "time": 240
+}

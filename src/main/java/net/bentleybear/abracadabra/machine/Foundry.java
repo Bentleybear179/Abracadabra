@@ -33,7 +33,7 @@ import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the Foundry melts and casts. It has no recipe files: any mod's molten metal works if its name tells the metal,
+ * What the Foundry melts, and its Casting Table and Casting Basin cast. It has no recipe files: any mod's molten metal works if its name tells the metal,
  * by the tag {@code c:molten_osmium} or an id such as {@code some_mod:molten_osmium}, and there are items tagged as that
  * metal, such as {@code c:ingots/osmium}. For other names, see {@link #METAL}. The client works it out from the same tags.
  */
@@ -56,11 +56,15 @@ public final class Foundry {
 
     private static final int ENERGY_PER_MILLIBUCKET = 20;
 
+    /** Ticks as seconds, for the screens. */
+    public static String seconds(int ticks) {
+        return new DecimalFormat("0.#").format(ticks / 20.0);
+    }
+
     /** The shapes a metal comes in, how much of it they are and how long they take. An ingot is 90 mB, so all come out even. */
     public enum Form {
         INGOT("ingots/", 90, 40),
         BLOCK("storage_blocks/", 810, 240),
-        // Last of what can be cast: it is so fast that clicking past it could make one.
         NUGGET("nuggets/", 10, 10),
         DUST("dusts/", 90, 40),
         RAW("raw_materials/", 90, 40),
@@ -78,17 +82,8 @@ public final class Foundry {
             this.time = time;
         }
 
-        public String seconds() {
-            return new DecimalFormat("0.#").format(time / 20.0);
-        }
-
         public int energy() {
             return amount * ENERGY_PER_MILLIBUCKET;
-        }
-
-        /** What a value of {@link MachineSetting#FOUNDRY_MODE} casts, or null for melting. */
-        public static @Nullable Form cast(int mode) {
-            return mode == 0 ? null : values()[mode - 1];
         }
     }
 

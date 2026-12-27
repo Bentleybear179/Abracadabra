@@ -93,6 +93,24 @@ final class MachineTests {
         return helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), null).getAmountAsInt(0);
     }
 
+    /** Does something while there is another recipe. Other tests look at all recipes, so it is gone after that. */
+    static void withRecipe(GameTestHelper helper, String json, Runnable test) {
+        var level = helper.getLevel();
+        var id = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("abracadabra", "test"));
+        var recipe = net.minecraft.world.item.crafting.Recipe.CODEC.parse(level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),
+                com.google.gson.JsonParser.parseString(json)).getOrThrow();
+        var before = level.recipeAccess().recipeMap();
+        var all = new java.util.ArrayList<>(before.values());
+        all.add(new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, recipe.value()));
+        setRecipes(helper, net.minecraft.world.item.crafting.RecipeMap.createClient(all));
+        try {
+            test.run();
+        } finally {
+            setRecipes(helper, before);
+        }
+    }
+
     private static void setRecipes(GameTestHelper helper, net.minecraft.world.item.crafting.RecipeMap map) {
         try {
             var recipes = net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredField("recipes");
@@ -638,24 +656,11 @@ final class MachineTests {
             });
         });
         add("forger_uses_molten_metal", helper -> {
-            var level = helper.getLevel();
             // No recipe of the mod needs any yet.
-            var id = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
-                    net.minecraft.resources.Identifier.fromNamespaceAndPath("abracadabra", "molten_test"));
-            var recipe = net.minecraft.world.item.crafting.Recipe.CODEC.parse(level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),
-                    com.google.gson.JsonParser.parseString("""
-                            {"type": "abracadabra:forging", "ingredients": [{"ingredient": "minecraft:sponge"}], "fluid": {"ingredient": "#c:experience", "amount": 1000},
-                            "molten": {"ingredient": "abracadabra:molten_vibranium", "amount": 1500}, "result": {"id": "minecraft:wet_sponge"}, "energy": 100, "time": 10}""")).getOrThrow();
-            var before = level.recipeAccess().recipeMap();
-            var all = new java.util.ArrayList<>(before.values());
-            all.add(new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, recipe.value()));
-            setRecipes(helper, net.minecraft.world.item.crafting.RecipeMap.createClient(all));
-            try {
-                useMoltenMetal(helper);
-            } finally {
-                // Other tests look at all recipes.
-                setRecipes(helper, before);
-            }
+            withRecipe(helper, """
+                    {"type": "abracadabra:forging", "ingredients": [{"ingredient": "minecraft:sponge"}], "fluid": {"ingredient": "#c:experience", "amount": 1000},
+                    "molten": {"ingredient": "abracadabra:molten_vibranium", "amount": 1500}, "result": {"id": "minecraft:wet_sponge"}, "energy": 100, "time": 10}""",
+                    () -> useMoltenMetal(helper));
             helper.succeed();
         });
         add("forger_waits_for_power", helper -> {

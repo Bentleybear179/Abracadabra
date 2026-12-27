@@ -20,55 +20,39 @@ import net.bentleybear.abracadabra.machine.Machines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
 
 import net.neoforged.neoforge.fluids.FluidStack;
 
-/** What the Foundry melts, or what it casts. */
+/** What the Foundry melts. */
 final class FoundryCategory extends AbstractRecipeCategory<FoundryCategory.Work> {
 
-    /** One shape of a metal, melted or cast. */
+    /** One shape of a metal. */
     record Work(Foundry.Metal metal, Foundry.Form form) {
     }
 
-    /** Everything it melts, or can cast. */
-    static List<Work> all(boolean casting) {
+    static List<Work> all() {
         return Foundry.metals().stream().flatMap(metal -> metal.items().keySet().stream().filter(form -> !metal.items().get(form).isEmpty())
-                .filter(form -> !casting || form.ordinal() <= Foundry.Form.NUGGET.ordinal()).map(form -> new Work(metal, form))).toList();
+                .map(form -> new Work(metal, form))).toList();
     }
 
-    private final boolean casting;
-
-    FoundryCategory(IRecipeType<Work> type, boolean casting, IGuiHelper gui) {
-        super(type, Component.translatable("jei.abracadabra." + type.getUid().getPath()), gui.createDrawableItemLike(Machines.block(MachineType.FOUNDRY)), 120, 40);
-        this.casting = casting;
+    FoundryCategory(IRecipeType<Work> type, IGuiHelper gui) {
+        super(type, Component.translatable("jei.abracadabra." + type.getUid().getPath()), gui.createDrawableItemLike(Machines.block(MachineType.FOUNDRY)), 140, 40);
     }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, Work work, IFocusGroup focuses) {
         var items = work.metal().items().get(work.form());
-        var fluids = work.metal().fluids();
         int amount = work.form().amount;
-        if (casting) {
-            builder.addInputSlot(20, 6).setStandardSlotBackground().setFluidRenderer(amount, false, 16, 16)
-                    .addIngredients(NeoForgeTypes.FLUID_STACK, stacks(fluids, amount));
-            builder.addOutputSlot(82, 6).setOutputSlotBackground().add(new ItemStack(items.getFirst()));
-        } else {
-            builder.addInputSlot(20, 6).setStandardSlotBackground().addItemStacks(items.stream().map(ItemStack::new).toList());
-            builder.addOutputSlot(82, 6).setOutputSlotBackground().setFluidRenderer(amount, false, 16, 16)
-                    .addIngredients(NeoForgeTypes.FLUID_STACK, stacks(fluids.subList(0, 1), amount));
-        }
-    }
-
-    private static List<FluidStack> stacks(List<Fluid> fluids, int amount) {
-        return fluids.stream().map(fluid -> new FluidStack(fluid, amount)).toList();
+        builder.addInputSlot(30, 6).setStandardSlotBackground().addItemStacks(items.stream().map(ItemStack::new).toList());
+        builder.addOutputSlot(92, 6).setOutputSlotBackground().setFluidRenderer(amount, false, 16, 16)
+                .addIngredients(NeoForgeTypes.FLUID_STACK, List.of(new FluidStack(work.metal().fluids().getFirst(), amount)));
     }
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, Work work, IFocusGroup focuses) {
         var form = work.form();
-        builder.addAnimatedRecipeArrowWidget(form.time).setPosition(46, 6);
-        builder.addText(Component.translatable("screen.abracadabra.forger.cost", NumberFormat.getInstance().format(form.energy()), form.seconds()),
+        builder.addAnimatedRecipeArrowWidget(form.time).setPosition(56, 6);
+        builder.addText(Component.translatable("screen.abracadabra.forger.cost", NumberFormat.getInstance().format(form.energy()), Foundry.seconds(form.time)),
                 getWidth(), 10).setPosition(0, 30).setTextAlignment(HorizontalAlignment.CENTER).setColor(ForgingCategory.TEXT);
     }
 
