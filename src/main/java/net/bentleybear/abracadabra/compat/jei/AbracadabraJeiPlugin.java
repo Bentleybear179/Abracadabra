@@ -39,8 +39,11 @@ import net.bentleybear.abracadabra.furnace.TierFurnaceEntity.Mode;
 import net.bentleybear.abracadabra.machine.ForgingRecipe;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
+import net.bentleybear.abracadabra.worldgen.ArchaeologyLoot;
 import net.bentleybear.abracadabra.worldgen.OreGeneration;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.BrushItem;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -61,6 +64,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     private static final IRecipeType<FoundryCategory.Work> MELTING = IRecipeType.create(Abracadabra.MODID, "foundry_melting", FoundryCategory.Work.class);
     private static final IRecipeType<CastingCategory.Cast> TABLE = IRecipeType.create(Abracadabra.MODID, "casting_table", CastingCategory.Cast.class);
     private static final IRecipeType<CastingCategory.Cast> BASIN = IRecipeType.create(Abracadabra.MODID, "casting_basin", CastingCategory.Cast.class);
+    private static final IRecipeType<ArchaeologyLoot> ARCHAEOLOGY =
+            IRecipeType.create(Abracadabra.MODID, "archaeology", ArchaeologyLoot.class);
     private static final IRecipeType<OreGeneration> ORE_GENERATION =
             IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
 
@@ -74,6 +79,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new ForgingCategory(gui), new GeneratorCategory(BLASTING_GENERATOR, Augment.BLASTING, gui),
                 new GeneratorCategory(SMOKING_GENERATOR, Augment.SMOKING, gui), new OreCategory(ORE_GENERATION, gui),
+                new ArchaeologyCategory(ARCHAEOLOGY, gui),
                 new FoundryCategory(MELTING, gui), new CastingCategory(TABLE, Casting.TABLE.get(), gui),
                 new CastingCategory(BASIN, Casting.BASIN.get(), gui));
     }
@@ -90,6 +96,9 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         }));
         registration.addRecipes(SMOKING_GENERATOR, fuels(TierFurnaceEntity::foodPower));
         registration.addRecipes(ORE_GENERATION, OreGenerations.all);
+        // A multiplayer server doesn't tell what its loot tables hold.
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        if (server != null) registration.addRecipes(ARCHAEOLOGY, ArchaeologyLoot.of(server));
         registration.addIngredientInfo(Furnaces.RAINBOW_COAL.get(), Component.translatable("jei.abracadabra.rainbow_coal"));
     }
 
@@ -106,6 +115,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         registration.addCraftingStation(MELTING, Machines.block(MachineType.FOUNDRY));
         registration.addCraftingStation(TABLE, Casting.TABLE.get(), Machines.block(MachineType.FOUNDRY));
         registration.addCraftingStation(BASIN, Casting.BASIN.get(), Machines.block(MachineType.FOUNDRY));
+        registration.addCraftingStation(ARCHAEOLOGY, BuiltInRegistries.ITEM.stream().filter(item -> item instanceof BrushItem).toArray(ItemLike[]::new));
         ItemLike blasting = Furnaces.augment(Augment.BLASTING);
         ItemLike smoking = Furnaces.augment(Augment.SMOKING);
         ItemLike generator = Furnaces.augment(Augment.GENERATOR);

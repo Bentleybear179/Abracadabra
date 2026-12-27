@@ -1,6 +1,6 @@
 package net.bentleybear.abracadabra.mixin;
 
-import net.bentleybear.abracadabra.item.ReusableCraftingItem;
+import net.bentleybear.abracadabra.item.PermanentTemplateItem;
 
 import net.minecraft.world.inventory.SmithingMenu;
 
@@ -16,6 +16,6 @@ public abstract class SmithingMenuMixin {
     @Inject(method = "shrinkStackInSlot", at = @At("HEAD"), cancellable = true)
     private void abracadabra$keepTemplate(int slot, CallbackInfo info) {
         SmithingMenu menu = (SmithingMenu) (Object) this;
-        if (slot == SmithingMenu.TEMPLATE_SLOT && menu.getSlot(slot).getItem().getItem() instanceof ReusableCraftingItem) info.cancel();
+        if (slot == SmithingMenu.TEMPLATE_SLOT && menu.getSlot(slot).getItem().getItem() instanceof PermanentTemplateItem) info.cancel();
     }
 }
