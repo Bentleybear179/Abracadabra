@@ -15,7 +15,7 @@
   "ability.abracadabra.off": "Off",
   "ability.abracadabra.on": "On",
   "ability.abracadabra.fepower": "FE Power",
-  "ability.abracadabra.fepower.desc": "Uses 50 FE instead of each point of durability. Without power, the tool wears out as usual.",
+  "ability.abracadabra.fepower.desc": "Uses 1 FE instead of each point of durability. Fortune, Silk Touch and Efficiency take 1 FE more per block, scanners 10 FE per scan. Without power, the tool wears out as usual.",
   "ability.abracadabra.efficiency": "Efficiency",
   "ability.abracadabra.efficiency.1": "I",
   "ability.abracadabra.efficiency.2": "II",

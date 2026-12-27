@@ -14,6 +14,7 @@ import net.bentleybear.abracadabra.ability.UpgradeStationMenu;
 import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.bentleybear.abracadabra.entity.UpgradedArrow;
+import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.item.GemToolItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 import net.bentleybear.abracadabra.item.TimeCrystalItem;
@@ -113,18 +114,41 @@ final class UpgradeTests {
             ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER);
             var access = ItemAccess.forStack(pickaxe);
             try (Transaction transaction = Transaction.openRoot()) {
-                helper.assertTrue(access.getCapability(Capabilities.Energy.ITEM).insert(120, transaction) == 120, "doesn't charge");
+                helper.assertTrue(access.getCapability(Capabilities.Energy.ITEM).insert(2, transaction) == 2, "doesn't charge");
                 transaction.commit();
             }
             pickaxe = access.getResource().toStack();
             player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
-            for (int[] expected : new int[][] {{70, 0}, {20, 0}, {20, 1}}) {
+            for (int[] expected : new int[][] {{1, 0}, {0, 0}, {0, 1}}) {
                 helper.setBlock(new BlockPos(1, 2, 4), Blocks.STONE);
                 player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
                 helper.assertTrue(GemToolItem.power(pickaxe) == expected[0] && pickaxe.getDamageValue() == expected[1],
                         "power " + GemToolItem.power(pickaxe) + ", damage " + pickaxe.getDamageValue());
             }
             helper.assertTrue(GemToolItem.power(ModAbilities.remove(pickaxe, Ability.FE_POWER)) == 0, "keeps power without the upgrade");
+            helper.succeed();
+        });
+        add("abilities_take_a_little_power", helper -> {
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER, Ability.ORE_MINER, Ability.ORE_SCANNER);
+            pickaxe.set(Gadgets.WAND_POWER.get(), 60_000); // more than fits, from before it held less
+            helper.assertTrue(GemToolItem.power(pickaxe) == 5_000, "holds " + GemToolItem.power(pickaxe));
+            player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+            for (int x = 1; x <= 4; x++) helper.setBlock(new BlockPos(x, 2, 4), Blocks.IRON_ORE);
+            player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
+            helper.assertTrue(GemToolItem.power(pickaxe) == 4_996, "4 ores left " + GemToolItem.power(pickaxe));
+            ActiveAbilities.activate(player, pickaxe, Ability.ORE_SCANNER);
+            helper.assertTrue(GemToolItem.power(pickaxe) == 4_986, "a scan left " + GemToolItem.power(pickaxe));
+            pickaxe = ModAbilities.install(ModAbilities.install(pickaxe, Ability.FORTUNE), Ability.EFFICIENCY);
+            player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+            helper.setBlock(new BlockPos(1, 2, 4), Blocks.STONE);
+            player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
+            helper.assertTrue(GemToolItem.power(pickaxe) == 4_983, "Fortune and Efficiency left " + GemToolItem.power(pickaxe));
+            // Too little for the abilities: takes what is there, and no durability.
+            pickaxe.set(Gadgets.WAND_POWER.get(), 2);
+            helper.setBlock(new BlockPos(1, 2, 4), Blocks.STONE);
+            player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
+            helper.assertTrue(GemToolItem.power(pickaxe) == 0 && pickaxe.getDamageValue() == 0, "abilities wore the tool out");
             helper.succeed();
         });
         add("ore_miner_stops_when_the_tool_breaks", helper -> {

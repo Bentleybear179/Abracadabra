@@ -21,6 +21,7 @@ import net.bentleybear.abracadabra.machine.MachineBlock;
 import net.bentleybear.abracadabra.machine.MachineMenu;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
+import net.bentleybear.abracadabra.item.GemToolItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 
 import net.minecraft.resources.Identifier;
@@ -30,6 +31,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -144,6 +146,11 @@ public final class AbilityClient {
     static void onTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
         List<Component> tooltip = event.getToolTip();
+
+        // It doesn't wear out while it runs on power, and its power has a line of its own.
+        if (GemToolItem.runsOnPower(stack)) {
+            tooltip.removeIf(line -> line.getContents() instanceof TranslatableContents text && text.getKey().equals("item.durability"));
+        }
 
         Ability upgrade = ModAbilities.abilityOf(stack);
         if (upgrade != null) {
