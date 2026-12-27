@@ -78,15 +78,16 @@ class FoundryEntity extends MachineBlockEntity {
         return isFuel(resource);
     }
 
-    /** Hoppers spread items over the slots, so they melt together. */
+    /** Each slot melts a single item. */
+    @Override
+    public int getMaxStackSize() {
+        return 1;
+    }
+
+    /** Hoppers only look at the size of the item's stack. */
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-        if (!canPlaceItem(slot, stack)) return false;
-        for (int i = 0; i < INPUTS && slot < INPUTS; i++) {
-            ItemStack other = getItem(i);
-            if (other.getCount() < getItem(slot).getCount() && (other.isEmpty() || ItemStack.isSameItemSameComponents(other, stack))) return false;
-        }
-        return true;
+        return getItem(slot).isEmpty() && canPlaceItem(slot, stack);
     }
 
     @Override

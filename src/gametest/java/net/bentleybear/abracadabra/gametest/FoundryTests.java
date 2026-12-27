@@ -358,23 +358,37 @@ final class FoundryTests {
         });
         add("foundry_needs_heat", helper -> {
             MachineBlockEntity foundry = foundry(helper);
-            foundry.setItem(0, new ItemStack(Items.IRON_INGOT, 8));
+            for (int i = 0; i < 4; i++) foundry.setItem(i, new ItemStack(Items.IRON_INGOT));
             run(helper, foundry, 100);
             helper.assertTrue(molten(helper) == 0, "melted without lava");
             fill(helper, AT, FluidResource.of(Fluids.WATER), 1000);
             helper.assertTrue(fluid(helper, AT) == 0, "took water");
             fill(helper, AT, FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 100);
             // Four times as fast, and each millibucket lasts eight ticks.
-            run(helper, foundry, 40);
-            helper.assertTrue(molten(helper) == 4 * 90 && fluid(helper, AT) == 95, "melted " + molten(helper) + ", soul lava left " + fluid(helper, AT));
+            run(helper, foundry, 10);
+            helper.assertTrue(molten(helper) == 4 * 90 && fluid(helper, AT) == 98, "melted " + molten(helper) + ", soul lava left " + fluid(helper, AT));
             // Pipes get the metal and not the fuel.
             try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
                 helper.assertTrue(tanks(helper).extract(FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 50, transaction) == 0, "took fuel out");
                 helper.assertTrue(tanks(helper).extract(FluidResource.of(ModFluids.MOLTEN_IRON.fluid().get()), 50, transaction) == 50, "no metal out");
             }
-            // A hopper goes for the emptiest slot.
-            helper.assertFalse(foundry.canPlaceItemThroughFace(0, new ItemStack(Items.IRON_INGOT), Direction.UP), "all in one slot");
+            // Each slot takes one item, also from a hopper, a pipe or a player.
+            foundry.setItem(0, new ItemStack(Items.IRON_INGOT));
+            helper.assertFalse(foundry.canPlaceItemThroughFace(0, new ItemStack(Items.IRON_INGOT), Direction.UP), "two in one slot");
             helper.assertTrue(foundry.canPlaceItemThroughFace(1, new ItemStack(Items.IRON_INGOT), Direction.UP), "not in the empty slot");
+            var items = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, helper.absolutePos(AT), Direction.UP);
+            try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                int in = items.insert(net.neoforged.neoforge.transfer.item.ItemResource.of(Items.IRON_INGOT), 64, transaction);
+                helper.assertTrue(in == 11, "a pipe put in " + in);
+            }
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            var menu = foundry.createMenu(1, player.getInventory(), player);
+            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 64));
+            int from = 0;
+            while (menu.getSlot(from).container != player.getInventory() || menu.getSlot(from).getContainerSlot() != 9) from++;
+            menu.clicked(from, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+            helper.assertTrue(player.getInventory().getItem(9).getCount() == 53, "left " + player.getInventory().getItem(9));
+            for (int i = 0; i < 12; i++) helper.assertTrue(foundry.getItem(i).getCount() == 1, "slot " + i + " has " + foundry.getItem(i));
             helper.succeed();
         });
         add("foundry_pours_from_its_spout", helper -> {
@@ -554,8 +568,10 @@ final class FoundryTests {
             helper.assertFalse(foundry.canPlaceItem(fuel, new ItemStack(Items.WATER_BUCKET)), "water in the lava slot");
             foundry.setItem(fuel, new ItemStack(Items.LAVA_BUCKET));
             foundry.setItem(slot, new ItemStack(Items.BUCKET));
-            foundry.setItem(0, item("vibranium_block").copyWithCount(2));
-            run(helper, foundry, 300);
+            foundry.setItem(0, item("vibranium_block"));
+            run(helper, foundry, 240);
+            foundry.setItem(0, item("vibranium_block"));
+            run(helper, foundry, 60);
             helper.assertTrue(foundry.getItem(fuel).is(Items.BUCKET) && fluid(helper, AT) == 850, "lava: " + fluid(helper, AT));
             // Halfway the second block, across a reload.
             var level = helper.getLevel();
