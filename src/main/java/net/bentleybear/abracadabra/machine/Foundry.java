@@ -64,10 +64,11 @@ public final class Foundry {
 
     /**
      * What melts besides metals, with how many are in a block. The items are in the tags {@code abracadabra:foundry/diamond}
-     * and {@code abracadabra:foundry/diamond_block}, and ore that melts in {@code abracadabra:foundry/debris_raw}.
+     * and {@code abracadabra:foundry/diamond_block}, and dust in {@code abracadabra:foundry/debris_dust}
+     * or {@code c:dusts/diamond}. The block of debris is ancient debris, which is worth one scrap.
      */
     private static final Map<String, Integer> GEMS = Map.ofEntries(Map.entry("diamond", 9), Map.entry("emerald", 9), Map.entry("lapis", 9), Map.entry("redstone", 9),
-            Map.entry("coal", 9), Map.entry("ruby", 9), Map.entry("sapphire", 9), Map.entry("quartz", 4), Map.entry("glowstone", 4), Map.entry("certus_quartz", 4), Map.entry("debris", 9));
+            Map.entry("coal", 9), Map.entry("ruby", 9), Map.entry("sapphire", 9), Map.entry("quartz", 4), Map.entry("glowstone", 4), Map.entry("certus_quartz", 4), Map.entry("debris", 1));
     /** In millibuckets. */
     private static final int GEM = 100;
 
@@ -76,8 +77,8 @@ public final class Foundry {
         return switch (form) {
             case INGOT -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name);
             case BLOCK -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name + "_block");
-            case RAW -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name + "_raw");
-            case DUST -> Identifier.fromNamespaceAndPath("c", form.tag + name);
+            // Netherite dust melts into debris.
+            case DUST -> name.equals("debris") ? Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/debris_dust") : Identifier.fromNamespaceAndPath("c", form.tag + name);
             default -> null;
         };
     }
@@ -162,6 +163,8 @@ public final class Foundry {
                 List<Item> tagged = new ArrayList<>();
                 Identifier tag = GEMS.containsKey(name) ? gemTag(name, form) : Identifier.tryBuild("c", form.tag + name);
                 if (tag != null) BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, tag)).forEach(item -> {
+                    // Netherite dust is debris, which comes first by name.
+                    if (form == Form.DUST && byItem.containsKey(item.value())) return;
                     // Redstone is the gem and the dust.
                     if (items.values().stream().noneMatch(list -> list.contains(item.value()))) tagged.add(item.value());
                 });

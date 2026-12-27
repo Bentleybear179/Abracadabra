@@ -246,13 +246,20 @@ final class FoundryTests {
                 helper.assertTrue(fluid.fluid().get().defaultFluidState().is(net.minecraft.tags.TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", fluid.name()))), "no tag on " + fluid.name());
                 helper.assertTrue(Foundry.metal(fluid.fluid().get()) != null, "Foundry doesn't know " + fluid.name());
                 var items = Foundry.metal(fluid.fluid().get()).items();
-                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty() && fluid != ModFluids.MOLTEN_DEBRIS, "nothing to cast from " + fluid.name());
+                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty(), "nothing to cast from " + fluid.name());
             }
-            // Nine scraps or debris are enough for GeOre's, and debris doesn't come back.
-            for (Item debris : new Item[] {Items.NETHERITE_SCRAP, Items.ANCIENT_DEBRIS}) {
-                var melting = Foundry.melting(new ItemStack(debris));
-                helper.assertTrue(melting != null && melting.amount() == 100 && melting.metal().items().get(Foundry.Form.INGOT).equals(java.util.List.of(Items.NETHERITE_SCRAP)), "melts " + melting);
+            // A scrap, ancient debris and netherite dust are all worth one scrap or one ancient debris.
+            Fluid debris = ModFluids.MOLTEN_DEBRIS.fluid().get();
+            for (Item one : new Item[] {Items.NETHERITE_SCRAP, Items.ANCIENT_DEBRIS, item("netherite_dust").getItem()}) {
+                var melting = Foundry.melting(new ItemStack(one));
+                helper.assertTrue(melting != null && melting.amount() == 100 && melting.metal() == Foundry.metal(debris), one + " melts into " + melting);
             }
+            helper.assertTrue(Foundry.metal(ModFluids.MOLTEN_NETHERITE.fluid().get()).items().get(Foundry.Form.DUST).isEmpty(), "netherite dust melts into both");
+            fill(helper, TABLE, FluidResource.of(debris), 100);
+            fill(helper, BASIN, FluidResource.of(debris), 100);
+            tickCasting(helper, TABLE, 40);
+            tickCasting(helper, BASIN, 240);
+            helper.assertTrue(result(helper, TABLE).is(Items.NETHERITE_SCRAP) && result(helper, BASIN).is(Items.ANCIENT_DEBRIS), "debris cast " + result(helper, TABLE) + ", " + result(helper, BASIN));
             helper.succeed();
         });
         // GeOre and AE2 aren't here, so their recipes don't load. This reads them with something else as the result.
