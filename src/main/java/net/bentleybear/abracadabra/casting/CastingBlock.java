@@ -30,8 +30,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The Casting Table, which makes what the cast on it is for, or the Casting Basin, which makes blocks and pours metal over
- * items. Right-click to put an item in or take one out. A sneaking right-click on an empty table changes its cast, and a
- * right-click with an empty hand on an empty basin what that makes.
+ * items. Right-click to put an item in or take one out. With an empty hand, a right-click on an empty table changes its cast,
+ * and on an empty basin what that makes.
  */
 public class CastingBlock extends Block implements EntityBlock {
 
@@ -87,10 +87,6 @@ public class CastingBlock extends Block implements EntityBlock {
             player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
             level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 2);
         } else if (casting.isEmpty() && casting.stored().isEmpty() && player.getMainHandItem().isEmpty()) {
-            if (!basin && !player.isSecondaryUseActive()) {
-                player.sendOverlayMessage(Component.translatable("message.abracadabra.casting_table.change", cast(state).description()));
-                return InteractionResult.SUCCESS;
-            }
             BlockState next = basin ? state.cycle(ALTERNATE) : state.cycle(CAST);
             level.setBlockAndUpdate(pos, next);
             level.playSound(null, pos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 0.8F, 1);

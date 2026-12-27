@@ -10,7 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,7 +63,7 @@ class FoundryEntity extends MachineBlockEntity {
     }
 
     static boolean isFuel(FluidResource resource) {
-        return isSoulLava(resource) || resource.getFluid().defaultFluidState().is(FluidTags.LAVA);
+        return isSoulLava(resource) || resource.getFluid().defaultFluidState().is(Tags.Fluids.LAVA);
     }
 
     @Override
@@ -104,6 +104,8 @@ class FoundryEntity extends MachineBlockEntity {
         boolean melted = false;
         // Found out once a tick, and only if there is something to melt.
         int warmth = -1;
+        // What is burning, or will be.
+        boolean soul = burnTime > 0 ? soulLava : isSoulLava(tank.getResource(0));
         for (int slot = 0; slot < INPUTS; slot++) {
             Item item = getItem(slot).getItem();
             if (heated[slot] != null && heated[slot] != item) heat[slot] = 0;
@@ -111,7 +113,7 @@ class FoundryEntity extends MachineBlockEntity {
             Foundry.Melting melting = Foundry.melting(getItem(slot));
             if (melting == null || !metals().add(melting.metal(), melting.amount(), true)) continue;
             any = true;
-            if (!isActive()) continue;
+            if (!isActive() || melting.metal().needsSoulLava() && !soul) continue;
             if (warmth < 0) warmth = burn();
             if (warmth == 0) continue;
             heat[slot] += warmth;

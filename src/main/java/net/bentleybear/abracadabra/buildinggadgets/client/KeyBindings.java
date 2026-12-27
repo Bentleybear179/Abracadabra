@@ -28,7 +28,7 @@ import org.slf4j.LoggerFactory;
 public class KeyBindings {
     private static final Logger LOGGER = LoggerFactory.getLogger(KeyBindings.class);
     private static final KeyBindings.KeyConflictContextGadget CONFLICT_CONTEXT_GADGET = new KeyBindings.KeyConflictContextGadget();
-    public static final Category CATEGORY = Category.register(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "building_gadgets"));
+    public static final Category CATEGORY = new Category(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "building_gadgets"));
     private static final List<KeyMapping> keyMappings = new ArrayList<>();
     public static KeyMapping menuSettings = createBinding("settings_menu", InputConstants.KEY_G);
     public static KeyMapping undo = createBinding("undo", InputConstants.KEY_U);
@@ -44,6 +44,7 @@ public class KeyBindings {
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         LOGGER.debug("Registering {} keybinding for {}", keyMappings.size(), Abracadabra.MODID);
+        event.registerCategory(CATEGORY);
         keyMappings.forEach(event::register);
     }
 
