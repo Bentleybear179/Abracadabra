@@ -134,6 +134,9 @@ final class FoundryTests {
             for (String metal : new String[] {"osmium", "iron", "tin", "allthemodium", "vibranium", "unobtainium"}) {
                 helper.assertTrue(Foundry.metals().stream().anyMatch(found -> found.name().equals(metal)), "no " + metal + " in " + Foundry.metals());
             }
+            // Its name doesn't tell, but the data map does.
+            Foundry.Metal tin = Foundry.metal(otherFluid("hot_tin"));
+            helper.assertTrue(tin != null && tin.name().equals("tin"), "hot tin is " + tin);
             // There are no ingots of glass, and nobody has molten emerald here.
             helper.assertTrue(Foundry.metal(otherFluid("molten_glass")) == null, "melts glass");
             helper.assertTrue(Foundry.melting(new ItemStack(Items.EMERALD)) == null, "melts emerald");
@@ -203,6 +206,8 @@ final class FoundryTests {
                 if (!fluid.name().startsWith("molten_")) continue;
                 helper.assertTrue(fluid.fluid().get().defaultFluidState().is(net.minecraft.tags.TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", fluid.name()))), "no tag on " + fluid.name());
                 helper.assertTrue(Foundry.metal(fluid.fluid().get()) != null, "Foundry doesn't know " + fluid.name());
+                var items = Foundry.metal(fluid.fluid().get()).items();
+                helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty(), "nothing to cast from " + fluid.name());
             }
             helper.assertTrue(Foundry.melting(new ItemStack(Items.QUARTZ_BLOCK)) == null, "melts quartz");
             helper.succeed();
