@@ -106,6 +106,15 @@ final class UpgradeTests {
             helper.assertFalse(Ability.EFFICIENCY.fits(gear("ruby_sword")), "Efficiency should not fit a sword");
             helper.succeed();
         });
+        add("efficiency_key_steps_through_levels", helper -> {
+            Abilities abilities = ModAbilities.get(gear("ruby_pickaxe", Ability.EFFICIENCY, Ability.EFFICIENCY, Ability.EFFICIENCY));
+            for (int expected : new int[] {0, 1, 2, 3, 0, 1}) {
+                abilities = abilities.cycle(Ability.EFFICIENCY, 3);
+                int level = Math.max(0, abilities.setting(Ability.EFFICIENCY));
+                helper.assertTrue(level == expected, "level " + level + " instead of " + expected);
+            }
+            helper.succeed();
+        });
         add("fe_power_instead_of_durability", helper -> {
             helper.assertFalse(Ability.FE_POWER.fits(gear("unobtainium_pickaxe")), "FE Power should only fit tools that can break");
             helper.assertFalse(Ability.FE_POWER.fits(gear("ruby_helmet")), "FE Power should only fit tools");

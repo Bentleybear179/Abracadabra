@@ -80,12 +80,13 @@ public record Abilities(Map<Ability, Integer> settings) {
     }
 
     /**
-     * Steps to the next setting up to {@code max}, wrapping round to off. Abilities with a slider instead
-     * switch off and back on at the level picked on it.
+     * Steps to the next setting up to {@code max}, wrapping round to off. Abilities with a slider, except
+     * Efficiency, instead switch off and back on at the level picked on it.
      */
     public Abilities cycle(Ability ability, int max) {
         if (!has(ability)) return this;
         int setting = setting(ability);
+        if (ability == Ability.EFFICIENCY) return set(ability, setting >= max ? off(ability, setting) : Math.max(setting, 0) + 1);
         if (!ability.hasSlider()) return set(ability, (setting + 1) % (max + 1));
         return set(ability, setting > 0 ? off(ability, setting) : setting < 0 ? Math.min(-setting, max) : max);
     }
