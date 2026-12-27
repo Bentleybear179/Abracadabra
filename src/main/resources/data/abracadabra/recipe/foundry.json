@@ -3,15 +3,14 @@
   "category": "redstone",
   "key": {
     "n": "abracadabra:seared_bricks",
-    "c": "minecraft:cauldron",
-    "m": "minecraft:magma_block",
-    "b": "minecraft:blast_furnace",
-    "r": "minecraft:redstone_block"
+    "c": "abracadabra:casting_basin",
+    "r": "minecraft:redstone_block",
+    "b": "minecraft:blast_furnace"
   },
   "pattern": [
     "ncn",
-    "mbm",
-    "nrn"
+    "nrn",
+    "nbn"
   ],
   "result": {
     "id": "abracadabra:foundry"
