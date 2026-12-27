@@ -234,7 +234,7 @@ public class AbilitySettingsScreen extends Screen {
             List<Component> lines = new ArrayList<>();
             lines.add(ability.displayName().copy().withStyle(ChatFormatting.GOLD).append(Component.literal(": ")
                     .append(ability.settingName(setting)).withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
-            lines.add(Component.translatable("ability.abracadabra." + ability.id() + ".desc").withStyle(ChatFormatting.GRAY));
+            lines.add(ability.description(selected()).copy().withStyle(ChatFormatting.GRAY));
             if (ability.cooldownSeconds() > 0) {
                 lines.add(Component.translatable(ability.usedWithKey() ? "screen.abracadabra.active" : "screen.abracadabra.automatic",
                         ability.cooldownSeconds()).withStyle(ChatFormatting.YELLOW));

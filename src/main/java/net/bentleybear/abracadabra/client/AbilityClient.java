@@ -154,7 +154,7 @@ public final class AbilityClient {
 
         Ability upgrade = ModAbilities.abilityOf(stack);
         if (upgrade != null) {
-            tooltip.add(Component.translatable("ability.abracadabra." + upgrade.id() + ".desc").withStyle(ChatFormatting.GRAY));
+            tooltip.add(upgrade.description(ItemStack.EMPTY).copy().withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("tooltip.abracadabra.upgrade_fits", fitsText(upgrade)).withStyle(ChatFormatting.DARK_GRAY));
             return;
         }

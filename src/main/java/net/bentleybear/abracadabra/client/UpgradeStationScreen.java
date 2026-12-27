@@ -115,7 +115,7 @@ public class UpgradeStationScreen extends AbstractContainerScreen<UpgradeStation
                 graphics.fill(x, y, x + 16, y + 16, 0x60FF4040);
                 List<Component> lines = new ArrayList<>();
                 lines.add(ability.displayName().copy().withStyle(ChatFormatting.GOLD));
-                lines.add(Component.translatable("ability.abracadabra." + ability.id() + ".desc").withStyle(ChatFormatting.GRAY));
+                lines.add(ability.description(gear).copy().withStyle(ChatFormatting.GRAY));
                 lines.add(Component.translatable(ModAbilities.upgrades(gear, ability) > 1 ? "screen.abracadabra.station_remove_one" : "screen.abracadabra.station_remove")
                         .withStyle(ChatFormatting.RED));
                 graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);

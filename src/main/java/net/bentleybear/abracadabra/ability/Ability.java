@@ -140,6 +140,13 @@ public enum Ability implements StringRepresentable {
         return Component.translatable("ability.abracadabra." + id);
     }
 
+    /** What it does. Efficiency also names the highest level {@code gear} can reach, or every limit if that is empty. */
+    public Component description(ItemStack gear) {
+        String key = "ability.abracadabra." + id + ".desc";
+        if (this != EFFICIENCY) return Component.translatable(key);
+        return Component.translatable(key, gear.isEmpty() ? Component.translatable("ability.abracadabra.efficiency.limits") : settingName(maxUpgrades(gear)));
+    }
+
     /** Whether it comes with a wand, so there is no upgrade for it. */
     public boolean isWandAbility() {
         return kinds.isEmpty();
