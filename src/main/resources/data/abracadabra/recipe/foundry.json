@@ -8,9 +8,9 @@
     "b": "minecraft:blast_furnace"
   },
   "pattern": [
-    "ncn",
+    "nbn",
     "nrn",
-    "nbn"
+    "ncn"
   ],
   "result": {
     "id": "abracadabra:foundry"
