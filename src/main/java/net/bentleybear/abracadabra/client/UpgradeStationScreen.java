@@ -26,7 +26,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** The Upgrade Station: gear, upgrade and ruby slots on the left, the gear's installed upgrades on the right. */
+/** The Upgrade Station: gear, upgrade and gem slots on the left, the gear's installed upgrades on the right. */
 public class UpgradeStationScreen extends AbstractContainerScreen<UpgradeStationMenu> {
 
     private static final Identifier BACKGROUND =
@@ -36,6 +36,7 @@ public class UpgradeStationScreen extends AbstractContainerScreen<UpgradeStation
     private static final int ICONS_PER_ROW = 6;
 
     /** Greyed-out examples cycled in the empty slots, one a second. */
+    private static final List<String> GEMS = List.of("ruby", "sapphire", "peridot");
     private static final List<ItemStack> GEAR_EXAMPLES = Stream.of("pickaxe", "sword", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots")
             .map(name -> new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "allthemodium_" + name))))
             .toList();
@@ -82,7 +83,7 @@ public class UpgradeStationScreen extends AbstractContainerScreen<UpgradeStation
         var upgrades = new ArrayList<>(ModAbilities.UPGRADES.values());
         ghost(graphics, UpgradeStationMenu.GEAR_SLOT, GEAR_EXAMPLES.get(second % GEAR_EXAMPLES.size()));
         ghost(graphics, UpgradeStationMenu.UPGRADE_SLOT, new ItemStack(upgrades.get(second % upgrades.size()).get()));
-        ghost(graphics, UpgradeStationMenu.FUEL_SLOT, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "ruby"))));
+        ghost(graphics, UpgradeStationMenu.FUEL_SLOT, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, GEMS.get(second % GEMS.size())))));
     }
 
     private void ghost(GuiGraphicsExtractor graphics, int slotIndex, ItemStack example) {

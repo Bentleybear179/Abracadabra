@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "#c:gems/peridot",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "GG",
+    "GS",
+    " S"
+  ],
+  "result": {
+    "id": "abracadabra:peridot_axe"
+  }
+}

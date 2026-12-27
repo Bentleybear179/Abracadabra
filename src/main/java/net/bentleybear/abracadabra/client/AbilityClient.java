@@ -247,7 +247,8 @@ public final class AbilityClient {
             text.append(Component.translatable("gear.abracadabra." + kind.name().toLowerCase()));
             first = false;
         }
-        return text.append(" ").append(Component.translatable("tooltip.abracadabra.min_tier." + ability.minTier()));
+        return text.append(" ").append(Component.translatable(ability == Ability.FE_POWER ? "tooltip.abracadabra.breakable_only"
+                : "tooltip.abracadabra.min_tier." + ability.minTier()));
     }
 
     /** Power and fluid in a machine that was picked up with a wrench. The game lists its items itself. */

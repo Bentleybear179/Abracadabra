@@ -10,7 +10,11 @@ import static net.bentleybear.abracadabra.gametest.GameTests.player;
 import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.ActiveAbilities;
 import net.bentleybear.abracadabra.ability.ModAbilities;
+import net.bentleybear.abracadabra.ability.UpgradeStationMenu;
+import net.bentleybear.abracadabra.registry.ModEquipment;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.bentleybear.abracadabra.entity.UpgradedArrow;
+import net.bentleybear.abracadabra.item.GemToolItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 import net.bentleybear.abracadabra.item.TimeCrystalItem;
 
@@ -37,6 +41,10 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
 /** Tests for the tool, armor and bow upgrades. */
 final class UpgradeTests {
 
@@ -44,6 +52,72 @@ final class UpgradeTests {
     }
 
     static void register() {
+        add("station_takes_every_gem", helper -> {
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            for (String gem : ModEquipment.GEMS) {
+                var menu = new UpgradeStationMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
+                ItemStack gems = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, gem)), 2);
+                helper.assertTrue(menu.getSlot(UpgradeStationMenu.FUEL_SLOT).mayPlace(gems), gem + " doesn't go in");
+                menu.getSlot(UpgradeStationMenu.GEAR_SLOT).set(new ItemStack(ModEquipment.EQUIPMENT.get(gem + "_pickaxe").get()));
+                menu.getSlot(UpgradeStationMenu.FUEL_SLOT).set(gems);
+                menu.getSlot(UpgradeStationMenu.UPGRADE_SLOT).set(new ItemStack(ModAbilities.UPGRADES.get(Ability.ORE_MINER).get()));
+                helper.assertTrue(ModAbilities.get(menu.gear()).has(Ability.ORE_MINER), "not installed with " + gem);
+                helper.assertTrue(menu.getSlot(UpgradeStationMenu.FUEL_SLOT).getItem().getCount() == 1, "didn't use one " + gem);
+            }
+            helper.succeed();
+        });
+        add("gem_gear_takes_first_tier", helper -> {
+            for (String gem : ModEquipment.GEMS) {
+                helper.assertTrue(Ability.ORE_MINER.fits(gear(gem + "_pickaxe")), "Ore Miner should fit a pickaxe");
+                helper.assertTrue(Ability.TREE_FELLER.fits(gear(gem + "_axe")), "Tree Feller should fit an axe");
+                helper.assertTrue(Ability.LAWNMOWER.fits(gear(gem + "_shovel")), "Lawnmower should fit a shovel");
+                helper.assertTrue(Ability.FORTUNE.fits(gear(gem + "_hoe")), "Fortune should fit a hoe");
+                helper.assertTrue(Ability.MOB_SCANNER.fits(gear(gem + "_sword")), "Mob Scanner should fit a sword");
+                helper.assertTrue(Ability.MIND_FOG.fits(gear(gem + "_helmet")), "Mind Fog should fit a helmet");
+                helper.assertTrue(Ability.INVULNERABILITY.fits(gear(gem + "_chestplate")), "Invulnerability should fit a chestplate");
+                helper.assertTrue(Ability.RUN_SPEED.fits(gear(gem + "_leggings")), "Run speed should fit leggings");
+                helper.assertTrue(Ability.JUMP_BOOST.fits(gear(gem + "_boots")), "Jump boost should fit boots");
+                helper.assertFalse(Ability.HAMMER.fits(gear(gem + "_pickaxe")), "Hammer needs allthemodium");
+                helper.assertFalse(Ability.FLIGHT.fits(gear(gem + "_chestplate")), "Flight needs unobtainium");
+            }
+            helper.succeed();
+        });
+        add("fe_power_instead_of_durability", helper -> {
+            helper.assertFalse(Ability.FE_POWER.fits(gear("unobtainium_pickaxe")), "FE Power should only fit tools that can break");
+            helper.assertFalse(Ability.FE_POWER.fits(gear("ruby_helmet")), "FE Power should only fit tools");
+            helper.assertTrue(ItemAccess.forStack(gear("ruby_pickaxe")).getCapability(Capabilities.Energy.ITEM) == null, "holds power without the upgrade");
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER);
+            var access = ItemAccess.forStack(pickaxe);
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertTrue(access.getCapability(Capabilities.Energy.ITEM).insert(120, transaction) == 120, "doesn't charge");
+                transaction.commit();
+            }
+            pickaxe = access.getResource().toStack();
+            player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+            for (int[] expected : new int[][] {{70, 0}, {20, 0}, {20, 1}}) {
+                helper.setBlock(new BlockPos(1, 2, 4), Blocks.STONE);
+                player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
+                helper.assertTrue(GemToolItem.power(pickaxe) == expected[0] && pickaxe.getDamageValue() == expected[1],
+                        "power " + GemToolItem.power(pickaxe) + ", damage " + pickaxe.getDamageValue());
+            }
+            helper.assertTrue(GemToolItem.power(ModAbilities.remove(pickaxe, Ability.FE_POWER)) == 0, "keeps power without the upgrade");
+            helper.succeed();
+        });
+        add("ore_miner_stops_when_the_tool_breaks", helper -> {
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            ItemStack pickaxe = gear("ruby_pickaxe", Ability.ORE_MINER);
+            pickaxe.setDamageValue(pickaxe.getMaxDamage() - 3);
+            player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+            for (int x = 1; x <= 6; x++) helper.setBlock(new BlockPos(x, 2, 4), Blocks.IRON_ORE);
+            player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
+            int left = 0;
+            for (int x = 1; x <= 6; x++) if (helper.getBlockState(new BlockPos(x, 2, 4)).is(Blocks.IRON_ORE)) left++;
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "the pickaxe didn't break");
+            helper.assertTrue(left == 3, "3 ores should be left, not " + left);
+            helper.succeed();
+        });
+
         add("bows_take_upgrades", helper -> {
             ItemStack bow = new ItemStack(gear("allthemodium_bow").getItem());
             helper.assertTrue(Ability.SPLASH.fits(bow), "Splash should fit the allthemodium bow");

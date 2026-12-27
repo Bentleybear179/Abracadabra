@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 import net.bentleybear.abracadabra.Abracadabra;
+import net.bentleybear.abracadabra.registry.ModEquipment;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,14 +44,14 @@ public enum GearKind {
     }
 
     /**
-     * 0 for gear that takes no upgrades, else 2 (allthemodium), 3 (vibranium) or 4
-     * (unobtainium and alloy). Just Dire Things' four tiers are 1 to 4, so allthemodium
-     * starts one tier in and unobtainium gear gets every ability.
+     * 0 for gear that takes no upgrades, else 1 (ruby, sapphire and peridot), 2 (allthemodium), 3 (vibranium) or 4
+     * (unobtainium and alloy). Just Dire Things' four tiers are 1 to 4, and unobtainium gear gets every ability.
      */
     public static int tier(ItemStack stack) {
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (!id.getNamespace().equals(Abracadabra.MODID)) return 0;
         String path = id.getPath();
+        if (ModEquipment.GEMS.stream().anyMatch(gem -> path.startsWith(gem + "_"))) return 1;
         if (path.startsWith("allthemodium_")) return 2;
         if (path.startsWith("vibranium_")) return 3;
         if (path.startsWith("unobtainium_") || path.startsWith("alloy_")) return 4;

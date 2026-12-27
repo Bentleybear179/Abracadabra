@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "#c:gems/ruby"
+  },
+  "pattern": [
+    "G G",
+    "G G"
+  ],
+  "result": {
+    "id": "abracadabra:ruby_boots"
+  }
+}
