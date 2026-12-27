@@ -113,14 +113,14 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
         if (state.block != null) {
             float edge = (1 - state.blockSize) / 2;
             poseStack.pushPose();
-            poseStack.translate(edge, 2.05F * PIXEL, edge);
+            poseStack.translate(edge, 4.05F * PIXEL, edge);
             poseStack.scale(state.blockSize, state.blockSize, state.blockSize);
             submits.submitMovingBlock(poseStack, state.block, 0);
             poseStack.popPose();
         } else if (!state.item.isEmpty()) {
             float size = state.basin || !state.nugget ? 0.75F : 0.5F;
             poseStack.pushPose();
-            poseStack.translate(0.5F, (state.basin ? 3 : 15.6F) * PIXEL, 0.5F);
+            poseStack.translate(0.5F, (state.basin ? 5 : 15.6F) * PIXEL, 0.5F);
             poseStack.rotateDegrees(Axis.XP, 90);
             poseStack.scale(size, size, size);
             state.item.submit(poseStack, submits, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
@@ -130,8 +130,8 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
         if (sprite == null) return;
         int color = state.color;
         submits.submitCustomGeometry(poseStack, Sheets.cutoutBlockItemSheet(), (pose, buffer) -> {
-            float bottom = state.basin ? 2 : 15;
-            float top = bottom + state.filled * (state.basin ? 10 : 0.9F);
+            float bottom = state.basin ? 4 : 15;
+            float top = bottom + state.filled * (state.basin ? 11 : 0.9F);
             if (state.basin) box(pose, buffer, sprite, color, 2, bottom, 2, 14, top, 14);
             else if (state.nugget) box(pose, buffer, sprite, color, 6, bottom, 6, 10, top, 10);
             else box(pose, buffer, sprite, color, 2, bottom, 5, 14, top, 11);
@@ -151,7 +151,7 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
     }
 
     /** A box, in pixels, with the texture as it would be on a whole block. Metal glows, so it has no shade. */
-    private static void box(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int color, float x0, float y0, float z0, float x1, float y1, float z1) {
+    static void box(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int color, float x0, float y0, float z0, float x1, float y1, float z1) {
         if (y1 <= y0) return;
         float[][] corners = {
                 {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, 0, 1, 0},

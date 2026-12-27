@@ -1,12 +1,11 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "top": "abracadabra:block/foundry_top",
-    "side": "abracadabra:block/foundry_side",
-    "front": "abracadabra:block/foundry_front",
-    "bottom": "abracadabra:block/foundry_bottom",
     "particle": "abracadabra:block/foundry_side",
-    "spout": "abracadabra:block/casting_top"
+    "top": "abracadabra:block/foundry_top",
+    "front": "abracadabra:block/foundry_spout",
+    "window": "abracadabra:block/foundry_window",
+    "spout": "abracadabra:block/foundry_top"
   },
   "elements": [
     {
@@ -26,7 +25,7 @@
           "cullface": "up"
         },
         "down": {
-          "texture": "#bottom",
+          "texture": "#top",
           "cullface": "down"
         },
         "north": {
@@ -34,16 +33,42 @@
           "cullface": "north"
         },
         "south": {
-          "texture": "#side",
+          "texture": "#window",
           "cullface": "south"
         },
         "west": {
-          "texture": "#side",
+          "texture": "#window",
           "cullface": "west"
         },
         "east": {
-          "texture": "#side",
+          "texture": "#window",
           "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        9,
+        1.5
+      ],
+      "to": [
+        14.5,
+        15.9,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#spout"
+        },
+        "south": {
+          "texture": "#spout"
+        },
+        "west": {
+          "texture": "#spout"
+        },
+        "east": {
+          "texture": "#spout"
         }
       }
     },

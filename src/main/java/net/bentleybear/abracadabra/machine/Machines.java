@@ -73,9 +73,11 @@ public final class Machines {
 
     static {
         for (MachineType type : MachineType.values()) {
-            DeferredBlock<MachineBlock> block = ModBlocks.BLOCKS.registerBlock(type.id(), properties -> new MachineBlock(type, properties),
+            DeferredBlock<MachineBlock> block = ModBlocks.BLOCKS.registerBlock(type.id(), properties -> type == MachineType.FOUNDRY ? new FoundryBlock(type, properties) : new MachineBlock(type, properties),
                     () -> {
                         var properties = BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0F).sound(BlockSoundSets.METAL);
+                        // It has windows, and its fire gives light.
+                        if (type == MachineType.FOUNDRY) return properties.noOcclusion().lightLevel(state -> state.getValue(FoundryBlock.LIT) ? 13 : 0);
                         return type.isAttached() ? properties.noOcclusion() : properties;
                     });
             BLOCKS.put(type, block);

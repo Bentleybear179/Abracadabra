@@ -1,27 +1,26 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "abracadabra:block/casting_side",
+    "particle": "abracadabra:block/casting_top",
     "top": "abracadabra:block/casting_top",
-    "side": "abracadabra:block/casting_side",
-    "bottom": "abracadabra:block/casting_side",
-    "mould": "abracadabra:block/casting_mould"
+    "side": "abracadabra:block/casting_basin_side",
+    "bottom": "abracadabra:block/casting_bottom"
   },
   "elements": [
     {
       "from": [
         0,
-        0,
+        2,
         0
       ],
       "to": [
         16,
-        2,
+        4,
         16
       ],
       "faces": {
         "up": {
-          "texture": "#mould"
+          "texture": "#bottom"
         },
         "down": {
           "texture": "#bottom"
@@ -43,12 +42,140 @@
     {
       "from": [
         0,
+        0,
+        0
+      ],
+      "to": [
+        5,
         2,
+        5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bottom"
+        },
+        "down": {
+          "texture": "#bottom"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        11
+      ],
+      "to": [
+        5,
+        2,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bottom"
+        },
+        "down": {
+          "texture": "#bottom"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        0,
         0
       ],
       "to": [
         16,
-        13,
+        2,
+        5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bottom"
+        },
+        "down": {
+          "texture": "#bottom"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        0,
+        11
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bottom"
+        },
+        "down": {
+          "texture": "#bottom"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        4,
+        0
+      ],
+      "to": [
+        16,
+        16,
         2
       ],
       "faces": {
@@ -75,12 +202,12 @@
     {
       "from": [
         0,
-        2,
+        4,
         14
       ],
       "to": [
         16,
-        13,
+        16,
         16
       ],
       "faces": {
@@ -107,12 +234,12 @@
     {
       "from": [
         0,
-        2,
+        4,
         2
       ],
       "to": [
         2,
-        13,
+        16,
         14
       ],
       "faces": {
@@ -139,12 +266,12 @@
     {
       "from": [
         14,
-        2,
+        4,
         2
       ],
       "to": [
         16,
-        13,
+        16,
         14
       ],
       "faces": {

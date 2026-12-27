@@ -1,11 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "abracadabra:block/casting_side",
+    "particle": "abracadabra:block/casting_top",
     "top": "abracadabra:block/casting_top",
-    "side": "abracadabra:block/casting_side",
-    "bottom": "abracadabra:block/casting_side",
-    "mould": "abracadabra:block/casting_mould"
+    "side": "abracadabra:block/casting_table_side",
+    "bottom": "abracadabra:block/casting_bottom"
   },
   "elements": [
     {
@@ -21,7 +20,7 @@
       ],
       "faces": {
         "up": {
-          "texture": "#mould"
+          "texture": "#bottom"
         },
         "down": {
           "texture": "#bottom"
@@ -42,9 +41,9 @@
     },
     {
       "from": [
-        1,
         0,
-        1
+        0,
+        0
       ],
       "to": [
         4,
@@ -53,7 +52,7 @@
       ],
       "faces": {
         "up": {
-          "texture": "#top"
+          "texture": "#bottom"
         },
         "down": {
           "texture": "#bottom"
@@ -74,18 +73,18 @@
     },
     {
       "from": [
-        1,
+        0,
         0,
         12
       ],
       "to": [
         4,
         10,
-        15
+        16
       ],
       "faces": {
         "up": {
-          "texture": "#top"
+          "texture": "#bottom"
         },
         "down": {
           "texture": "#bottom"
@@ -108,16 +107,16 @@
       "from": [
         12,
         0,
-        1
+        0
       ],
       "to": [
-        15,
+        16,
         10,
         4
       ],
       "faces": {
         "up": {
-          "texture": "#top"
+          "texture": "#bottom"
         },
         "down": {
           "texture": "#bottom"
@@ -143,13 +142,13 @@
         12
       ],
       "to": [
-        15,
+        16,
         10,
-        15
+        16
       ],
       "faces": {
         "up": {
-          "texture": "#top"
+          "texture": "#bottom"
         },
         "down": {
           "texture": "#bottom"

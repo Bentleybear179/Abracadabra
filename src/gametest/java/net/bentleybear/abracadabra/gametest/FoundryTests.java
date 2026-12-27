@@ -152,8 +152,12 @@ final class FoundryTests {
             for (int slot = 0; slot < items.length; slot++) foundry.setItem(slot, item(items[slot]));
             run(helper, foundry, 239);
             helper.assertTrue(molten(helper) == 190, "too soon: " + molten(helper));
+            helper.assertTrue(helper.getBlockState(AT).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT), "no fire");
             run(helper, foundry, 1);
             helper.assertTrue(foundry.isEmpty() && molten(helper) == 1810, "melted " + molten(helper));
+            helper.assertTrue(foundry.shownFluid() == ModFluids.MOLTEN_OSMIUM.fluid().get(), "shows " + foundry.shownFluid());
+            run(helper, foundry, 1);
+            helper.assertFalse(helper.getBlockState(AT).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT), "still burning");
             helper.assertTrue(tanks(helper).getResource(1).getFluid() == ModFluids.MOLTEN_OSMIUM.fluid().get(), "made " + tanks(helper).getResource(1));
             helper.assertTrue(fluid(helper, AT) == 8000 - 120, "lava left: " + fluid(helper, AT));
             // Another metal lies on top.

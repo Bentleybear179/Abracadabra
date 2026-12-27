@@ -51,6 +51,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -671,8 +672,13 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     // SAVING AND SYNCING
     // --------------------------------------------------
 
+    /** The metal behind a Foundry's windows. The client knows this one. */
+    public Fluid shownFluid() {
+        return Fluids.EMPTY;
+    }
+
     /** Send the settings to nearby players, who may be looking at the area outline. */
-    private void sync() {
+    final void sync() {
         setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);

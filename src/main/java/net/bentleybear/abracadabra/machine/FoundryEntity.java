@@ -7,14 +7,19 @@ import net.bentleybear.abracadabra.fluid.ModFluids;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -37,6 +42,8 @@ class FoundryEntity extends MachineBlockEntity {
     private static final int SOUL_LAVA_TICKS = 4 * LAVA_TICKS;
 
     private int burnTime;
+    /** The metal at the bottom when players were last told. */
+    private Fluid shown = Fluids.EMPTY;
     /** Soul lava is burning. */
     private boolean soulLava;
     /** How far each slot is, in ticks with lava. */
@@ -120,6 +127,15 @@ class FoundryEntity extends MachineBlockEntity {
         }
         if (warmth > 0) setChanged();
         if (melted) level.playSound(null, worldPosition, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, 0.3F, 1.2F);
+        if (getBlockState().getValue(FoundryBlock.LIT) != warmth > 0) {
+            level.setBlock(worldPosition, getBlockState().setValue(FoundryBlock.LIT, warmth > 0), Block.UPDATE_CLIENTS);
+        }
+        metals().settle();
+        Fluid bottom = moltenTank.getResource(0).getFluid();
+        if (bottom != shown) {
+            shown = bottom;
+            sync();
+        }
         // A redstone pulse lasts until something has melted.
         if (melted || !any) finishRound();
     }
@@ -153,6 +169,18 @@ class FoundryEntity extends MachineBlockEntity {
     }
 
     @Override
+    public Fluid shownFluid() {
+        return shown;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putString("shown", BuiltInRegistries.FLUID.getKey(moltenTank.getResource(0).getFluid()).toString());
+        return tag;
+    }
+
+    @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.putInt("burn_time", burnTime);
@@ -168,5 +196,7 @@ class FoundryEntity extends MachineBlockEntity {
         int[] saved = input.getIntArray("heat").orElse(new int[0]);
         for (int slot = 0; slot < INPUTS; slot++) heat[slot] = slot < saved.length ? saved[slot] : 0;
         Arrays.fill(heated, null);
+        // Only in what players are sent. The server finds out in its next tick.
+        shown = input.read("shown", BuiltInRegistries.FLUID.byNameCodec()).orElse(Fluids.EMPTY);
     }
 }

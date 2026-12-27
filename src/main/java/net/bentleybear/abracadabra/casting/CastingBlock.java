@@ -36,9 +36,9 @@ public class CastingBlock extends Block implements EntityBlock {
     /** The second choice: nuggets on the table, and in the basin nothing unless there is an item in it. */
     public static final BooleanProperty ALTERNATE = BooleanProperty.create("alternate");
 
-    private static final VoxelShape TABLE_SHAPE = Shapes.or(Block.box(0, 10, 0, 16, 16, 16), Block.box(1, 0, 1, 4, 10, 4), Block.box(12, 0, 1, 15, 10, 4),
-            Block.box(1, 0, 12, 4, 10, 15), Block.box(12, 0, 12, 15, 10, 15));
-    private static final VoxelShape BASIN_SHAPE = Shapes.join(Block.box(0, 0, 0, 16, 13, 16), Block.box(2, 2, 2, 14, 13, 14), BooleanOp.ONLY_FIRST);
+    private static final VoxelShape TABLE_SHAPE = Shapes.or(Block.box(0, 10, 0, 16, 16, 16), Block.box(0, 0, 0, 4, 10, 4), Block.box(12, 0, 0, 16, 10, 4),
+            Block.box(0, 0, 12, 4, 10, 16), Block.box(12, 0, 12, 16, 10, 16));
+    private static final VoxelShape BASIN_SHAPE = Shapes.join(Block.box(0, 0, 0, 16, 16, 16), Block.box(2, 4, 2, 14, 16, 14), BooleanOp.ONLY_FIRST);
 
     public final boolean basin;
 

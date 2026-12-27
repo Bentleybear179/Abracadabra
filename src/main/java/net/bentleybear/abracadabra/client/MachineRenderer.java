@@ -5,30 +5,40 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.bentleybear.abracadabra.machine.MachineBlockEntity;
 import net.bentleybear.abracadabra.machine.MachineSetting;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 
+import net.neoforged.neoforge.fluids.FluidStack;
+
 import org.jspecify.annotations.Nullable;
 
-/** Outlines a machine's area while its "Show area" setting is on. */
-public class MachineAreaRenderer implements BlockEntityRenderer<MachineBlockEntity, MachineAreaRenderer.State> {
+/** Outlines a machine's area while its "Show area" setting is on, and shows the metal behind a Foundry's windows. */
+public class MachineRenderer implements BlockEntityRenderer<MachineBlockEntity, MachineRenderer.State> {
 
     private static final int COLOR = 0xFF40E0FF;
 
     public static class State extends BlockEntityRenderState {
         @Nullable AABB area;
+        @Nullable TextureAtlasSprite metal;
+        int metalColor;
     }
 
-    public MachineAreaRenderer(BlockEntityRendererProvider.Context context) {
+    public MachineRenderer(BlockEntityRendererProvider.Context context) {
     }
 
     @Override
@@ -43,10 +53,22 @@ public class MachineAreaRenderer implements BlockEntityRenderer<MachineBlockEnti
         BlockPos pos = machine.getBlockPos();
         // Slightly bigger, so the lines don't sink into the blocks around the area.
         state.area = machine.isSet(MachineSetting.SHOW_AREA) ? machine.area().move(-pos.getX(), -pos.getY(), -pos.getZ()).inflate(0.01) : null;
+        state.metal = null;
+        Fluid fluid = machine.shownFluid();
+        if (fluid == Fluids.EMPTY) return;
+        FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
+        state.metal = model.stillMaterial().sprite();
+        state.metalColor = model.fluidTintSource() == null ? -1 : 0xFF000000 | model.fluidTintSource().colorAsStack(new FluidStack(fluid, 1));
     }
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector submits, CameraRenderState camera) {
+        TextureAtlasSprite metal = state.metal;
+        if (metal != null) {
+            int color = state.metalColor;
+            submits.submitCustomGeometry(poseStack, Sheets.cutoutBlockItemSheet(),
+                    (pose, buffer) -> CastingRenderer.box(pose, buffer, metal, color, 0.5F, 9.5F, 0.5F, 15.5F, 15.5F, 15.5F));
+        }
         if (state.area == null) return;
         var shape = Shapes.create(state.area);
         float width = OreScanner.lineWidth();
