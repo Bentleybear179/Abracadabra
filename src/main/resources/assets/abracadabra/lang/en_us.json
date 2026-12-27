@@ -2358,6 +2358,8 @@
   "screen.abracadabra.machine_status.accessor.1": "Owner is online",
   "screen.abracadabra.machine_status.experience": "Level %s (%s points)",
   "screen.abracadabra.machine_charge_slot": "Charging slot: put in an item that uses power",
+  "screen.abracadabra.machine_no_molten": "No molten metal",
+  "screen.abracadabra.machine_molten_slot": "Bucket or tank slot for molten metal: a full one empties into the machine, an empty one is filled from it",
   "screen.abracadabra.machine_fluid_slot": "Bucket or tank slot: a full one empties into the machine, an empty one is filled from it",
   "screen.abracadabra.machine_status.generator.0": "Not running",
   "screen.abracadabra.machine_status.generator.1": "Making %s FE per tick",

@@ -93,6 +93,50 @@ final class MachineTests {
         return helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), null).getAmountAsInt(0);
     }
 
+    private static void setRecipes(GameTestHelper helper, net.minecraft.world.item.crafting.RecipeMap map) {
+        try {
+            var recipes = net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredField("recipes");
+            recipes.setAccessible(true);
+            recipes.set(helper.getLevel().recipeAccess(), map);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void useMoltenMetal(GameTestHelper helper) {
+        var level = helper.getLevel();
+        MachineBlockEntity forger = place(helper, MachineType.FORGER, AT, Direction.UP, null);
+        ServerPlayer player = player(helper, 4.5, 1, 6.5);
+        MachineMenu menu = menu(player, forger);
+        var tanks = level.getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null);
+        FluidResource experience = FluidResource.of(ModFluids.LIQUID_EXPERIENCE.fluid().get());
+        FluidResource molten = FluidResource.of(ModFluids.MOLTEN_VIBRANIUM.fluid().get());
+        // Buckets and pipes find the right tank.
+        ItemStack bucket = new ItemStack(ModFluids.MOLTEN_VIBRANIUM.bucket().get());
+        helper.assertFalse(forger.canPlaceItem(MachineType.FORGER.fluidSlot(), bucket), "molten metal in the other slot");
+        helper.assertFalse(forger.canPlaceItem(MachineType.FORGER.moltenSlot(), new ItemStack(Items.LAVA_BUCKET)), "lava in the molten slot");
+        player.getInventory().setItem(0, bucket);
+        menu.quickMoveStack(player, menu.slots.size() - 9);
+        tick(forger, level);
+        helper.assertTrue(forger.getItem(MachineType.FORGER.moltenSlot()).is(Items.BUCKET), "bucket not emptied");
+        helper.assertTrue(tanks.getAmountAsInt(0) == 0 && tanks.getAmountAsInt(1) == 1000, "tanks " + tanks.getAmountAsInt(0) + " " + tanks.getAmountAsInt(1));
+        fill(helper, AT, experience, 9000);
+        helper.assertTrue(tanks.getAmountAsInt(0) == 8000 && tanks.getAmountAsInt(1) == 1000, "experience in the molten tank");
+        forger.setItem(0, new ItemStack(Items.SPONGE, 2));
+        for (int i = 0; i < 20; i++) tick(forger, level);
+        helper.assertTrue(forger.getItem(3).isEmpty(), "worked with too little molten metal");
+        fill(helper, AT, molten, 700);
+        // The tanks are saved, too.
+        var registries = level.registryAccess();
+        var copy = (MachineBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(forger.getBlockPos(), forger.getBlockState(),
+                forger.saveWithFullMetadata(registries), registries);
+        level.setBlockEntity(copy);
+        for (int i = 0; i < 20; i++) tick(copy, level);
+        helper.assertTrue(copy.getItem(3).is(Items.WET_SPONGE) && copy.getItem(3).getCount() == 1, "made " + copy.getItem(3));
+        tanks = level.getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null);
+        helper.assertTrue(tanks.getAmountAsInt(0) == 7000 && tanks.getAmountAsInt(1) == 200, "left " + tanks.getAmountAsInt(0) + " " + tanks.getAmountAsInt(1));
+    }
+
     private static void openedBy(GameTestHelper helper, ServerPlayer player, BlockPos pos, boolean sneaking) {
         player.setShiftKeyDown(sneaking);
         BlockPos at = helper.absolutePos(pos);
@@ -592,6 +636,27 @@ final class MachineTests {
                 helper.assertTrue(power(helper, AT) == 0, "power left " + power(helper, AT));
                 helper.succeed();
             });
+        });
+        add("forger_uses_molten_metal", helper -> {
+            var level = helper.getLevel();
+            // No recipe of the mod needs any yet.
+            var id = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("abracadabra", "molten_test"));
+            var recipe = net.minecraft.world.item.crafting.Recipe.CODEC.parse(level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),
+                    com.google.gson.JsonParser.parseString("""
+                            {"type": "abracadabra:forging", "ingredients": [{"ingredient": "minecraft:sponge"}], "fluid": {"ingredient": "#c:experience", "amount": 1000},
+                            "molten": {"ingredient": "abracadabra:molten_vibranium", "amount": 1500}, "result": {"id": "minecraft:wet_sponge"}, "energy": 100, "time": 10}""")).getOrThrow();
+            var before = level.recipeAccess().recipeMap();
+            var all = new java.util.ArrayList<>(before.values());
+            all.add(new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, recipe.value()));
+            setRecipes(helper, net.minecraft.world.item.crafting.RecipeMap.createClient(all));
+            try {
+                useMoltenMetal(helper);
+            } finally {
+                // Other tests look at all recipes.
+                setRecipes(helper, before);
+            }
+            helper.succeed();
         });
         add("forger_waits_for_power", helper -> {
             helper.setBlock(AT, Machines.block(MachineType.FORGER));

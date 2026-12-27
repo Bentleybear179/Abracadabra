@@ -121,23 +121,23 @@ public final class Machines {
         event.sendRecipes(FORGING.get());
     }
 
-    /** The slots for pipes, which put only one bucket or tank in the fluid slot, like {@link MachineMenu}. */
+    /** The slots for pipes, which put only one bucket or tank in a fluid slot, like {@link MachineMenu}. */
     private static class MachineItems extends WorldlyContainerWrapper {
-        private final int fluidSlot;
+        private final MachineType type;
 
         MachineItems(MachineBlockEntity machine, @Nullable Direction side) {
             super(machine, side);
-            fluidSlot = machine.type.fluidSlot();
+            type = machine.type;
         }
 
         @Override
         public long getCapacityAsLong(int index, ItemResource resource) {
-            return index == fluidSlot ? 1 : super.getCapacityAsLong(index, resource);
+            return type.isFluidSlot(index) ? 1 : super.getCapacityAsLong(index, resource);
         }
 
         @Override
         public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
-            return super.insert(index, resource, index == fluidSlot ? Math.min(amount, 1) : amount, transaction);
+            return super.insert(index, resource, type.isFluidSlot(index) ? Math.min(amount, 1) : amount, transaction);
         }
     }
 

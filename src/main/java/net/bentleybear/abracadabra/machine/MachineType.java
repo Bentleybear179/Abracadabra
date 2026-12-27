@@ -35,7 +35,7 @@ public enum MachineType {
     PLAYER_ACCESSOR(PlayerAccessorEntity::new, 0, 0, SIDE_DOWN, SIDE_UP, SIDE_NORTH, SIDE_SOUTH, SIDE_WEST, SIDE_EAST),
     FUEL_GENERATOR(GeneratorEntity::new, 2, 0),
     LAVA_GENERATOR(GeneratorEntity::new, 2, 0),
-    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 3, 0, REDSTONE);
+    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 4, 0, REDSTONE);
 
     interface Factory {
         MachineBlockEntity create(MachineType type, BlockPos pos, BlockState state);
@@ -103,9 +103,25 @@ public enum MachineType {
         };
     }
 
-    /** The slot for a bucket or tank, always the last, or -1. */
+    /** The slot for a bucket or tank, or -1. The last, but for {@link #moltenSlot}. */
     public int fluidSlot() {
+        if (this == FORGER) return ForgerEntity.OUTPUT + 2;
         return hasFluid() || this == EXPERIENCE_HOLDER ? slots - 1 : -1;
+    }
+
+    /** The slot for a bucket or tank of molten metal, or -1. */
+    public int moltenSlot() {
+        return this == FORGER ? ForgerEntity.OUTPUT + 3 : -1;
+    }
+
+    /** Whether a bucket or tank goes in this slot, one at a time. */
+    public boolean isFluidSlot(int slot) {
+        return slot >= 0 && (slot == fluidSlot() || slot == moltenSlot());
+    }
+
+    /** Whether it has a second tank, for molten metal. */
+    public boolean hasMolten() {
+        return moltenSlot() >= 0;
     }
 
     public boolean hasFluid() {

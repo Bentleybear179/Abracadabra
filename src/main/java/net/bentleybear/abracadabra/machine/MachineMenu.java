@@ -80,24 +80,29 @@ public class MachineMenu extends AbstractContainerMenu {
         return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : 24;
     }
 
+    /** Where the bar for molten metal is, with its slot under it. */
+    public int moltenBarX() {
+        return fluidBarX() + 19;
+    }
+
     /**
      * A section takes all clicks in the rectangle around its slots. With the filter's slots in another
      * section, the buttons between the two still work.
      */
     private void addMachineSlot(int index, int x, int y) {
         // The slots under the bars are far from the others, with buttons between.
-        boolean underBar = index == type.fluidSlot() || index == type.chargeSlot() && type == MachineType.FORGER;
+        boolean underBar = type.isFluidSlot(index) || index == type.chargeSlot() && type == MachineType.FORGER;
         addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, underBar ? Slot.Section.SECOND_INPUT : Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 int slot = getContainerSlot();
                 // The client has no machine to ask, but should know which slot an item goes in.
-                return MachineBlockEntity.fits(type, slot, stack) && (slot == type.fluidSlot() || container.canPlaceItem(slot, stack));
+                return MachineBlockEntity.fits(type, slot, stack) && (type.isFluidSlot(slot) || container.canPlaceItem(slot, stack));
             }
 
             @Override
             public int getMaxStackSize() {
-                return getContainerSlot() == type.fluidSlot() ? 1 : super.getMaxStackSize();
+                return type.isFluidSlot(getContainerSlot()) ? 1 : super.getMaxStackSize();
             }
         });
     }
@@ -110,9 +115,11 @@ public class MachineMenu extends AbstractContainerMenu {
             } else if (i == type.fluidSlot()) {
                 if (type == MachineType.EXPERIENCE_HOLDER) addMachineSlot(i, 152, 42);
                 else addMachineSlot(i, fluidBarX() - left() + 1, 80);
+            } else if (i == type.moltenSlot()) {
+                addMachineSlot(i, moltenBarX() - left() + 1, 80);
             } else if (type == MachineType.FORGER) {
                 if (i == type.chargeSlot()) addMachineSlot(i, 6, 80);
-                else addMachineSlot(i, i < type.outputSlot() ? 48 + 18 * i : 138, 39);
+                else addMachineSlot(i, i < type.outputSlot() ? 67 + 18 * i : 152, 39);
             } else if (type == MachineType.ADVANCED_DROPPER) {
                 addMachineSlot(i, 62 + 18 * (i % 3), 25 + 18 * (i / 3));
             } else if (type.slots > 1) {
@@ -159,6 +166,15 @@ public class MachineMenu extends AbstractContainerMenu {
 
     public int fluidAmount() {
         return extra(MachineBlockEntity.FLUID_AMOUNT);
+    }
+
+    /** What is in the tank for molten metal. */
+    public Fluid molten() {
+        return BuiltInRegistries.FLUID.byId(extra(MachineBlockEntity.MOLTEN));
+    }
+
+    public int moltenAmount() {
+        return extra(MachineBlockEntity.MOLTEN_AMOUNT);
     }
 
     public int status() {
