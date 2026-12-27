@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.DelegatingResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.bentleybear.abracadabra.Abracadabra;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -91,7 +93,9 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     static final int POWER = 6;
     static final int MOLTEN = 7;
     static final int MOLTEN_AMOUNT = 8;
-    static final int EXTRA_DATA = 9;
+    /** One for each of a Foundry's slots. */
+    static final int HEAT = 9;
+    static final int EXTRA_DATA = HEAT + FoundryEntity.INPUTS;
 
     public final MachineType type;
     private final int[] settings;
@@ -150,9 +154,26 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         };
         tank = type.hasFluid() ? newTank(resource -> !(type.hasMolten() && isMolten(resource)) && acceptsFluid(resource)) : null;
         moltenTank = type.hasMolten() ? newTank(MachineBlockEntity::isMolten) : null;
-        tanks = moltenTank == null ? tank : new CombinedResourceHandler<>(tank, moltenTank);
+        tanks = moltenTank == null ? tank : new CombinedResourceHandler<>(type == MachineType.FOUNDRY ? new FuelTank(tank) : tank, moltenTank);
         if (type.fluidSlot() >= 0) fluidSlots.add(new FluidSlot(type.fluidSlot(), "fluid_move", moltenTank == null ? this::fluids : () -> tank));
         if (type.hasMolten()) fluidSlots.add(new FluidSlot(type.moltenSlot(), "molten_move", () -> moltenTank));
+    }
+
+    /** Fuel can be put in from outside but not taken out, so pipes and buckets get the metal. */
+    private static class FuelTank extends DelegatingResourceHandler<FluidResource> {
+        FuelTank(ResourceHandler<FluidResource> tank) {
+            super(tank);
+        }
+
+        @Override
+        public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
+            return 0;
+        }
+
+        @Override
+        public int extract(FluidResource resource, int amount, TransactionContext transaction) {
+            return 0;
+        }
     }
 
     private FluidStacksResourceHandler newTank(Predicate<FluidResource> accepts) {
@@ -520,10 +541,13 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         if (slot == type.chargeSlot()) return battery(stack) != null;
         if (type.isFluidSlot(slot)) {
             ResourceHandler<FluidResource> item = container(stack);
-            if (item == null || !type.hasMolten() && type != MachineType.FOUNDRY) return item != null;
+            if (item == null || !type.hasMolten()) return item != null;
             // A full one goes to the tank for what is in it, an empty one can be filled from either.
             for (int i = 0; i < item.size(); i++) {
-                if (!item.getResource(i).isEmpty()) return isMolten(item.getResource(i)) == (slot == type.moltenSlot() || type == MachineType.FOUNDRY);
+                FluidResource fluid = item.getResource(i);
+                if (fluid.isEmpty()) continue;
+                if (type == MachineType.FOUNDRY && slot == type.fluidSlot()) return FoundryEntity.isFuel(fluid);
+                return isMolten(fluid) == (slot == type.moltenSlot());
             }
             return true;
         }
@@ -584,6 +608,11 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         return 0;
     }
 
+    /** How hot a slot of a Foundry is, from 0 to 100. */
+    protected int heat(int slot) {
+        return 0;
+    }
+
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
@@ -599,7 +628,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
                 case POWER -> power();
                 case MOLTEN -> moltenTank == null ? 0 : BuiltInRegistries.FLUID.getId(moltenTank.getResource(0).getFluid());
                 case MOLTEN_AMOUNT -> moltenTank == null ? 0 : moltenTank.getAmountAsInt(0);
-                default -> 0;
+                default -> heat(index - settings.length - HEAT);
             };
         }
 

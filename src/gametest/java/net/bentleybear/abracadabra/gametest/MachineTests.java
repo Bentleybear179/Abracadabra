@@ -57,7 +57,7 @@ final class MachineTests {
         block.setPlacedBy(helper.getLevel(), at, helper.getLevel().getBlockState(at), owner, new ItemStack(block));
         MachineBlockEntity machine = helper.getBlockEntity(pos, MachineBlockEntity.class);
         machine.set(MachineSetting.SPEED, 1);
-        if (type.isAdvanced() || type.isProcessing()) {
+        if (type.isAdvanced() || type == MachineType.FORGER) {
             var energy = helper.getLevel().getCapability(Capabilities.Energy.BLOCK, at, null);
             try (Transaction transaction = Transaction.openRoot()) {
                 energy.insert(Integer.MAX_VALUE, transaction);

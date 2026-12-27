@@ -136,8 +136,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
             @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(MachineScreen screen, double mouseX, double mouseY) {
                 return switch (screen.getMenu().type) {
-                    case FORGER -> List.of(new Area(screen.arrow(), false, List.of(FORGING.get())));
-                    case FOUNDRY -> List.of(new Area(screen.arrow(), false, List.of(MELTING, CASTING)));
+                    case FORGER -> List.of(new Area(screen.recipesArea(), false, List.of(FORGING.get())));
+                    case FOUNDRY -> List.of(new Area(screen.recipesArea(), false, List.of(MELTING, CASTING)));
                     default -> List.of();
                 };
             }

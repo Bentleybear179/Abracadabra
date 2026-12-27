@@ -47,7 +47,7 @@ public class MachineBlock extends Block implements EntityBlock {
     public MachineBlock(MachineType type, Properties properties) {
         super(properties);
         this.type = type;
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.UP));
+        registerDefaultState(defaultBlockState().setValue(FACING, type == MachineType.FOUNDRY ? Direction.NORTH : Direction.UP));
     }
 
     @Override
@@ -58,6 +58,8 @@ public class MachineBlock extends Block implements EntityBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         if (type.isGenerator() || type == MachineType.PLAYER_ACCESSOR) return defaultBlockState();
+        // The spout comes to the player.
+        if (type == MachineType.FOUNDRY) return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
         return defaultBlockState().setValue(FACING,
                 type.isAttached() ? context.getClickedFace().getOpposite() : context.getNearestLookingDirection().getOpposite());
     }

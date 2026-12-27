@@ -36,7 +36,7 @@ public enum MachineType {
     FUEL_GENERATOR(GeneratorEntity::new, 2, 0),
     LAVA_GENERATOR(GeneratorEntity::new, 2, 0),
     FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 4, 0, REDSTONE),
-    FOUNDRY(FoundryEntity::new, 3, 0, REDSTONE);
+    FOUNDRY(FoundryEntity::new, FoundryEntity.INPUTS + 2, 0, REDSTONE);
 
     interface Factory {
         MachineBlockEntity create(MachineType type, BlockPos pos, BlockState state);
@@ -76,17 +76,12 @@ public enum MachineType {
         return this == FUEL_GENERATOR || this == LAVA_GENERATOR;
     }
 
-    /** Makes things over some time, with an arrow on its screen. */
-    public boolean isProcessing() {
-        return this == FORGER || this == FOUNDRY;
-    }
-
     public boolean hasArea() {
         return settings.contains(SHOW_AREA);
     }
 
     public boolean hasEnergy() {
-        return isAdvanced() || isGenerator() || isProcessing();
+        return isAdvanced() || isGenerator() || this == FORGER;
     }
 
     /** The most power it holds. */
@@ -105,7 +100,6 @@ public enum MachineType {
             case LAVA_GENERATOR -> 0;
             case FUEL_GENERATOR -> 1;
             case FORGER -> ForgerEntity.OUTPUT + 1;
-            case FOUNDRY -> FoundryEntity.INPUT + 1;
             default -> -1;
         };
     }
@@ -113,12 +107,13 @@ public enum MachineType {
     /** The slot for a bucket or tank, or -1. The last, but for {@link #moltenSlot}. */
     public int fluidSlot() {
         if (this == FORGER) return ForgerEntity.OUTPUT + 2;
+        if (this == FOUNDRY) return FoundryEntity.INPUTS;
         return hasFluid() || this == EXPERIENCE_HOLDER ? slots - 1 : -1;
     }
 
     /** The slot for a bucket or tank of molten metal, or -1. */
     public int moltenSlot() {
-        return this == FORGER ? ForgerEntity.OUTPUT + 3 : -1;
+        return this == FORGER ? ForgerEntity.OUTPUT + 3 : this == FOUNDRY ? FoundryEntity.INPUTS + 1 : -1;
     }
 
     /** Whether a bucket or tank goes in this slot, one at a time. */
@@ -132,7 +127,7 @@ public enum MachineType {
     }
 
     public boolean hasFluid() {
-        return this == LAVA_GENERATOR || isProcessing() || name().contains("FLUID");
+        return this == LAVA_GENERATOR || this == FORGER || this == FOUNDRY || name().contains("FLUID");
     }
 
     /** Sits on the block it was placed against and faces it, like a collector on a chest. */

@@ -1,6 +1,24 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
+      "model": "abracadabra:block/foundry"
+    },
+    "facing=east": {
+      "model": "abracadabra:block/foundry",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "abracadabra:block/foundry",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "abracadabra:block/foundry",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "abracadabra:block/foundry"
+    },
+    "facing=down": {
       "model": "abracadabra:block/foundry"
     }
   }

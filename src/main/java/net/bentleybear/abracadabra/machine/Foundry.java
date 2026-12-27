@@ -54,7 +54,8 @@ public final class Foundry {
     public static final DataMapType<Fluid, String> METAL = DataMapType.builder(
             Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry_metal"), Registries.FLUID, Codec.STRING).synced(Codec.STRING, true).build();
 
-    private static final int ENERGY_PER_MILLIBUCKET = 20;
+    /** How many times as fast as lava soul lava melts. */
+    public static final int SOUL_LAVA_SPEED = 4;
 
     /** Ticks as seconds, for the screens. */
     public static String seconds(int ticks) {
@@ -73,17 +74,13 @@ public final class Foundry {
         private final String tag;
         /** In millibuckets. */
         public final int amount;
-        /** In ticks. */
+        /** In ticks, with lava. */
         public final int time;
 
         Form(String tag, int amount, int time) {
             this.tag = tag;
             this.amount = amount;
             this.time = time;
-        }
-
-        public int energy() {
-            return amount * ENERGY_PER_MILLIBUCKET;
         }
     }
 

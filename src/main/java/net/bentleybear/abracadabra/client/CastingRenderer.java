@@ -28,6 +28,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -101,6 +102,12 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
         state.pouring = casting.pouring();
     }
 
+    /** The stream starts in the block above. */
+    @Override
+    public AABB getRenderBoundingBox(CastingEntity casting) {
+        return new AABB(casting.getBlockPos()).expandTowards(0, 1, 0);
+    }
+
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector submits, CameraRenderState camera) {
         if (state.block != null) {
@@ -129,15 +136,16 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
             else if (state.nugget) box(pose, buffer, sprite, color, 6, bottom, 6, 10, top, 10);
             else box(pose, buffer, sprite, color, 2, bottom, 5, 14, top, 11);
             if (state.pouring == null) return;
-            // From the edge next to the Foundry to the middle, and down.
-            float height = state.basin ? 14 : 18;
-            box(pose, buffer, sprite, color, 7, top, 7, 9, height, 9);
+            // Along the spout, which is in the block above, and down from its end.
+            float height = 22;
+            box(pose, buffer, sprite, color, 7, top, 7, 9, height + 1, 9);
             switch (state.pouring) {
-                case NORTH -> box(pose, buffer, sprite, color, 7, height, 0, 9, height + 1, 9);
-                case SOUTH -> box(pose, buffer, sprite, color, 7, height, 7, 9, height + 1, 16);
-                case WEST -> box(pose, buffer, sprite, color, 0, height, 7, 9, height + 1, 9);
-                case EAST -> box(pose, buffer, sprite, color, 7, height, 7, 16, height + 1, 9);
-                default -> box(pose, buffer, sprite, color, 7, height, 7, 9, 16, 9);
+                case NORTH -> box(pose, buffer, sprite, color, 7, height, 0, 9, height + 1, 7);
+                case SOUTH -> box(pose, buffer, sprite, color, 7, height, 9, 9, height + 1, 16);
+                case WEST -> box(pose, buffer, sprite, color, 0, height, 7, 7, height + 1, 9);
+                case EAST -> box(pose, buffer, sprite, color, 9, height, 7, 16, height + 1, 9);
+                default -> {
+                }
             }
         });
     }

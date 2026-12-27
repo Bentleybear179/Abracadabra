@@ -1,6 +1,5 @@
 package net.bentleybear.abracadabra.compat.jei;
 
-import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 
@@ -52,7 +51,7 @@ final class FoundryCategory extends AbstractRecipeCategory<FoundryCategory.Work>
     public void createRecipeExtras(IRecipeExtrasBuilder builder, Work work, IFocusGroup focuses) {
         var form = work.form();
         builder.addAnimatedRecipeArrowWidget(form.time).setPosition(56, 6);
-        builder.addText(Component.translatable("screen.abracadabra.forger.cost", NumberFormat.getInstance().format(form.energy()), Foundry.seconds(form.time)),
+        builder.addText(Component.translatable("jei.abracadabra.foundry_melting.time", Foundry.seconds(form.time)),
                 getWidth(), 10).setPosition(0, 30).setTextAlignment(HorizontalAlignment.CENTER).setColor(ForgingCategory.TEXT);
     }
 

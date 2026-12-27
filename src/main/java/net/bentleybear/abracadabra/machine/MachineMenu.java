@@ -77,12 +77,22 @@ public class MachineMenu extends AbstractContainerMenu {
 
     /** Where the fluid bar is, from the screen's left. The fluid slot is under it, except in a generator. */
     public int fluidBarX() {
-        return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : type == MachineType.FOUNDRY ? 132 : 24;
+        if (type == MachineType.FOUNDRY) return 64;
+        return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : 24;
+    }
+
+    public static final int FOUNDRY_TANK_X = 7;
+    public static final int FOUNDRY_TANK_WIDTH = 52;
+
+    /** How hot a slot of a Foundry is, from 0 to 100. */
+    public int heat(int slot) {
+        return extra(MachineBlockEntity.HEAT + slot);
     }
 
     /** Where the bar for molten metal is, with its slot under it. */
     public int moltenBarX() {
-        return fluidBarX() + 19;
+        // A Foundry's is wider, with the slot under the middle.
+        return type == MachineType.FOUNDRY ? FOUNDRY_TANK_X + FOUNDRY_TANK_WIDTH / 2 - 9 : fluidBarX() + 19;
     }
 
     /**
@@ -91,7 +101,7 @@ public class MachineMenu extends AbstractContainerMenu {
      */
     private void addMachineSlot(int index, int x, int y) {
         // The slots under the bars are far from the others, with buttons between.
-        boolean underBar = type.isFluidSlot(index) || index == type.chargeSlot() && type.isProcessing();
+        boolean underBar = type.isFluidSlot(index) || index == type.chargeSlot() && type == MachineType.FORGER;
         addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, underBar ? Slot.Section.SECOND_INPUT : Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
@@ -117,11 +127,10 @@ public class MachineMenu extends AbstractContainerMenu {
                 else addMachineSlot(i, fluidBarX() - left() + 1, 80);
             } else if (i == type.moltenSlot()) {
                 addMachineSlot(i, moltenBarX() - left() + 1, 80);
-            } else if (type.isProcessing() && i == type.chargeSlot()) {
+            } else if (type == MachineType.FORGER && i == type.chargeSlot()) {
                 addMachineSlot(i, 6, 80);
             } else if (type == MachineType.FOUNDRY) {
-                // It melts into the tank to the right.
-                addMachineSlot(i, 67, 39);
+                addMachineSlot(i, 92 + 18 * (i % 4), 6 + 18 * (i / 4));
             } else if (type == MachineType.FORGER) {
                 addMachineSlot(i, i < type.outputSlot() ? 67 + 18 * i : 152, 39);
             } else if (type == MachineType.ADVANCED_DROPPER) {
@@ -159,7 +168,7 @@ public class MachineMenu extends AbstractContainerMenu {
         return big(MachineBlockEntity.ENERGY_LOW, MachineBlockEntity.ENERGY_HIGH);
     }
 
-    /** Power a generator makes per tick with its current fuel, or a Forger or Foundry uses. */
+    /** Power a generator makes per tick with its current fuel, or a Forger uses. */
     public int power() {
         return extra(MachineBlockEntity.POWER) & 0xFFFF;
     }
@@ -194,7 +203,7 @@ public class MachineMenu extends AbstractContainerMenu {
         return status() >> 16 & 0x7FFF;
     }
 
-    /** Ticks a Forger or Foundry has worked on what it makes, and how many it takes. */
+    /** Ticks a Forger has worked on what it makes, and how many it takes. */
     public int forgingProgress() {
         return status() >>> 16;
     }

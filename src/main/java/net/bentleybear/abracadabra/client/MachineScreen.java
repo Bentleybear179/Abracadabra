@@ -70,9 +70,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (JEI) lines.add(Component.translatable("screen.abracadabra.show_recipes").withStyle(ChatFormatting.DARK_AQUA));
     }
 
-    /** Where the Forger's or Foundry's arrow is, from the screen's corner. */
-    public Rect2i arrow() {
-        return new Rect2i(menu.left() + arrowX(), MachineMenu.PANEL_Y + ARROW_Y, 24, 16);
+    /** What shows the recipes when clicked, from the screen's corner: the Forger's arrow or the Foundry's tank. */
+    public Rect2i recipesArea() {
+        if (type == MachineType.FOUNDRY) return new Rect2i(MachineMenu.FOUNDRY_TANK_X, MachineMenu.PANEL_Y + 5, MachineMenu.FOUNDRY_TANK_WIDTH, BAR_HEIGHT);
+        return new Rect2i(menu.left() + ARROW_X, MachineMenu.PANEL_Y + ARROW_Y, 24, 16);
     }
 
     static Identifier texture(String icon) {
@@ -101,7 +102,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return switch (setting) {
             case REDSTONE -> switch (type) {
                 case FORGER -> new Spot(152, 62);
-                case FOUNDRY -> new Spot(67, 62);
+                case FOUNDRY -> new Spot(119, 72);
                 case SIMPLE_BLOCK_BREAKER, SIMPLE_BLOCK_PLACER, SIMPLE_CLICKER, SIMPLE_DROPPER -> new Spot(104, 38);
                 case SIMPLE_SWAPPER -> new Spot(124, 38);
                 default -> new Spot(134, 62);
@@ -199,11 +200,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     private static final Identifier ARROW = Identifier.withDefaultNamespace("textures/gui/container/furnace.png");
     private static final Identifier ARROW_PROGRESS = Identifier.withDefaultNamespace("container/furnace/burn_progress");
-    /** From the left of the inventory's panel. */
-    private int arrowX() {
-        return type == MachineType.FOUNDRY ? 96 : 124;
-    }
-
+    private static final int ARROW_X = 124;
     private static final int ARROW_Y = 39;
 
     private int shownRecipe;
@@ -290,29 +287,48 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     /** How far it is, or null if it isn't making anything. */
     private @Nullable Component progress() {
-        return menu.forgingTime() == 0 ? null : Component.translatable("screen.abracadabra." + type.id() + ".progress", 100 * menu.forgingProgress() / menu.forgingTime());
+        return menu.forgingTime() == 0 ? null : Component.translatable("screen.abracadabra.forger.progress", 100 * menu.forgingProgress() / menu.forgingTime());
     }
 
+    /** The wide tank for what has melted, and the heat of each item behind it. */
     private void foundry(GuiGraphicsExtractor graphics) {
-        int x = screenX(arrowX());
-        int y = screenY(ARROW_Y);
-        arrow(graphics, x, y);
-        if (!hovering(graphics, x, y, 24, 16)) return;
+        for (int i = 0; i < type.fluidSlot(); i++) {
+            Slot slot = menu.slots.get(i);
+            int height = (16 * menu.heat(i) + 99) / 100;
+            if (!slot.hasItem() || height == 0) continue;
+            int bottom = topPos + slot.y + 16;
+            graphics.fillGradient(leftPos + slot.x, bottom - height, leftPos + slot.x + 16, bottom, 0xFFFFB030, 0xFFD8480C);
+        }
+
+        int x = leftPos + MachineMenu.FOUNDRY_TANK_X;
+        int y = screenY(5);
+        int width = MachineMenu.FOUNDRY_TANK_WIDTH;
+        graphics.fill(x, y, x + width, y + BAR_HEIGHT, 0xFFFFFFFF);
+        graphics.fill(x, y, x + width - 1, y + BAR_HEIGHT - 1, 0xFF373737);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + BAR_HEIGHT - 1, 0xFF8B8B8B);
+        int amount = menu.moltenAmount();
+        FluidStack fluid = amount == 0 ? FluidStack.EMPTY : new FluidStack(menu.molten(), amount);
+        if (!fluid.isEmpty()) fluid(graphics, fluid, x + 1, y + 71, width - 2, filled(amount, MachineBlockEntity.TANK_CAPACITY));
+        // A line for each bucket, longer for every other one.
+        for (int bucket = 1; bucket < 8; bucket++) {
+            int lineY = y + 71 - 70 * bucket / 8;
+            int length = bucket % 2 == 0 ? 10 : 6;
+            graphics.fill(x + 1, lineY, x + 1 + length, lineY + 1, 0xFF373737);
+            graphics.fill(x + width - 1 - length, lineY, x + width - 1, lineY + 1, 0xFF373737);
+        }
+        if (!hovering(graphics, x, y, width, BAR_HEIGHT)) return;
         List<Component> lines = new ArrayList<>();
-        Component progress = progress();
-        if (progress != null) lines.add(progress);
-        Foundry.Melting melting = Foundry.melting(menu.slots.getFirst().getItem());
-        if (melting != null) {
-            Foundry.Form form = melting.form();
-            lines.add(Component.translatable("screen.abracadabra.foundry.amount", number(form.amount)).withStyle(ChatFormatting.GRAY));
-            lines.add(Component.translatable("screen.abracadabra.forger.cost", number(form.energy()), Foundry.seconds(form.time)).withStyle(ChatFormatting.GRAY));
+        Component name = fluid.isEmpty() ? Component.translatable("screen.abracadabra.machine_no_molten") : fluid.getHoverName();
+        lines.add(Component.translatable("screen.abracadabra.machine_fluid", name, number(amount), number(MachineBlockEntity.TANK_CAPACITY)));
+        if (amount > 0) {
+            lines.add(Component.translatable("screen.abracadabra.foundry.ingots", number(amount / Foundry.Form.INGOT.amount)).withStyle(ChatFormatting.GRAY));
         }
         recipeHint(lines);
-        if (!lines.isEmpty()) graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
+        graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
 
     private void forger(GuiGraphicsExtractor graphics) {
-        int x = screenX(arrowX());
+        int x = screenX(ARROW_X);
         int y = screenY(ARROW_Y);
         arrow(graphics, x, y);
         ItemStack[] ghosts = ghosts();
@@ -503,8 +519,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (type == MachineType.EXPERIENCE_HOLDER) experience(graphics);
         if (type.hasEnergy()) powerBar(graphics);
         if (type.hasFluid()) fluidBar(graphics, fluidBarX(), menu.fluid(), menu.fluidAmount(), shownFluid(false),
-                type == MachineType.FOUNDRY ? "machine_no_molten" : "machine_no_fluid");
-        if (type.hasMolten()) fluidBar(graphics, leftPos + menu.moltenBarX(), menu.molten(), menu.moltenAmount(), shownFluid(true), "machine_no_molten");
+                type == MachineType.FOUNDRY ? "foundry.no_fuel" : "machine_no_fluid");
+        if (type == MachineType.FORGER) fluidBar(graphics, leftPos + menu.moltenBarX(), menu.molten(), menu.moltenAmount(), shownFluid(true), "machine_no_molten");
         light(graphics);
     }
 
@@ -569,7 +585,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 lines.add(Component.translatable("screen.abracadabra.machine_status.burn_time", (menu.burnTime() + 19) / 20));
             }
         }
-        if (type.isProcessing() && menu.power() > 0) {
+        if (type == MachineType.FORGER && menu.power() > 0) {
             lines.add(Component.translatable("screen.abracadabra.forger.using", number(menu.power())));
         }
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
@@ -579,10 +595,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int y = screenY(5);
         graphics.blit(GuiPipeline.TEXTURED, FLUID_BAR, x, y, 0, 0, BAR_WIDTH, BAR_HEIGHT, 36, 72);
         FluidStack fluid = amount == 0 ? FluidStack.EMPTY : new FluidStack(stored, amount);
-        if (!fluid.isEmpty()) fluid(graphics, fluid, x + 1, y + 71, filled(amount, MachineBlockEntity.TANK_CAPACITY));
+        if (!fluid.isEmpty()) fluid(graphics, fluid, x + 1, y + 71, 16, filled(amount, MachineBlockEntity.TANK_CAPACITY));
         if (fluid.isEmpty() && !wanted.isEmpty()) {
             int height = filled(wanted.getAmount(), MachineBlockEntity.TANK_CAPACITY);
-            fluid(graphics, wanted, x + 1, y + 71, height);
+            fluid(graphics, wanted, x + 1, y + 71, 16, height);
             graphics.fill(x + 1, y + 71 - height, x + 17, y + 71, 0xA02B2B2B);
         }
         // The marks go over the fluid.
@@ -592,18 +608,19 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("screen.abracadabra.machine_fluid", name, number(amount), number(MachineBlockEntity.TANK_CAPACITY)));
             if (!wanted.isEmpty()) lines.add(needs(wanted));
+            if (type == MachineType.FOUNDRY) lines.add(Component.translatable("screen.abracadabra.foundry.fuel", Foundry.SOUL_LAVA_SPEED).withStyle(ChatFormatting.GRAY));
             graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
         }
     }
 
     /** Stack the fluid's texture from the bottom up. */
-    private void fluid(GuiGraphicsExtractor graphics, FluidStack fluid, int x, int bottom, int height) {
+    private void fluid(GuiGraphicsExtractor graphics, FluidStack fluid, int x, int bottom, int width, int height) {
         FluidModel model = minecraft.getModelManager().getFluidStateModelSet().get(fluid.getFluid().defaultFluidState());
         TextureAtlasSprite sprite = model.stillMaterial().sprite();
         int color = model.fluidTintSource() == null ? -1 : 0xFF000000 | model.fluidTintSource().colorAsStack(fluid);
-        graphics.enableScissor(x, bottom - height, x + 16, bottom);
+        graphics.enableScissor(x, bottom - height, x + width, bottom);
         for (int y = bottom - 16; y > bottom - height - 16; y -= 16) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16, color);
+            for (int column = 0; column < width; column += 16) graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x + column, y, 16, 16, color);
         }
         graphics.disableScissor();
     }
@@ -688,7 +705,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_charge_slot"));
         }
         if (hovered != null && type.isFluidSlot(hovered.index) && !hovered.hasItem() && menu.getCarried().isEmpty()) {
-            tooltip(graphics, Component.translatable("screen.abracadabra." + (hovered.index == type.moltenSlot() || type == MachineType.FOUNDRY ? "machine_molten_slot" : "machine_fluid_slot")));
+            tooltip(graphics, Component.translatable("screen.abracadabra." + (hovered.index == type.moltenSlot() ? "machine_molten_slot"
+                    : type == MachineType.FOUNDRY ? "foundry.fuel_slot" : "machine_fluid_slot")));
         }
         if (hovered instanceof MachineMenu.FilterSlot && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_filter_slot"));
