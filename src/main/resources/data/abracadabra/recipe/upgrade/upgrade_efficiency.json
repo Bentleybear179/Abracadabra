@@ -5,7 +5,7 @@
   "key": {
     "b": "abracadabra:upgrade_blank",
     "l": "#c:storage_blocks/redstone",
-    "i": "#c:gems/quartz"
+    "i": "#c:dusts/redstone"
   },
   "pattern": [
     "lil",

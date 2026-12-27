@@ -3,9 +3,9 @@
   "category": "misc",
   "group": "abracadabra_upgrades",
   "key": {
-    "a": "minecraft:redstone",
-    "b": "abracadabra:upgrade_blank",
     "e": "minecraft:redstone_block",
+    "b": "abracadabra:upgrade_blank",
+    "a": "minecraft:copper_block",
     "f": "#c:ingots/copper"
   },
   "pattern": [
