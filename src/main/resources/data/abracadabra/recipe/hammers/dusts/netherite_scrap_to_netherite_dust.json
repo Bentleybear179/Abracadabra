@@ -6,7 +6,7 @@
     "minecraft:netherite_scrap"
   ],
   "result": {
-    "id": "#c:dusts/netherite",
+    "id": "abracadabra:netherite_dust",
     "count": 2
   }
 }
