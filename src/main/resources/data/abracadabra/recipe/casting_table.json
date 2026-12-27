@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "n": "minecraft:nether_bricks",
+    "n": "abracadabra:seared_brick",
     "s": "minecraft:smooth_stone_slab"
   },
   "pattern": [

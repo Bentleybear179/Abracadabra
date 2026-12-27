@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "n": "minecraft:nether_bricks",
+    "n": "abracadabra:seared_bricks",
     "c": "minecraft:cauldron",
     "m": "minecraft:magma_block",
     "b": "minecraft:blast_furnace",

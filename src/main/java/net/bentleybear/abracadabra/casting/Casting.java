@@ -6,6 +6,8 @@ import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -46,6 +48,12 @@ public final class Casting {
     public static final DeferredBlock<CastingBlock> TABLE = block("casting_table", false);
     public static final DeferredBlock<CastingBlock> BASIN = block("casting_basin", true);
 
+    /** Smelted from steel. The Foundry, table and basin are made of it. */
+    public static final DeferredItem<Item> SEARED_BRICK = ModItems.ITEMS.registerItem("seared_brick", Item::new);
+    public static final DeferredBlock<Block> SEARED_BRICKS = ModBlocks.BLOCKS.registerBlock("seared_bricks", Block::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F, 6.0F).sound(BlockSoundSets.DEEPSLATE_BRICKS));
+    public static final DeferredItem<BlockItem> SEARED_BRICKS_ITEM = ModItems.ITEMS.registerSimpleBlockItem("seared_bricks", SEARED_BRICKS);
+
     public static final DeferredItem<BlockItem> TABLE_ITEM = ModItems.ITEMS.registerSimpleBlockItem("casting_table", TABLE);
     public static final DeferredItem<BlockItem> BASIN_ITEM = ModItems.ITEMS.registerSimpleBlockItem("casting_basin", BASIN);
 
@@ -54,7 +62,7 @@ public final class Casting {
 
     private static DeferredBlock<CastingBlock> block(String name, boolean basin) {
         return ModBlocks.BLOCKS.registerBlock(name, properties -> new CastingBlock(basin, properties),
-                () -> BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).strength(2.0F).sound(BlockSoundSets.NETHER_BRICKS).noOcclusion());
+                () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F).sound(BlockSoundSets.DEEPSLATE_BRICKS).noOcclusion());
     }
 
     public static List<CastingBlock> blocks() {

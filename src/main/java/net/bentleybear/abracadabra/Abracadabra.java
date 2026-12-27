@@ -246,6 +246,8 @@ public class Abracadabra {
                             output.accept(ModCrystals.TIME_SHARD.get());
                             ModCrystals.ITEMS.forEach(item -> output.accept(item.get()));
                             Machines.items().forEach(item -> output.accept(item.get()));
+                            output.accept(Casting.SEARED_BRICK.get());
+                            output.accept(Casting.SEARED_BRICKS_ITEM.get());
                             output.accept(Casting.TABLE_ITEM.get());
                             output.accept(Casting.BASIN_ITEM.get());
                             output.accept(ModAbilities.BLANK.get());
