@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "n": "abracadabra:seared_brick",
+    "n": "abracadabra:seared_steel",
     "c": "minecraft:cauldron"
   },
   "pattern": [

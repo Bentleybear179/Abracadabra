@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "n": "abracadabra:seared_bricks",
+    "n": "abracadabra:seared_steel_bricks",
     "u": "#c:storage_blocks/unobtainium",
     "r": "minecraft:redstone_block",
     "a": "minecraft:anvil"

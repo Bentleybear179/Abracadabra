@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "b": "abracadabra:seared_brick"
+    "b": "abracadabra:seared_steel"
   },
   "pattern": [
     "bb",
     "bb"
   ],
   "result": {
-    "id": "abracadabra:seared_bricks"
+    "id": "abracadabra:seared_steel_bricks"
   }
 }

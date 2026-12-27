@@ -49,10 +49,10 @@ public final class Casting {
     public static final DeferredBlock<CastingBlock> BASIN = block("casting_basin", true);
 
     /** Smelted from steel. The Foundry, table and basin are made of it. */
-    public static final DeferredItem<Item> SEARED_BRICK = ModItems.ITEMS.registerItem("seared_brick", Item::new);
-    public static final DeferredBlock<Block> SEARED_BRICKS = ModBlocks.BLOCKS.registerBlock("seared_bricks", Block::new,
+    public static final DeferredItem<Item> SEARED_STEEL = ModItems.ITEMS.registerItem("seared_steel", Item::new);
+    public static final DeferredBlock<Block> SEARED_STEEL_BRICKS = ModBlocks.BLOCKS.registerBlock("seared_steel_bricks", Block::new,
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F, 6.0F).sound(BlockSoundSets.DEEPSLATE_BRICKS));
-    public static final DeferredItem<BlockItem> SEARED_BRICKS_ITEM = ModItems.ITEMS.registerSimpleBlockItem("seared_bricks", SEARED_BRICKS);
+    public static final DeferredItem<BlockItem> SEARED_STEEL_BRICKS_ITEM = ModItems.ITEMS.registerSimpleBlockItem("seared_steel_bricks", SEARED_STEEL_BRICKS);
 
     /** Goes on a Casting Table, which can turn it into any cast. */
     public static final DeferredItem<Item> BLANK_CAST = ModItems.ITEMS.registerItem("blank_cast", Item::new);

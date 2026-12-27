@@ -164,14 +164,14 @@ final class FoundryTests {
             helper.assertTrue(Foundry.metal(Fluids.LAVA) == null, "lava is a metal");
             helper.succeed();
         });
-        add("seared_brick_recipes", helper -> {
+        add("seared_steel_recipes", helper -> {
             var level = helper.getLevel();
             var recipes = level.getServer().getRecipeManager();
             var steel = new net.minecraft.world.item.crafting.SingleRecipeInput(item("steel_ingot"));
             var smelted = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, steel, level).orElseThrow().value().assemble(steel);
-            helper.assertTrue(smelted.is(Casting.SEARED_BRICK.get()), "steel smelts into " + smelted);
-            ItemStack brick = new ItemStack(Casting.SEARED_BRICK.get());
-            ItemStack bricks = new ItemStack(Casting.SEARED_BRICKS_ITEM.get());
+            helper.assertTrue(smelted.is(Casting.SEARED_STEEL.get()), "steel smelts into " + smelted);
+            ItemStack brick = new ItemStack(Casting.SEARED_STEEL.get());
+            ItemStack bricks = new ItemStack(Casting.SEARED_STEEL_BRICKS_ITEM.get());
             ItemStack redstone = new ItemStack(Items.REDSTONE_BLOCK);
             var square = net.minecraft.world.item.crafting.CraftingInput.of(2, 2, java.util.List.of(brick, brick, brick, brick));
             var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(bricks, item("casting_basin"), bricks,

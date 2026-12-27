@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "n": "abracadabra:seared_bricks",
+    "n": "abracadabra:seared_steel_bricks",
     "c": "abracadabra:casting_basin",
     "r": "minecraft:redstone_block",
     "b": "minecraft:blast_furnace"
