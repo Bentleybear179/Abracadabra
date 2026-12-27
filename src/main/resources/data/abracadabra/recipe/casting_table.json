@@ -2,11 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "n": "abracadabra:seared_brick",
+    "s": "abracadabra:seared_steel_bricks",
+    "n": "abracadabra:seared_steel",
     "c": "abracadabra:blank_cast"
   },
   "pattern": [
-    "ncn",
+    "scs",
+    "n n",
     "n n"
   ],
   "result": {

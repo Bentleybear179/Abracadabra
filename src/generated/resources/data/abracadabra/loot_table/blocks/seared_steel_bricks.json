@@ -8,11 +8,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "abracadabra:seared_bricks"
+          "name": "abracadabra:seared_steel_bricks"
         }
       ],
       "rolls": 1
     }
   ],
-  "random_sequence": "abracadabra:blocks/seared_bricks"
+  "random_sequence": "abracadabra:blocks/seared_steel_bricks"
 }
