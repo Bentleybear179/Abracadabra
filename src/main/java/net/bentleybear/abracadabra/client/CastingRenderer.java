@@ -42,7 +42,6 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
 
     public static class State extends BlockEntityRenderState {
         boolean basin;
-        boolean nugget;
         @Nullable MovingBlockRenderState block;
         float blockSize;
         final ItemStackRenderState item = new ItemStackRenderState();
@@ -68,7 +67,6 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
                                    ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(casting, state, partialTicks, camera, breakProgress);
         state.basin = ((CastingBlock) casting.getBlockState().getBlock()).basin;
-        state.nugget = casting.getBlockState().getValue(CastingBlock.ALTERNATE);
         state.block = null;
         state.item.clear();
         state.sprite = null;
@@ -118,9 +116,10 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
             submits.submitMovingBlock(poseStack, state.block, 0);
             poseStack.popPose();
         } else if (!state.item.isEmpty()) {
-            float size = state.basin || !state.nugget ? 0.75F : 0.5F;
+            // On a table it is just below the top, and seen through the hole in the cast, which has the shape of the item.
+            float size = state.basin ? 0.75F : 0.98F;
             poseStack.pushPose();
-            poseStack.translate(0.5F, (state.basin ? 5 : 15.6F) * PIXEL, 0.5F);
+            poseStack.translate(0.5F, (state.basin ? 5 : 15.4F) * PIXEL, 0.5F);
             poseStack.rotateDegrees(Axis.XP, 90);
             poseStack.scale(size, size, size);
             state.item.submit(poseStack, submits, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
@@ -133,8 +132,8 @@ public class CastingRenderer implements BlockEntityRenderer<CastingEntity, Casti
             float bottom = state.basin ? 4 : 15;
             float top = bottom + state.filled * (state.basin ? 11 : 0.9F);
             if (state.basin) box(pose, buffer, sprite, color, 2, bottom, 2, 14, top, 14);
-            else if (state.nugget) box(pose, buffer, sprite, color, 6, bottom, 6, 10, top, 10);
-            else box(pose, buffer, sprite, color, 2, bottom, 5, 14, top, 11);
+            // The cast covers all but its hole.
+            else box(pose, buffer, sprite, color, 0.5F, bottom, 0.5F, 15.5F, top, 15.5F);
             if (state.pouring == null) return;
             // Along the spout, which is in the block above, and down from its end.
             float height = 22;

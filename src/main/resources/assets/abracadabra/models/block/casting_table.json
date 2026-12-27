@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "abracadabra:block/casting_top",
-    "top": "abracadabra:block/casting_top",
     "side": "abracadabra:block/casting_table_side",
-    "bottom": "abracadabra:block/casting_bottom"
+    "bottom": "abracadabra:block/casting_bottom",
+    "cast": "abracadabra:block/cast_blank"
   },
   "elements": [
     {
@@ -176,124 +176,50 @@
       "to": [
         16,
         16,
-        5
-      ],
-      "faces": {
-        "up": {
-          "texture": "#top"
-        },
-        "down": {
-          "texture": "#bottom"
-        },
-        "north": {
-          "texture": "#side"
-        },
-        "south": {
-          "texture": "#side"
-        },
-        "west": {
-          "texture": "#side"
-        },
-        "east": {
-          "texture": "#side"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        15,
-        11
-      ],
-      "to": [
-        16,
-        16,
         16
       ],
       "faces": {
         "up": {
-          "texture": "#top"
-        },
-        "down": {
-          "texture": "#bottom"
+          "texture": "#cast"
         },
         "north": {
-          "texture": "#side"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
         },
         "south": {
-          "texture": "#side"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
         },
         "west": {
-          "texture": "#side"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
         },
         "east": {
-          "texture": "#side"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        15,
-        5
-      ],
-      "to": [
-        2,
-        16,
-        11
-      ],
-      "faces": {
-        "up": {
-          "texture": "#top"
-        },
-        "down": {
-          "texture": "#bottom"
-        },
-        "north": {
-          "texture": "#side"
-        },
-        "south": {
-          "texture": "#side"
-        },
-        "west": {
-          "texture": "#side"
-        },
-        "east": {
-          "texture": "#side"
-        }
-      }
-    },
-    {
-      "from": [
-        14,
-        15,
-        5
-      ],
-      "to": [
-        16,
-        16,
-        11
-      ],
-      "faces": {
-        "up": {
-          "texture": "#top"
-        },
-        "down": {
-          "texture": "#bottom"
-        },
-        "north": {
-          "texture": "#side"
-        },
-        "south": {
-          "texture": "#side"
-        },
-        "west": {
-          "texture": "#side"
-        },
-        "east": {
-          "texture": "#side"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
         }
       }
     }
-  ]
+  ],
+  "render_type": "minecraft:cutout"
 }

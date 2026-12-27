@@ -76,7 +76,7 @@ public final class Foundry {
         return switch (form) {
             case INGOT -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name);
             case BLOCK -> Identifier.fromNamespaceAndPath(Abracadabra.MODID, "foundry/" + name + "_block");
-            case DUST -> Identifier.fromNamespaceAndPath("c", form.tag + name);
+            case DUST, PLATE, ROD -> Identifier.fromNamespaceAndPath("c", form.tag + name);
             default -> null;
         };
     }
@@ -88,7 +88,10 @@ public final class Foundry {
         NUGGET("nuggets/", 10, 10),
         DUST("dusts/", 90, 40),
         RAW("raw_materials/", 90, 40),
-        RAW_BLOCK("storage_blocks/raw_", 810, 240);
+        RAW_BLOCK("storage_blocks/raw_", 810, 240),
+        // These don't melt: some are crafted from less metal than it takes to cast them.
+        PLATE("plates/", 90, 40),
+        ROD("rods/", 45, 20);
 
         private final String tag;
         /** In millibuckets, of a metal. */
@@ -101,6 +104,10 @@ public final class Foundry {
             this.amount = amount;
             this.time = time;
         }
+
+        public boolean melts() {
+            return this != PLATE && this != ROD;
+        }
     }
 
     /** A metal or gem with its molten fluids and its items. The first of each is what gets made. */
@@ -109,7 +116,12 @@ public final class Foundry {
         /** How much a shape of it is, in millibuckets. */
         public int amount(Form form) {
             Integer inBlock = GEMS.get(name);
-            return inBlock == null ? form.amount : form == Form.BLOCK ? GEM * inBlock : GEM;
+            return inBlock == null ? form.amount : form == Form.BLOCK ? GEM * inBlock : form == Form.ROD ? GEM / 2 : GEM;
+        }
+
+        /** Or anything else that isn't metal. */
+        public boolean isGem() {
+            return GEMS.containsKey(name);
         }
     }
 
@@ -173,7 +185,9 @@ public final class Foundry {
             Metal metal = new Metal(name, List.copyOf(molten), items);
             metals.add(metal);
             for (Fluid fluid : molten) byFluid.put(fluid, metal);
-            items.forEach((form, list) -> list.forEach(item -> byItem.putIfAbsent(item, new Melting(metal, form))));
+            items.forEach((form, list) -> {
+                if (form.melts()) list.forEach(item -> byItem.putIfAbsent(item, new Melting(metal, form)));
+            });
         });
         return new Found(List.copyOf(metals), byFluid, byItem);
     }

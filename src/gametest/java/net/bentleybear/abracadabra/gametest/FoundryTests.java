@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerPlayer;
 import net.bentleybear.abracadabra.casting.Casting;
+import net.bentleybear.abracadabra.casting.CastShape;
 import net.bentleybear.abracadabra.casting.CastingBlock;
 import net.bentleybear.abracadabra.casting.CastingEntity;
 import net.bentleybear.abracadabra.Abracadabra;
@@ -133,6 +134,16 @@ final class FoundryTests {
         for (int i = 0; i < ticks; i++) ((CastingBlock) state.getBlock()).getTicker(level, state, Casting.ENTITY.get()).tick(level, casting.getBlockPos(), state, casting);
     }
 
+    private static net.minecraft.world.level.block.state.BlockState table(CastShape shape) {
+        return Casting.TABLE.get().defaultBlockState().setValue(CastingBlock.CAST, shape);
+    }
+
+    private static void sneakClick(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+        player.setShiftKeyDown(true);
+        click(helper, player, pos, ItemStack.EMPTY);
+        player.setShiftKeyDown(false);
+    }
+
     private static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos, ItemStack stack) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPos at = helper.absolutePos(pos);
@@ -214,7 +225,7 @@ final class FoundryTests {
                     {item("osmium_ingot").getItem(), item("osmium_block").getItem(), ModFluids.MOLTEN_OSMIUM},
                     {item("steel_ingot").getItem(), item("steel_block").getItem(), ModFluids.MOLTEN_STEEL},
                     {item("uranium_ingot").getItem(), item("uranium_block").getItem(), ModFluids.MOLTEN_URANIUM}};
-            helper.setBlock(TABLE, Casting.TABLE.get());
+            helper.setBlock(TABLE, table(CastShape.INGOT));
             helper.setBlock(BASIN, Casting.BASIN.get());
             ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
             for (Object[] one : all) {
@@ -230,6 +241,7 @@ final class FoundryTests {
                 foundry.setItem(1, new ItemStack(block));
                 run(helper, foundry, 240);
                 helper.assertTrue(foundry.isEmpty() && molten(helper) == single + inBlock && tanks(helper).getResource(1).getFluid() == fluid, name + " made " + molten(helper) + " " + tanks(helper).getResource(1));
+                helper.setBlock(TABLE, table(metal ? CastShape.INGOT : CastShape.GEM));
                 fill(helper, TABLE, FluidResource.of(fluid), single);
                 fill(helper, BASIN, FluidResource.of(fluid), inBlock);
                 tickCasting(helper, TABLE, 40);
@@ -256,6 +268,7 @@ final class FoundryTests {
             }
             var dust = Foundry.melting(item("netherite_dust"));
             helper.assertTrue(dust != null && dust.amount() == 90 && dust.metal() == Foundry.metal(ModFluids.MOLTEN_NETHERITE.fluid().get()), "netherite dust melts into " + dust);
+            helper.setBlock(TABLE, table(CastShape.GEM));
             fill(helper, TABLE, FluidResource.of(debris), 100);
             fill(helper, BASIN, FluidResource.of(debris), 100);
             tickCasting(helper, TABLE, 40);
@@ -311,7 +324,7 @@ final class FoundryTests {
             layers(helper, osmium, 1000, vibranium, 5000, iron, 1000);
             spout(helper, Direction.EAST);
             // What has begun is finished with the same metal, and the next cast is of the one at the bottom.
-            helper.setBlock(TABLE, Casting.TABLE.get());
+            helper.setBlock(TABLE, table(CastShape.INGOT));
             run(helper, foundry, 4);
             menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(iron));
             run(helper, foundry, 20);
@@ -368,7 +381,7 @@ final class FoundryTests {
             MachineBlockEntity foundry = foundry(helper);
             fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 1000);
             // Without a spout nothing pours.
-            for (BlockPos pos : new BlockPos[] {TABLE, AT.below(), AT.north().below()}) helper.setBlock(pos, Casting.TABLE.get());
+            for (BlockPos pos : new BlockPos[] {TABLE, AT.below(), AT.north().below()}) helper.setBlock(pos, table(CastShape.INGOT));
             run(helper, foundry, 20);
             helper.assertTrue(molten(helper) == 1000, "poured without a spout");
             // The way a player puts one on: on the right, but not on the front.
@@ -412,8 +425,8 @@ final class FoundryTests {
             spout(helper, Direction.EAST);
             spout(helper, Direction.WEST);
             helper.setBlock(TABLE, Blocks.AIR);
-            helper.setBlock(TABLE, Casting.TABLE.get());
-            helper.setBlock(BASIN, Casting.TABLE.get());
+            helper.setBlock(TABLE, table(CastShape.INGOT));
+            helper.setBlock(BASIN, table(CastShape.INGOT));
             fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 900);
             run(helper, foundry, 9);
             helper.assertTrue(fluid(helper, TABLE) == 90 && fluid(helper, BASIN) == 90 && molten(helper) == 820, "sides have " + fluid(helper, TABLE) + ", " + fluid(helper, BASIN));
@@ -421,7 +434,7 @@ final class FoundryTests {
             helper.assertFalse(isOpen(helper, Direction.EAST) || isOpen(helper, Direction.WEST), "didn't close");
             // With redstone it goes on by itself.
             helper.setBlock(TABLE, Blocks.AIR);
-            helper.setBlock(TABLE, Casting.TABLE.get());
+            helper.setBlock(TABLE, table(CastShape.INGOT));
             run(helper, foundry, 5);
             helper.assertTrue(fluid(helper, TABLE) == 0, "poured by itself");
             helper.setBlock(AT.east().above(), Blocks.REDSTONE_BLOCK);
@@ -437,19 +450,38 @@ final class FoundryTests {
             helper.assertTrue(helper.getBlockState(AT.east()).isAir() && helper.getBlockState(AT.west()).isAir(), "spouts hang in the air");
             helper.succeed();
         });
-        add("casting_table_makes_nuggets", helper -> {
+        add("casting_table_has_casts", helper -> {
             ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
             helper.setBlock(TABLE, Casting.TABLE.get());
+            FluidResource iron = FluidResource.of(otherFluid("molten_iron"));
+            FluidResource diamond = FluidResource.of(ModFluids.MOLTEN_DIAMOND.fluid().get());
+            fill(helper, TABLE, iron, 1000);
             click(helper, player, TABLE, ItemStack.EMPTY);
-            fill(helper, TABLE, FluidResource.of(otherFluid("molten_iron")), 1000);
-            helper.assertTrue(fluid(helper, TABLE) == 10, "holds " + fluid(helper, TABLE));
-            // It can't change its mind now, and pipes can't have the metal back.
-            click(helper, player, TABLE, ItemStack.EMPTY);
-            helper.assertTrue(helper.getBlockState(TABLE).getValue(CastingBlock.ALTERNATE), "changed while full");
-            tickCasting(helper, TABLE, 10);
-            helper.assertTrue(result(helper, TABLE).is(Items.IRON_NUGGET) && fluid(helper, TABLE) == 0, "made " + result(helper, TABLE));
-            fill(helper, TABLE, FluidResource.of(otherFluid("molten_iron")), 1000);
-            helper.assertTrue(fluid(helper, TABLE) == 0, "poured over the nugget");
+            helper.assertTrue(fluid(helper, TABLE) == 0 && helper.getBlockState(TABLE) == table(CastShape.BLANK), "a new one isn't blank");
+            // The cast, and what it makes of iron and of diamond with how much that takes.
+            Object[][] all = {{CastShape.INGOT, Items.IRON_INGOT, 90, null, 0}, {CastShape.PLATE, item("iron_plate").getItem(), 90, item("diamond_plate").getItem(), 100},
+                    {CastShape.NUGGET, Items.IRON_NUGGET, 10, null, 0}, {CastShape.ROD, item("iron_rod").getItem(), 45, item("diamond_rod").getItem(), 50},
+                    {CastShape.GEM, null, 0, Items.DIAMOND, 100}};
+            for (Object[] one : all) {
+                sneakClick(helper, player, TABLE);
+                helper.assertTrue(helper.getBlockState(TABLE) == table((CastShape) one[0]), "not " + one[0] + ": " + helper.getBlockState(TABLE));
+                for (int i = 1; i < 5; i += 2) {
+                    fill(helper, TABLE, i == 1 ? iron : diamond, 1000);
+                    helper.assertTrue(fluid(helper, TABLE) == (int) one[i + 1], one[0] + " holds " + fluid(helper, TABLE));
+                    if (one[i] == null) continue;
+                    // It can't change now.
+                    sneakClick(helper, player, TABLE);
+                    helper.assertTrue(helper.getBlockState(TABLE) == table((CastShape) one[0]), "changed while full");
+                    tickCasting(helper, TABLE, 40);
+                    helper.assertTrue(result(helper, TABLE).is((Item) one[i]) && fluid(helper, TABLE) == 0, "made " + result(helper, TABLE));
+                    fill(helper, TABLE, iron, 1000);
+                    helper.assertTrue(fluid(helper, TABLE) == 0, "poured over the result");
+                    click(helper, player, TABLE, ItemStack.EMPTY);
+                }
+            }
+            sneakClick(helper, player, TABLE);
+            helper.assertTrue(helper.getBlockState(TABLE) == table(CastShape.BLANK), "doesn't start again");
+            helper.assertTrue(Foundry.melting(item("iron_plate")) == null && Foundry.melting(item("iron_rod")) == null, "melts plates or rods");
             helper.succeed();
         });
         add("casting_basin_pours_over_sand", helper -> {

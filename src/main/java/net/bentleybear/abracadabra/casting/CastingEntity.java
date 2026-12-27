@@ -102,11 +102,11 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
             return server.recipeAccess().getRecipeFor(Casting.RECIPE.get(), new CastingRecipe.Input(input, fluid), server)
                     .map(holder -> new Cast(holder.value().result().create(), holder.value().amount(), holder.value().time())).orElse(null);
         }
-        boolean alternate = getBlockState().getValue(CastingBlock.ALTERNATE);
-        if (isBasin() && alternate) return null;
-        Foundry.Form form = isBasin() ? Foundry.Form.BLOCK : alternate ? Foundry.Form.NUGGET : Foundry.Form.INGOT;
+        if (isBasin() && getBlockState().getValue(CastingBlock.ALTERNATE)) return null;
         Foundry.Metal metal = Foundry.metal(fluid);
-        if (metal == null || metal.items().get(form).isEmpty()) return null;
+        if (metal == null) return null;
+        Foundry.Form form = isBasin() ? Foundry.Form.BLOCK : CastingBlock.cast(getBlockState()).form(metal);
+        if (form == null || metal.items().get(form).isEmpty()) return null;
         return new Cast(new ItemStack(metal.items().get(form).getFirst()), metal.amount(form), form.time);
     }
 
@@ -333,8 +333,9 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
     /** Keep what it is set to make. */
     @Override
     public void wrenched(ItemStack stack, CompoundTag data) {
-        if (getBlockState().getValue(CastingBlock.ALTERNATE)) {
-            stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(CastingBlock.ALTERNATE, getBlockState()));
+        if (getBlockState() != getBlockState().getBlock().defaultBlockState()) {
+            stack.set(DataComponents.BLOCK_STATE, isBasin() ? BlockItemStateProperties.EMPTY.with(CastingBlock.ALTERNATE, getBlockState())
+                    : BlockItemStateProperties.EMPTY.with(CastingBlock.CAST, getBlockState()));
         }
     }
 }

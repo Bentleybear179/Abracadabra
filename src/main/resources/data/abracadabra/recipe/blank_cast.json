@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "i": "#c:ingots/gold",
+    "p": "#c:plates/gold"
+  },
+  "pattern": [
+    "ip",
+    "pi"
+  ],
+  "result": {
+    "id": "abracadabra:blank_cast"
+  }
+}

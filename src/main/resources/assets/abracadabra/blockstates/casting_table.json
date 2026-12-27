@@ -1,10 +1,22 @@
 {
   "variants": {
-    "alternate=false": {
+    "cast=blank": {
       "model": "abracadabra:block/casting_table"
     },
-    "alternate=true": {
+    "cast=ingot": {
+      "model": "abracadabra:block/casting_table_ingot"
+    },
+    "cast=plate": {
+      "model": "abracadabra:block/casting_table_plate"
+    },
+    "cast=nugget": {
       "model": "abracadabra:block/casting_table_nugget"
+    },
+    "cast=rod": {
+      "model": "abracadabra:block/casting_table_rod"
+    },
+    "cast=gem": {
+      "model": "abracadabra:block/casting_table_gem"
     }
   }
 }

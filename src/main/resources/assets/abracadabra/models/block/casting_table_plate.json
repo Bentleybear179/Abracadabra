@@ -1,0 +1,7 @@
+{
+  "parent": "abracadabra:block/casting_table",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "cast": "abracadabra:block/cast_plate"
+  }
+}

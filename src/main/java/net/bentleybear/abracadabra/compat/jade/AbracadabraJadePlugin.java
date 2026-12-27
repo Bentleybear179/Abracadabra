@@ -68,6 +68,7 @@ public final class AbracadabraJadePlugin implements IWailaPlugin {
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             if (!(accessor.getBlockEntity() instanceof CastingEntity casting)) return;
+            if (!((CastingBlock) accessor.getBlock()).basin) tooltip.add(CastingBlock.cast(accessor.getBlockState()).description());
             FluidStack stored = casting.stored();
             if (stored.isEmpty()) return;
             tooltip.add(Component.translatable("jade.abracadabra.casting.fluid", stored.getHoverName(), String.format("%,d", stored.getAmount()), String.format("%,d", casting.needed())));
