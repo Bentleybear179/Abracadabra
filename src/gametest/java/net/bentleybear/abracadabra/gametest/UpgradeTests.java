@@ -15,7 +15,7 @@ import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.bentleybear.abracadabra.entity.UpgradedArrow;
 import net.bentleybear.abracadabra.gadget.Gadgets;
-import net.bentleybear.abracadabra.item.GemToolItem;
+import net.bentleybear.abracadabra.item.GemGearItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 import net.bentleybear.abracadabra.item.TimeCrystalItem;
 
@@ -87,6 +87,10 @@ final class UpgradeTests {
             for (var tool : java.util.Map.of("ruby_pickaxe", 3, "allthemodium_shovel", 5, "unobtainium_axe", 5).entrySet()) {
                 ServerPlayer player = player(helper, 1.5, 1, 1.5);
                 ItemStack stack = gear(tool.getKey());
+                if (stack.getItem() instanceof GemGearItem) {
+                    stack = gear(tool.getKey(), Ability.FE_POWER);
+                    stack.set(Gadgets.WAND_POWER.get(), 1000);
+                }
                 for (int level = 1; level <= tool.getValue(); level++) {
                     stack = ModAbilities.install(stack, Ability.EFFICIENCY);
                     helper.assertFalse(stack.isEmpty(), tool.getKey() + " doesn't take level " + level);
@@ -115,10 +119,11 @@ final class UpgradeTests {
             }
             helper.succeed();
         });
-        add("fe_power_instead_of_durability", helper -> {
-            helper.assertFalse(Ability.FE_POWER.fits(gear("unobtainium_pickaxe")), "FE Power should only fit tools that can break");
-            helper.assertFalse(Ability.FE_POWER.fits(gear("ruby_helmet")), "FE Power should only fit tools");
-            helper.assertTrue(ItemAccess.forStack(gear("ruby_pickaxe")).getCapability(Capabilities.Energy.ITEM) == null, "holds power without the upgrade");
+        add("gem_tools_run_on_a_battery", helper -> {
+            helper.assertFalse(Ability.FE_POWER.fits(gear("unobtainium_pickaxe")), "a battery should only fit gem gear");
+            helper.assertTrue(ItemAccess.forStack(gear("ruby_pickaxe")).getCapability(Capabilities.Energy.ITEM) == null, "holds power without a battery");
+            helper.assertFalse(gear("ruby_pickaxe").isDamageableItem(), "has durability");
+            helper.assertTrue(gear("ruby_pickaxe").getMaxStackSize() == 1, "stacks");
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
             ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER);
             var access = ItemAccess.forStack(pickaxe);
@@ -128,49 +133,83 @@ final class UpgradeTests {
             }
             pickaxe = access.getResource().toStack();
             player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
-            for (int[] expected : new int[][] {{1, 0}, {0, 0}, {0, 1}}) {
-                helper.setBlock(new BlockPos(1, 2, 4), Blocks.STONE);
-                player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
-                helper.assertTrue(GemToolItem.power(pickaxe) == expected[0] && pickaxe.getDamageValue() == expected[1],
-                        "power " + GemToolItem.power(pickaxe) + ", damage " + pickaxe.getDamageValue());
+            BlockPos ore = new BlockPos(1, 2, 4);
+            // Two blocks' worth of power, then it is no better than a hand.
+            for (int left : new int[] {1, 0, -1}) {
+                player.doTick();
+                boolean works = left >= 0;
+                helper.assertTrue(pickaxe.getDestroySpeed(Blocks.IRON_ORE.defaultBlockState()) == (works ? 8 : 1), "wrong speed with " + left);
+                helper.assertTrue(player.getAttributeValue(Attributes.ATTACK_DAMAGE) == (works ? 5 : 1), "wrong damage with " + left);
+                helper.setBlock(ore, Blocks.IRON_ORE);
+                player.gameMode.destroyBlock(helper.absolutePos(ore));
+                helper.assertTrue(GemGearItem.power(pickaxe) == Math.max(0, left), "power " + GemGearItem.power(pickaxe));
+                var drops = helper.getEntities(EntityTypes.ITEM);
+                helper.assertTrue(drops.isEmpty() != works, "wrong drops with " + left);
+                drops.forEach(net.minecraft.world.entity.Entity::discard);
             }
-            helper.assertTrue(GemToolItem.power(ModAbilities.remove(pickaxe, Ability.FE_POWER)) == 0, "keeps power without the upgrade");
+            helper.assertTrue(player.getMainHandItem() == pickaxe && !pickaxe.isEmpty(), "the pickaxe broke");
+            ItemStack removed = ModAbilities.remove(pickaxe, Ability.FE_POWER);
+            helper.assertFalse(removed.has(Gadgets.WAND_POWER.get()), "keeps power without a battery");
+            helper.succeed();
+        });
+        add("gem_armor_runs_on_a_battery", helper -> {
+            ServerPlayer player = player(helper, 1.5, 1, 1.5);
+            ItemStack boots = gear("sapphire_boots", Ability.FE_POWER, Ability.STEP_HEIGHT);
+            player.setItemSlot(EquipmentSlot.FEET, boots);
+            player.doTick();
+            double step = player.getAttributeValue(Attributes.STEP_HEIGHT);
+            helper.assertTrue(player.getArmorValue() == 0, "protects without power");
+            boots.set(Gadgets.WAND_POWER.get(), 1);
+            player.doTick();
+            helper.assertTrue(player.getArmorValue() == 3, "armor " + player.getArmorValue());
+            helper.assertTrue(player.getAttributeValue(Attributes.STEP_HEIGHT) == step + 0.5, "Step Height doesn't work");
+            player.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+            player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().cactus(), 4);
+            helper.assertTrue(player.getHealth() < player.getMaxHealth(), "not hurt");
+            helper.assertTrue(GemGearItem.power(boots) == 0, "a hit left " + GemGearItem.power(boots));
+            player.doTick();
+            helper.assertTrue(player.getArmorValue() == 0, "still protects");
+            helper.assertTrue(player.getAttributeValue(Attributes.STEP_HEIGHT) == step, "Step Height still works");
             helper.succeed();
         });
         add("abilities_take_a_little_power", helper -> {
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
             ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER, Ability.ORE_MINER, Ability.ORE_SCANNER);
             pickaxe.set(Gadgets.WAND_POWER.get(), 60_000); // more than fits, from before it held less
-            helper.assertTrue(GemToolItem.power(pickaxe) == 5_000, "holds " + GemToolItem.power(pickaxe));
+            helper.assertTrue(GemGearItem.power(pickaxe) == 5_000, "holds " + GemGearItem.power(pickaxe));
             player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
             for (int x = 1; x <= 4; x++) helper.setBlock(new BlockPos(x, 2, 4), Blocks.IRON_ORE);
             player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
-            helper.assertTrue(GemToolItem.power(pickaxe) == 4_996, "4 ores left " + GemToolItem.power(pickaxe));
+            helper.assertTrue(GemGearItem.power(pickaxe) == 4_996, "4 ores left " + GemGearItem.power(pickaxe));
             ActiveAbilities.activate(player, pickaxe, Ability.ORE_SCANNER);
-            helper.assertTrue(GemToolItem.power(pickaxe) == 4_986, "a scan left " + GemToolItem.power(pickaxe));
+            helper.assertTrue(GemGearItem.power(pickaxe) == 4_986, "a scan left " + GemGearItem.power(pickaxe));
             pickaxe = ModAbilities.install(ModAbilities.install(pickaxe, Ability.FORTUNE), Ability.EFFICIENCY);
             player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
             helper.setBlock(new BlockPos(1, 2, 4), Blocks.STONE);
             player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
-            helper.assertTrue(GemToolItem.power(pickaxe) == 4_983, "Fortune and Efficiency left " + GemToolItem.power(pickaxe));
-            // Too little for the abilities: takes what is there, and no durability.
+            helper.assertTrue(GemGearItem.power(pickaxe) == 4_983, "Fortune and Efficiency left " + GemGearItem.power(pickaxe));
+            // Too little for the abilities: takes what is there.
             pickaxe.set(Gadgets.WAND_POWER.get(), 2);
             helper.setBlock(new BlockPos(1, 2, 4), Blocks.STONE);
             player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
-            helper.assertTrue(GemToolItem.power(pickaxe) == 0 && pickaxe.getDamageValue() == 0, "abilities wore the tool out");
+            helper.assertTrue(GemGearItem.power(pickaxe) == 0, "left " + GemGearItem.power(pickaxe));
             helper.succeed();
         });
-        add("ore_miner_stops_when_the_tool_breaks", helper -> {
+        add("ore_miner_keeps_power_for_the_last_block", helper -> {
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
-            ItemStack pickaxe = gear("ruby_pickaxe", Ability.ORE_MINER);
-            pickaxe.setDamageValue(pickaxe.getMaxDamage() - 3);
+            ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER, Ability.ORE_MINER);
+            pickaxe.set(Gadgets.WAND_POWER.get(), 3);
             player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
             for (int x = 1; x <= 6; x++) helper.setBlock(new BlockPos(x, 2, 4), Blocks.IRON_ORE);
             player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 4)));
             int left = 0;
             for (int x = 1; x <= 6; x++) if (helper.getBlockState(new BlockPos(x, 2, 4)).is(Blocks.IRON_ORE)) left++;
-            helper.assertTrue(player.getMainHandItem().isEmpty(), "the pickaxe didn't break");
             helper.assertTrue(left == 3, "3 ores should be left, not " + left);
+            int drops = helper.getEntities(EntityTypes.ITEM).stream().mapToInt(item -> item.getItem().getCount()).sum();
+            helper.assertTrue(drops == 3, drops + " drops");
+            // Without power it only takes the block that was hit.
+            player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(6, 2, 4)));
+            helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 4)).is(Blocks.IRON_ORE), "Ore Miner works without power");
             helper.succeed();
         });
 

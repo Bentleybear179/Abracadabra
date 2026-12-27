@@ -519,6 +519,27 @@ final class MachineTests {
                 helper.succeed();
             });
         });
+        add("generator_charges_gem_gear", helper -> {
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            BlockPos[] places = {AT, new BlockPos(5, 2, 9)};
+            String[] gear = {"ruby_chestplate", "peridot_pickaxe"};
+            for (int i = 0; i < places.length; i++) {
+                MachineBlockEntity generator = place(helper, MachineType.FUEL_GENERATOR, places[i], Direction.UP, null);
+                MachineMenu menu = menu(player, generator);
+                player.getInventory().setItem(0, GameTests.gear(gear[i]));
+                menu.quickMoveStack(player, menu.slots.size() - 9);
+                helper.assertTrue(generator.getItem(1).isEmpty(), gear[i] + " went in without a battery");
+                player.getInventory().clearContent();
+                player.getInventory().setItem(0, GameTests.gear(gear[i], net.bentleybear.abracadabra.ability.Ability.FE_POWER));
+                player.getInventory().setItem(1, new ItemStack(Items.COAL, 3));
+                for (int slot = menu.slots.size() - 9; slot < menu.slots.size() - 7; slot++) menu.quickMoveStack(player, slot);
+                helper.runAfterDelay(20, () -> {
+                    int power = net.bentleybear.abracadabra.item.GemGearItem.power(generator.getItem(1));
+                    helper.assertTrue(power >= 600 && power <= 900, "charged " + power);
+                });
+            }
+            helper.runAfterDelay(21, helper::succeed);
+        });
         add("forger_makes_budding_time_crystal", helper -> {
             MachineBlockEntity forger = place(helper, MachineType.FORGER, AT, Direction.UP, null);
             ServerPlayer player = player(helper, 4.5, 1, 6.5);

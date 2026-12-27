@@ -3,7 +3,7 @@ package net.bentleybear.abracadabra.ability;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.item.BlockItem;
 import net.bentleybear.abracadabra.gadget.WandItem;
-import net.bentleybear.abracadabra.item.GemToolItem;
+import net.bentleybear.abracadabra.item.GemGearItem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -78,7 +78,7 @@ public final class ActiveAbilities {
         }
         if (use(player, level, ability)) {
             ModAbilities.startCooldown(stack, ability, level.getGameTime());
-            GemToolItem.payForAbility(stack, player, GemToolItem.POWER_PER_SCAN);
+            GemGearItem.pay(stack, player, GemGearItem.POWER_PER_ACTIVE_ABILITY);
         }
     }
 

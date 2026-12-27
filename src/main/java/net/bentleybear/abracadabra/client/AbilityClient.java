@@ -21,7 +21,6 @@ import net.bentleybear.abracadabra.machine.MachineBlock;
 import net.bentleybear.abracadabra.machine.MachineMenu;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
-import net.bentleybear.abracadabra.item.GemToolItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
 
 import net.minecraft.resources.Identifier;
@@ -31,7 +30,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -147,11 +145,6 @@ public final class AbilityClient {
         ItemStack stack = event.getItemStack();
         List<Component> tooltip = event.getToolTip();
 
-        // It doesn't wear out while it runs on power, and its power has a line of its own.
-        if (GemToolItem.runsOnPower(stack)) {
-            tooltip.removeIf(line -> line.getContents() instanceof TranslatableContents text && text.getKey().equals("item.durability"));
-        }
-
         Ability upgrade = ModAbilities.abilityOf(stack);
         if (upgrade != null) {
             tooltip.add(upgrade.description(ItemStack.EMPTY).copy().withStyle(ChatFormatting.GRAY));
@@ -198,10 +191,11 @@ public final class AbilityClient {
         }
 
         Abilities abilities = ModAbilities.get(stack);
-        if (!abilities.settings().isEmpty()) {
+        // A battery shows up as the power it holds.
+        if (ModAbilities.hasSettings(stack)) {
             tooltip.add(Component.translatable("tooltip.abracadabra.abilities").withStyle(ChatFormatting.GOLD));
             for (Ability ability : Ability.values()) {
-                if (!abilities.has(ability)) continue;
+                if (!abilities.has(ability) || ability == Ability.FE_POWER) continue;
                 int setting = abilities.setting(ability);
                 tooltip.add(Component.literal(" ").append(ability.displayName()).append(": ").append(ability.settingName(setting))
                         .withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
@@ -224,7 +218,7 @@ public final class AbilityClient {
                 tooltip.add(Component.translatable("tooltip.abracadabra.can_add_hint", addable.size()).withStyle(ChatFormatting.DARK_AQUA));
             }
         }
-        if (!abilities.settings().isEmpty()) {
+        if (ModAbilities.hasSettings(stack)) {
             tooltip.add(Component.translatable("tooltip.abracadabra.abilities_key").withStyle(ChatFormatting.DARK_GRAY));
         }
     }
@@ -246,6 +240,7 @@ public final class AbilityClient {
 
     /** For example "Pickaxe, Shovel, Hoe (vibranium and up)". */
     private static Component fitsText(Ability ability) {
+        if (ability == Ability.FE_POWER) return Component.translatable("tooltip.abracadabra.gem_gear");
         var text = Component.empty();
         boolean first = true;
         for (GearKind kind : GearKind.values()) {
@@ -254,8 +249,7 @@ public final class AbilityClient {
             text.append(Component.translatable("gear.abracadabra." + kind.name().toLowerCase()));
             first = false;
         }
-        return text.append(" ").append(Component.translatable(ability == Ability.FE_POWER ? "tooltip.abracadabra.breakable_only"
-                : "tooltip.abracadabra.min_tier." + ability.minTier()));
+        return text.append(" ").append(Component.translatable("tooltip.abracadabra.min_tier." + ability.minTier()));
     }
 
     /** Power and fluid in a machine that was picked up with a wrench. The game lists its items itself. */

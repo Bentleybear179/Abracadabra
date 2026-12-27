@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import net.bentleybear.abracadabra.Abracadabra;
-import net.bentleybear.abracadabra.item.GemToolItem;
+import net.bentleybear.abracadabra.item.GemGearItem;
 import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.bentleybear.abracadabra.ability.Ability;
 import net.bentleybear.abracadabra.ability.ModAbilities;
@@ -171,10 +171,10 @@ public final class Gadgets {
                     new ItemAccessEnergyHandler(access, WAND_POWER.get(), wand.get().capacity(), wand.get().capacity(), 0), wand.get());
         }
         for (String gem : ModEquipment.GEMS) {
-            for (String tool : List.of("sword", "pickaxe", "axe", "shovel", "hoe")) {
-                event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> !ModAbilities.get(stack).has(Ability.FE_POWER) ? null
-                        : new ItemAccessEnergyHandler(access, WAND_POWER.get(), GemToolItem.CAPACITY, GemToolItem.CAPACITY, 0),
-                        ModEquipment.EQUIPMENT.get(gem + "_" + tool).get());
+            for (String piece : List.of("sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots")) {
+                event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> !GemGearItem.hasBattery(stack) ? null
+                        : new ItemAccessEnergyHandler(access, WAND_POWER.get(), GemGearItem.CAPACITY, GemGearItem.CAPACITY, 0),
+                        ModEquipment.EQUIPMENT.get(gem + "_" + piece).get());
             }
         }
     }
