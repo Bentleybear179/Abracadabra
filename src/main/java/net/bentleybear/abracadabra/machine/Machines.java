@@ -41,7 +41,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-/** The machines from Just Dire Things, and the Forger. They share one block entity type, one menu and one screen; see MachineType. */
+/** The machines from Just Dire Things, and the Forger and Foundry. They share one block entity type, one menu and one screen; see MachineType. */
 @EventBusSubscriber(modid = Abracadabra.MODID)
 public final class Machines {
 

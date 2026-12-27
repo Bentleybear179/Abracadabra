@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "abracadabra:block/foundry_top",
+    "side": "abracadabra:block/foundry_side",
+    "bottom": "abracadabra:block/foundry_bottom"
+  }
+}

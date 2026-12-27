@@ -47,7 +47,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
-/** JEI support for the Forger, the furnaces, the Template Manager and ore generation. JEI only loads this class when it is installed. */
+/** JEI support for the Forger, the Foundry, the furnaces, the Template Manager and ore generation. JEI only loads this class when it is installed. */
 @JeiPlugin
 public final class AbracadabraJeiPlugin implements IModPlugin {
 
@@ -57,6 +57,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
             IRecipeType.create(Abracadabra.MODID, "blasting_generator", GeneratorCategory.Fuel.class);
     private static final IRecipeType<GeneratorCategory.Fuel> SMOKING_GENERATOR =
             IRecipeType.create(Abracadabra.MODID, "smoking_generator", GeneratorCategory.Fuel.class);
+    private static final IRecipeType<FoundryCategory.Work> MELTING = IRecipeType.create(Abracadabra.MODID, "foundry_melting", FoundryCategory.Work.class);
+    private static final IRecipeType<FoundryCategory.Work> CASTING = IRecipeType.create(Abracadabra.MODID, "foundry_casting", FoundryCategory.Work.class);
     private static final IRecipeType<OreGeneration> ORE_GENERATION =
             IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
 
@@ -69,12 +71,15 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registration) {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new ForgingCategory(gui), new GeneratorCategory(BLASTING_GENERATOR, Augment.BLASTING, gui),
-                new GeneratorCategory(SMOKING_GENERATOR, Augment.SMOKING, gui), new OreCategory(ORE_GENERATION, gui));
+                new GeneratorCategory(SMOKING_GENERATOR, Augment.SMOKING, gui), new OreCategory(ORE_GENERATION, gui),
+                new FoundryCategory(MELTING, false, gui), new FoundryCategory(CASTING, true, gui));
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(FORGING.get(), ForgerRecipes.all);
+        registration.addRecipes(MELTING, FoundryCategory.all(false));
+        registration.addRecipes(CASTING, FoundryCategory.all(true));
         registration.addRecipes(BLASTING_GENERATOR, fuels(stack -> {
             Integer power = stack.typeHolder().getData(Furnaces.BLASTING_POWER);
             return power == null ? 0 : power;
@@ -94,6 +99,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(FORGING.get(), Machines.block(MachineType.FORGER));
+        registration.addCraftingStation(MELTING, Machines.block(MachineType.FOUNDRY));
+        registration.addCraftingStation(CASTING, Machines.block(MachineType.FOUNDRY));
         ItemLike blasting = Furnaces.augment(Augment.BLASTING);
         ItemLike smoking = Furnaces.augment(Augment.SMOKING);
         ItemLike generator = Furnaces.augment(Augment.GENERATOR);
@@ -127,7 +134,11 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         registration.addGuiContainerHandler(MachineScreen.class, new IGuiContainerHandler<>() {
             @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(MachineScreen screen, double mouseX, double mouseY) {
-                return screen.getMenu().type == MachineType.FORGER ? List.of(new Area(screen.forgerArrow(), false, List.of(FORGING.get()))) : List.of();
+                return switch (screen.getMenu().type) {
+                    case FORGER -> List.of(new Area(screen.arrow(), false, List.of(FORGING.get())));
+                    case FOUNDRY -> List.of(new Area(screen.arrow(), false, List.of(MELTING, CASTING)));
+                    default -> List.of();
+                };
             }
         });
         registration.addGuiContainerHandler(TemplateManagerGUI.class, new IGuiContainerHandler<>() {

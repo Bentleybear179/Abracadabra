@@ -50,14 +50,14 @@ final class MachineTests {
     private static final BlockPos FRONT = AT.east();
 
     /** A machine facing east, placed the way a player's would be, and full of power if it needs any. */
-    private static MachineBlockEntity place(GameTestHelper helper, MachineType type, BlockPos pos, Direction facing, Player owner) {
+    static MachineBlockEntity place(GameTestHelper helper, MachineType type, BlockPos pos, Direction facing, Player owner) {
         Block block = Machines.block(type);
         helper.setBlock(pos, block.defaultBlockState().setValue(MachineBlock.FACING, facing));
         BlockPos at = helper.absolutePos(pos);
         block.setPlacedBy(helper.getLevel(), at, helper.getLevel().getBlockState(at), owner, new ItemStack(block));
         MachineBlockEntity machine = helper.getBlockEntity(pos, MachineBlockEntity.class);
         machine.set(MachineSetting.SPEED, 1);
-        if (type.isAdvanced() || type == MachineType.FORGER) {
+        if (type.isAdvanced() || type.isProcessing()) {
             var energy = helper.getLevel().getCapability(Capabilities.Energy.BLOCK, at, null);
             try (Transaction transaction = Transaction.openRoot()) {
                 energy.insert(Integer.MAX_VALUE, transaction);
@@ -72,16 +72,16 @@ final class MachineTests {
     }
 
     /** One tick ahead of time. */
-    private static void tick(MachineBlockEntity machine, net.minecraft.server.level.ServerLevel level) {
+    static void tick(MachineBlockEntity machine, net.minecraft.server.level.ServerLevel level) {
         BlockState state = machine.getBlockState();
         ((MachineBlock) state.getBlock()).getTicker(level, state, Machines.ENTITY.get()).tick(level, machine.getBlockPos(), state, machine);
     }
 
-    private static int power(GameTestHelper helper, BlockPos pos) {
+    static int power(GameTestHelper helper, BlockPos pos) {
         return helper.getLevel().getCapability(Capabilities.Energy.BLOCK, helper.absolutePos(pos), null).getAmountAsInt();
     }
 
-    private static void fill(GameTestHelper helper, BlockPos pos, FluidResource fluid, int amount) {
+    static void fill(GameTestHelper helper, BlockPos pos, FluidResource fluid, int amount) {
         var tank = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), null);
         try (Transaction transaction = Transaction.openRoot()) {
             tank.insert(fluid, amount, transaction);
@@ -89,7 +89,7 @@ final class MachineTests {
         }
     }
 
-    private static int fluid(GameTestHelper helper, BlockPos pos) {
+    static int fluid(GameTestHelper helper, BlockPos pos) {
         return helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), null).getAmountAsInt(0);
     }
 

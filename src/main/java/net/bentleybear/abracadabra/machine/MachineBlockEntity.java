@@ -169,11 +169,11 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         };
     }
 
-    /** Molten metals, which have a tank of their own in the Forger. */
+    /** Molten metals, which have a tank of their own in the Forger. So does any the {@link Foundry} knows. */
     static final TagKey<Fluid> MOLTEN_FLUIDS = TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath(Abracadabra.MODID, "molten"));
 
     private static boolean isMolten(FluidResource resource) {
-        return resource.is(MOLTEN_FLUIDS);
+        return resource.is(MOLTEN_FLUIDS) || Foundry.metal(resource.getFluid()) != null;
     }
 
     protected boolean acceptsFluid(FluidResource resource) {
@@ -520,13 +520,14 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         if (slot == type.chargeSlot()) return battery(stack) != null;
         if (type.isFluidSlot(slot)) {
             ResourceHandler<FluidResource> item = container(stack);
-            if (item == null || !type.hasMolten()) return item != null;
+            if (item == null || !type.hasMolten() && type != MachineType.FOUNDRY) return item != null;
             // A full one goes to the tank for what is in it, an empty one can be filled from either.
             for (int i = 0; i < item.size(); i++) {
-                if (!item.getResource(i).isEmpty()) return isMolten(item.getResource(i)) == (slot == type.moltenSlot());
+                if (!item.getResource(i).isEmpty()) return isMolten(item.getResource(i)) == (slot == type.moltenSlot() || type == MachineType.FOUNDRY);
             }
             return true;
         }
+        if (type == MachineType.FOUNDRY) return Foundry.melting(stack) != null;
         return type != MachineType.FUEL_GENERATOR || stack.has(DataComponents.COOKING_FUEL);
     }
 

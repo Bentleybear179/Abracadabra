@@ -35,7 +35,8 @@ public enum MachineType {
     PLAYER_ACCESSOR(PlayerAccessorEntity::new, 0, 0, SIDE_DOWN, SIDE_UP, SIDE_NORTH, SIDE_SOUTH, SIDE_WEST, SIDE_EAST),
     FUEL_GENERATOR(GeneratorEntity::new, 2, 0),
     LAVA_GENERATOR(GeneratorEntity::new, 2, 0),
-    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 4, 0, REDSTONE);
+    FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 4, 0, REDSTONE),
+    FOUNDRY(FoundryEntity::new, 4, 0, REDSTONE, FOUNDRY_MODE);
 
     interface Factory {
         MachineBlockEntity create(MachineType type, BlockPos pos, BlockState state);
@@ -75,12 +76,17 @@ public enum MachineType {
         return this == FUEL_GENERATOR || this == LAVA_GENERATOR;
     }
 
+    /** Makes things over some time, with an arrow on its screen. */
+    public boolean isProcessing() {
+        return this == FORGER || this == FOUNDRY;
+    }
+
     public boolean hasArea() {
         return settings.contains(SHOW_AREA);
     }
 
     public boolean hasEnergy() {
-        return isAdvanced() || isGenerator() || this == FORGER;
+        return isAdvanced() || isGenerator() || isProcessing();
     }
 
     /** The most power it holds. */
@@ -90,7 +96,7 @@ public enum MachineType {
 
     /** The slot for what the machine makes, or -1. Nothing can be put in it. */
     public int outputSlot() {
-        return this == FORGER ? ForgerEntity.OUTPUT : -1;
+        return this == FORGER ? ForgerEntity.OUTPUT : this == FOUNDRY ? FoundryEntity.OUTPUT : -1;
     }
 
     /** The slot that charges the item in it, or -1. */
@@ -98,7 +104,7 @@ public enum MachineType {
         return switch (this) {
             case LAVA_GENERATOR -> 0;
             case FUEL_GENERATOR -> 1;
-            case FORGER -> ForgerEntity.OUTPUT + 1;
+            case FORGER, FOUNDRY -> outputSlot() + 1;
             default -> -1;
         };
     }
@@ -125,7 +131,7 @@ public enum MachineType {
     }
 
     public boolean hasFluid() {
-        return this == LAVA_GENERATOR || this == FORGER || name().contains("FLUID");
+        return this == LAVA_GENERATOR || isProcessing() || name().contains("FLUID");
     }
 
     /** Sits on the block it was placed against and faces it, like a collector on a chest. */

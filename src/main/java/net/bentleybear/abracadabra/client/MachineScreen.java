@@ -9,6 +9,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.util.Util;
 import net.minecraft.core.Holder;
 import net.bentleybear.abracadabra.machine.ForgingRecipe;
+import net.bentleybear.abracadabra.machine.Foundry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -69,9 +70,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (JEI) lines.add(Component.translatable("screen.abracadabra.show_recipes").withStyle(ChatFormatting.DARK_AQUA));
     }
 
-    /** Where the Forger's arrow is, from the screen's corner. */
-    public Rect2i forgerArrow() {
-        return new Rect2i(menu.left() + ARROW_X, MachineMenu.PANEL_Y + ARROW_Y, 24, 16);
+    /** Where the Forger's or Foundry's arrow is, from the screen's corner. */
+    public Rect2i arrow() {
+        return new Rect2i(menu.left() + arrowX(), MachineMenu.PANEL_Y + ARROW_Y, 24, 16);
     }
 
     static Identifier texture(String icon) {
@@ -100,6 +101,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return switch (setting) {
             case REDSTONE -> switch (type) {
                 case FORGER -> new Spot(152, 62);
+                case FOUNDRY -> new Spot(133, 62);
                 case SIMPLE_BLOCK_BREAKER, SIMPLE_BLOCK_PLACER, SIMPLE_CLICKER, SIMPLE_DROPPER -> new Spot(104, 38);
                 case SIMPLE_SWAPPER -> new Spot(124, 38);
                 default -> new Spot(134, 62);
@@ -131,6 +133,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             case TARGET_LEVEL -> new Spot(29, 64);
             case OWNER_ONLY -> new Spot(11, 62);
             case COLLECT_ORBS -> new Spot(103, 42);
+            case FOUNDRY_MODE -> new Spot(67, 62);
             case SIDE_UP -> new Spot(80, 22);
             case SIDE_NORTH -> new Spot(80, 40);
             case SIDE_WEST -> new Spot(62, 40);
@@ -197,7 +200,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     private static final Identifier ARROW = Identifier.withDefaultNamespace("textures/gui/container/furnace.png");
     private static final Identifier ARROW_PROGRESS = Identifier.withDefaultNamespace("container/furnace/burn_progress");
-    private static final int ARROW_X = 124;
+    /** From the left of the inventory's panel. */
+    private int arrowX() {
+        return type == MachineType.FOUNDRY ? 96 : 124;
+    }
+
     private static final int ARROW_Y = 39;
 
     private int shownRecipe;
@@ -276,13 +283,48 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         graphics.fill(x, y, x + 16, y + 16, 0x908B8B8B);
     }
 
-    private void forger(GuiGraphicsExtractor graphics) {
-        int x = screenX(ARROW_X);
-        int y = screenY(ARROW_Y);
+    private void arrow(GuiGraphicsExtractor graphics, int x, int y) {
         graphics.blit(GuiPipeline.TEXTURED, ARROW, x, y, 79, 34, 24, 16, 256, 256);
         int width = menu.forgingTime() == 0 ? 0 : Math.min(24, (24 * menu.forgingProgress() + menu.forgingTime() - 1) / menu.forgingTime());
         if (width > 0) graphics.blitSprite(GuiPipeline.TEXTURED, ARROW_PROGRESS, 24, 16, 0, 0, x, y, width, 16);
+    }
 
+    /** How far it is, or null if it isn't making anything. */
+    private @Nullable Component progress() {
+        return menu.forgingTime() == 0 ? null : Component.translatable("screen.abracadabra." + type.id() + ".progress", 100 * menu.forgingProgress() / menu.forgingTime());
+    }
+
+    /** What a Foundry would cast is in its output slot already, if faint. */
+    private void foundry(GuiGraphicsExtractor graphics) {
+        int x = screenX(arrowX());
+        int y = screenY(ARROW_Y);
+        arrow(graphics, x, y);
+        Foundry.Form form = Foundry.Form.cast(menu.setting(type.settings.indexOf(MachineSetting.FOUNDRY_MODE)));
+        Foundry.Metal metal = form == null || menu.fluidAmount() == 0 ? null : Foundry.metal(menu.fluid());
+        Slot output = menu.slots.get(type.outputSlot());
+        if (metal != null && !metal.items().get(form).isEmpty() && !output.hasItem()) {
+            faint(graphics, new ItemStack(metal.items().get(form).getFirst()), leftPos + output.x, topPos + output.y);
+        }
+        if (!hovering(graphics, x, y, 24, 16)) return;
+        List<Component> lines = new ArrayList<>();
+        Component progress = progress();
+        if (progress != null) lines.add(progress);
+        if (form == null) {
+            Foundry.Melting melting = Foundry.melting(menu.slots.getFirst().getItem());
+            if (melting != null) form = melting.form();
+        }
+        if (form != null) {
+            lines.add(Component.translatable("screen.abracadabra.foundry.amount", number(form.amount)).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("screen.abracadabra.forger.cost", number(form.energy()), form.seconds()).withStyle(ChatFormatting.GRAY));
+        }
+        recipeHint(lines);
+        if (!lines.isEmpty()) graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
+    }
+
+    private void forger(GuiGraphicsExtractor graphics) {
+        int x = screenX(arrowX());
+        int y = screenY(ARROW_Y);
+        arrow(graphics, x, y);
         ItemStack[] ghosts = ghosts();
         for (int i = 0; i < ghosts.length; i++) {
             if (ghosts[i] == null) continue;
@@ -297,9 +339,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
         if (!hovering(graphics, x, y, 24, 16)) return;
         List<Component> lines = new ArrayList<>();
-        if (menu.forgingTime() > 0) {
-            lines.add(Component.translatable("screen.abracadabra.forger.progress", 100 * menu.forgingProgress() / menu.forgingTime()));
-        }
+        Component progress = progress();
+        if (progress != null) lines.add(progress);
         ForgingRecipe recipe = shownRecipe();
         if (recipe != null) {
             lines.add(recipe.result().create().getHoverName().copy().withStyle(ChatFormatting.GOLD));
@@ -468,9 +509,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         if (type == MachineType.FUEL_GENERATOR) flame(graphics);
         if (type == MachineType.FORGER) forger(graphics);
+        if (type == MachineType.FOUNDRY) foundry(graphics);
         if (type == MachineType.EXPERIENCE_HOLDER) experience(graphics);
         if (type.hasEnergy()) powerBar(graphics);
-        if (type.hasFluid()) fluidBar(graphics, fluidBarX(), menu.fluid(), menu.fluidAmount(), shownFluid(false), "machine_no_fluid");
+        if (type.hasFluid()) fluidBar(graphics, fluidBarX(), menu.fluid(), menu.fluidAmount(), shownFluid(false),
+                type == MachineType.FOUNDRY ? "machine_no_molten" : "machine_no_fluid");
         if (type.hasMolten()) fluidBar(graphics, leftPos + menu.moltenBarX(), menu.molten(), menu.moltenAmount(), shownFluid(true), "machine_no_molten");
         light(graphics);
     }
@@ -536,7 +579,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 lines.add(Component.translatable("screen.abracadabra.machine_status.burn_time", (menu.burnTime() + 19) / 20));
             }
         }
-        if (type == MachineType.FORGER && menu.power() > 0) {
+        if (type.isProcessing() && menu.power() > 0) {
             lines.add(Component.translatable("screen.abracadabra.forger.using", number(menu.power())));
         }
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
@@ -655,7 +698,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_charge_slot"));
         }
         if (hovered != null && type.isFluidSlot(hovered.index) && !hovered.hasItem() && menu.getCarried().isEmpty()) {
-            tooltip(graphics, Component.translatable("screen.abracadabra." + (hovered.index == type.moltenSlot() ? "machine_molten_slot" : "machine_fluid_slot")));
+            tooltip(graphics, Component.translatable("screen.abracadabra." + (hovered.index == type.moltenSlot() || type == MachineType.FOUNDRY ? "machine_molten_slot" : "machine_fluid_slot")));
         }
         if (hovered instanceof MachineMenu.FilterSlot && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_filter_slot"));

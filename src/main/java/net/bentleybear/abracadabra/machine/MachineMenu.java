@@ -91,7 +91,7 @@ public class MachineMenu extends AbstractContainerMenu {
      */
     private void addMachineSlot(int index, int x, int y) {
         // The slots under the bars are far from the others, with buttons between.
-        boolean underBar = type.isFluidSlot(index) || index == type.chargeSlot() && type == MachineType.FORGER;
+        boolean underBar = type.isFluidSlot(index) || index == type.chargeSlot() && type.isProcessing();
         addSlot(new Slot(machine, index, left() + x, PANEL_Y + y, underBar ? Slot.Section.SECOND_INPUT : Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
@@ -117,9 +117,12 @@ public class MachineMenu extends AbstractContainerMenu {
                 else addMachineSlot(i, fluidBarX() - left() + 1, 80);
             } else if (i == type.moltenSlot()) {
                 addMachineSlot(i, moltenBarX() - left() + 1, 80);
+            } else if (type.isProcessing() && i == type.chargeSlot()) {
+                addMachineSlot(i, 6, 80);
+            } else if (type == MachineType.FOUNDRY) {
+                addMachineSlot(i, i == type.outputSlot() ? 133 : 67, 39);
             } else if (type == MachineType.FORGER) {
-                if (i == type.chargeSlot()) addMachineSlot(i, 6, 80);
-                else addMachineSlot(i, i < type.outputSlot() ? 67 + 18 * i : 152, 39);
+                addMachineSlot(i, i < type.outputSlot() ? 67 + 18 * i : 152, 39);
             } else if (type == MachineType.ADVANCED_DROPPER) {
                 addMachineSlot(i, 62 + 18 * (i % 3), 25 + 18 * (i / 3));
             } else if (type.slots > 1) {
@@ -155,7 +158,7 @@ public class MachineMenu extends AbstractContainerMenu {
         return big(MachineBlockEntity.ENERGY_LOW, MachineBlockEntity.ENERGY_HIGH);
     }
 
-    /** Power a generator makes per tick with its current fuel, or a Forger uses. */
+    /** Power a generator makes per tick with its current fuel, or a Forger or Foundry uses. */
     public int power() {
         return extra(MachineBlockEntity.POWER) & 0xFFFF;
     }
@@ -190,7 +193,7 @@ public class MachineMenu extends AbstractContainerMenu {
         return status() >> 16 & 0x7FFF;
     }
 
-    /** Ticks a Forger has worked on what it makes, and how many it takes. */
+    /** Ticks a Forger or Foundry has worked on what it makes, and how many it takes. */
     public int forgingProgress() {
         return status() >>> 16;
     }

@@ -43,6 +43,8 @@ public enum MachineSetting {
     /** Not values but actions, done when the button is clicked. */
     STORE_XP(0, 0, 0, "add"),
     TAKE_XP(0, 0, 0, "remove"),
+    /** 0 melts, the others cast; see {@link Foundry.Form#cast}. */
+    FOUNDRY_MODE(0, 3, 0, "foundry-melt", "foundry-ingot", "foundry-block", "foundry-nugget"),
     SIDE_DOWN(0, 3, 0, "inv-normal", "inv-armor", "inv-offhand", "ignore"),
     SIDE_UP(0, 3, 0, "inv-normal", "inv-armor", "inv-offhand", "ignore"),
     SIDE_NORTH(0, 3, 0, "inv-normal", "inv-armor", "inv-offhand", "ignore"),
