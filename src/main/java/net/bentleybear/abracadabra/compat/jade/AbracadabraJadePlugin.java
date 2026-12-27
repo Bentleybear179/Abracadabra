@@ -4,6 +4,8 @@ import java.util.List;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.block.TeleportPadBlock;
+import net.bentleybear.abracadabra.casting.CastingBlock;
+import net.bentleybear.abracadabra.casting.CastingEntity;
 import net.bentleybear.abracadabra.registry.ModEquipment;
 
 import net.minecraft.ChatFormatting;
@@ -14,6 +16,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -32,6 +36,7 @@ import snownee.jade.api.harvest.ToolTypeRegistry;
  *
  * - Jade's harvest icon knows the modium pickaxes: allthemodium, vibranium,
  *   unobtainium, then alloy, each above the one before and netherite.
+ * - Casting Tables and Casting Basins show how full they are and how long they still cool.
  * - Teleport pads show how to use them and where they go (can be turned off in Jade's settings).
  */
 @WailaPlugin
@@ -40,6 +45,7 @@ public final class AbracadabraJadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(TeleportPadTooltip.INSTANCE, TeleportPadBlock.class);
+        registration.registerBlockComponent(CastingTooltip.INSTANCE, CastingBlock.class);
         registration.addHarvestPlugin(AbracadabraJadePlugin::registerPickaxes);
     }
 
@@ -54,6 +60,26 @@ public final class AbracadabraJadePlugin implements IWailaPlugin {
 
     private static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(Abracadabra.MODID, path);
+    }
+
+    private enum CastingTooltip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            if (!(accessor.getBlockEntity() instanceof CastingEntity casting)) return;
+            FluidStack stored = casting.stored();
+            if (stored.isEmpty()) return;
+            tooltip.add(Component.translatable("jade.abracadabra.casting.fluid", stored.getHoverName(), String.format("%,d", stored.getAmount()), String.format("%,d", casting.needed())));
+            if (casting.coolingLeft() > 0) {
+                tooltip.add(Component.translatable("jade.abracadabra.casting.cooling", String.format("%.1f", casting.coolingLeft() / 20.0)).withStyle(ChatFormatting.AQUA));
+            }
+        }
+
+        @Override
+        public Identifier getUid() {
+            return id("casting");
+        }
     }
 
     private enum TeleportPadTooltip implements IBlockComponentProvider {

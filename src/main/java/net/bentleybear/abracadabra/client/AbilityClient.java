@@ -17,6 +17,8 @@ import net.bentleybear.abracadabra.ability.ToggleAbilityPayload;
 import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.gadget.TimeWandItem;
 import net.bentleybear.abracadabra.gadget.WandItem;
+import net.bentleybear.abracadabra.casting.CastingBlock;
+import net.bentleybear.abracadabra.casting.SpoutBlock;
 import net.bentleybear.abracadabra.machine.MachineBlock;
 import net.bentleybear.abracadabra.machine.MachineMenu;
 import net.bentleybear.abracadabra.machine.MachineType;
@@ -169,6 +171,11 @@ public final class AbilityClient {
             tooltip.add(Component.translatable("tooltip.abracadabra.time_fluid", String.format("%,d", TimeWandItem.fluid(stack)), String.format("%,d", TimeWandItem.CAPACITY))
                     .withStyle(ChatFormatting.GREEN));
             tooltip.add(Component.translatable("tooltip.abracadabra.time_wand_hint").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+
+        if (stack.getItem() instanceof BlockItem item && (item.getBlock() instanceof CastingBlock || item.getBlock() instanceof SpoutBlock)) {
+            tooltip.add(Component.translatable(item.getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
             return;
         }
 

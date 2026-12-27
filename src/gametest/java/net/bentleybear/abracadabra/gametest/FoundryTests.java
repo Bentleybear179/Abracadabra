@@ -112,8 +112,14 @@ final class FoundryTests {
     private static final BlockPos TABLE = AT.east().below();
     private static final BlockPos BASIN = AT.west().below();
 
+    /** An open one. */
     private static void spout(GameTestHelper helper, Direction side) {
-        helper.setBlock(AT.relative(side), Casting.SPOUT.get().defaultBlockState().setValue(net.bentleybear.abracadabra.casting.SpoutBlock.FACING, side));
+        helper.setBlock(AT.relative(side), Casting.SPOUT.get().defaultBlockState().setValue(net.bentleybear.abracadabra.casting.SpoutBlock.FACING, side)
+                .setValue(net.bentleybear.abracadabra.casting.SpoutBlock.OPEN, true));
+    }
+
+    private static boolean isOpen(GameTestHelper helper, Direction side) {
+        return helper.getBlockState(AT.relative(side)).getValue(net.bentleybear.abracadabra.casting.SpoutBlock.OPEN);
     }
 
     private static ItemStack result(GameTestHelper helper, BlockPos pos) {
@@ -305,6 +311,7 @@ final class FoundryTests {
             tickCasting(helper, TABLE, 40);
             helper.assertTrue(result(helper, TABLE).is(item("osmium_ingot").getItem()), "made " + result(helper, TABLE));
             click(helper, player, TABLE, ItemStack.EMPTY);
+            spout(helper, Direction.EAST);
             run(helper, foundry, 20);
             layers(helper, iron, 910, osmium, 910, vibranium, 5000);
             // A bucket gets the one at the bottom too, here vibranium and not the rest of the iron.
@@ -367,20 +374,34 @@ final class FoundryTests {
             builder.gameMode.useItemOn(builder, helper.getLevel(), spouts, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).relative(Direction.EAST, 0.5), Direction.EAST, at, false));
             helper.assertTrue(helper.getBlockState(AT.east()).is(Casting.SPOUT.get()), "no spout on the right");
             run(helper, foundry, 20);
+            helper.assertTrue(molten(helper) == 1000 && !isOpen(helper, Direction.EAST), "poured before a click");
+            // A click opens it for one cast.
+            click(helper, builder, AT.east(), ItemStack.EMPTY);
+            run(helper, foundry, 20);
             helper.assertTrue(molten(helper) == 910 && fluid(helper, TABLE) == 90, "table has " + fluid(helper, TABLE));
             tickCasting(helper, TABLE, 40);
             helper.assertTrue(result(helper, TABLE).is(Items.IRON_INGOT), "made " + result(helper, TABLE));
             run(helper, foundry, 20);
-            helper.assertTrue(molten(helper) == 910, "poured over the ingot");
+            helper.assertTrue(molten(helper) == 910 && !isOpen(helper, Direction.EAST), "poured over the ingot, or didn't close");
             ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
             click(helper, player, TABLE, ItemStack.EMPTY);
             helper.assertTrue(result(helper, TABLE).isEmpty() && player.getInventory().contains(new ItemStack(Items.IRON_INGOT)), "not taken");
+            run(helper, foundry, 20);
+            helper.assertTrue(molten(helper) == 910, "poured a second one without a click");
+            // A second click stops it halfway, and a third goes on.
             helper.setBlock(TABLE, Casting.BASIN.get());
+            click(helper, builder, AT.east(), ItemStack.EMPTY);
+            run(helper, foundry, 10);
+            click(helper, builder, AT.east(), ItemStack.EMPTY);
+            run(helper, foundry, 10);
+            helper.assertTrue(molten(helper) == 810 && fluid(helper, TABLE) == 100, "didn't stop: " + fluid(helper, TABLE));
+            click(helper, builder, AT.east(), ItemStack.EMPTY);
             run(helper, foundry, 100);
             helper.assertTrue(molten(helper) == 100, "left " + molten(helper));
             tickCasting(helper, TABLE, 240);
             helper.assertTrue(result(helper, TABLE).is(Items.IRON_BLOCK), "made " + result(helper, TABLE));
             // Both sides at once.
+            spout(helper, Direction.EAST);
             spout(helper, Direction.WEST);
             helper.setBlock(TABLE, Blocks.AIR);
             helper.setBlock(TABLE, Casting.TABLE.get());
@@ -388,6 +409,21 @@ final class FoundryTests {
             fill(helper, AT, FluidResource.of(otherFluid("molten_iron")), 900);
             run(helper, foundry, 9);
             helper.assertTrue(fluid(helper, TABLE) == 90 && fluid(helper, BASIN) == 90 && molten(helper) == 820, "sides have " + fluid(helper, TABLE) + ", " + fluid(helper, BASIN));
+            run(helper, foundry, 1);
+            helper.assertFalse(isOpen(helper, Direction.EAST) || isOpen(helper, Direction.WEST), "didn't close");
+            // With redstone it goes on by itself.
+            helper.setBlock(TABLE, Blocks.AIR);
+            helper.setBlock(TABLE, Casting.TABLE.get());
+            run(helper, foundry, 5);
+            helper.assertTrue(fluid(helper, TABLE) == 0, "poured by itself");
+            helper.setBlock(AT.east().above(), Blocks.REDSTONE_BLOCK);
+            for (int cast = 0; cast < 2; cast++) {
+                run(helper, foundry, 10);
+                helper.assertTrue(fluid(helper, TABLE) == 90, "redstone doesn't pour");
+                tickCasting(helper, TABLE, 40);
+                click(helper, player, TABLE, ItemStack.EMPTY);
+            }
+            helper.assertFalse(isOpen(helper, Direction.EAST), "redstone left it open");
             // They fall off with the Foundry.
             helper.setBlock(AT, Blocks.AIR);
             helper.assertTrue(helper.getBlockState(AT.east()).isAir() && helper.getBlockState(AT.west()).isAir(), "spouts hang in the air");

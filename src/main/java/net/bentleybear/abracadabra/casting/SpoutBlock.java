@@ -5,9 +5,15 @@ import net.bentleybear.abracadabra.machine.MachineType;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
@@ -17,26 +23,37 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+
 import org.jspecify.annotations.Nullable;
 
-/** Goes on the left or right of a Foundry, which pours through it into the Casting Table or Casting Basin under it. */
+/**
+ * Goes on the left or right of a Foundry, which pours through it into the Casting Table or Casting Basin under it. A
+ * right-click opens it for one cast; with a redstone signal it stays open.
+ */
 public class SpoutBlock extends Block {
 
     /** Away from the Foundry. */
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
+    /** Opened by a click. It closes when what is under it is full. */
+    public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+
     SpoutBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(OPEN, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, OPEN);
     }
 
     /** Whether a spout can be on a side of a block. The front of a Foundry has its fire. */
@@ -50,6 +67,30 @@ public class SpoutBlock extends Block {
     public static boolean isAt(BlockGetter level, BlockPos foundry, Direction side) {
         BlockState state = level.getBlockState(foundry.relative(side));
         return state.getBlock() instanceof SpoutBlock && state.getValue(FACING) == side;
+    }
+
+    /** Pours from a Foundry through the spout on a side, if there is one and it is open. */
+    public static void pour(ServerLevel level, BlockPos foundry, Direction side, ResourceHandler<FluidResource> metal, int most) {
+        if (!isAt(level, foundry, side)) return;
+        BlockPos pos = foundry.relative(side);
+        BlockState state = level.getBlockState(pos);
+        boolean open = state.getValue(OPEN);
+        if (!open && !level.hasNeighborSignal(pos) && !level.hasNeighborSignal(foundry)) return;
+        CastingEntity casting = level.getBlockEntity(pos.below()) instanceof CastingEntity entity ? entity : null;
+        boolean poured = casting != null && casting.pour(metal, most, side.getOpposite());
+        // It waits for more metal to melt if there isn't enough.
+        if (open && !poured && (casting == null || !casting.isHalfFull())) level.setBlock(pos, state.setValue(OPEN, false), UPDATE_CLIENTS);
+    }
+
+    /** Another click closes it early. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide()) {
+            boolean open = !state.getValue(OPEN);
+            level.setBlock(pos, state.setValue(OPEN, open), UPDATE_CLIENTS);
+            level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.3F, open ? 0.6F : 0.5F);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override

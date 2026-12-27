@@ -110,15 +110,23 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
         return new Cast(new ItemStack(metal.items().get(form).getFirst()), metal.amount(form), form.time);
     }
 
-    /** Takes what it can of a Foundry's metal in a tick: the one at the bottom, or more of what is in here already. */
-    public void pour(ResourceHandler<FluidResource> from, int most, Direction side) {
+    /** Takes what it can of a Foundry's metal in a tick: the one at the bottom, or more of what is in here already. False if that was nothing. */
+    boolean pour(ResourceHandler<FluidResource> from, int most, Direction side) {
         FluidResource metal = tank.getResource(0).isEmpty() ? from.getResource(0) : tank.getResource(0);
-        if (ResourceHandlerUtil.move(from, tank, metal::equals, most, null) == 0) return;
+        if (ResourceHandlerUtil.move(from, tank, metal::equals, most, null) == 0) return false;
         lastPour = level.getGameTime();
         if (pouring != side) {
             pouring = side;
             changed();
         }
+        return true;
+    }
+
+    /** Has some metal, but not enough. */
+    boolean isHalfFull() {
+        FluidStack stored = stored();
+        Cast cast = stored.isEmpty() ? null : cast(stored.getFluid());
+        return cast != null && stored.getAmount() < cast.amount;
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, CastingEntity casting) {
@@ -239,7 +247,7 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
     }
 
     // --------------------------------------------------
-    // FOR THE RENDERER
+    // FOR THE RENDERER AND JADE
     // --------------------------------------------------
 
     public FluidStack stored() {
@@ -254,6 +262,16 @@ public class CastingEntity extends BaseContainerBlockEntity implements WorldlyCo
     /** How much it has cooled, from 0 to 1. */
     public float cooled() {
         return time == 0 ? 0 : Math.min(1, (float) cooling / time);
+    }
+
+    /** How much it takes for what it makes, in millibuckets. 0 while it is empty. */
+    public int needed() {
+        return amount;
+    }
+
+    /** Ticks until it is done, or 0 if it isn't cooling. */
+    public int coolingLeft() {
+        return cooling == 0 ? 0 : Math.max(0, time - cooling);
     }
 
     public @Nullable Direction pouring() {
