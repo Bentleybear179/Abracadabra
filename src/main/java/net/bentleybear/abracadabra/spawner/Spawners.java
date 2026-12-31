@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -72,14 +74,19 @@ public final class Spawners {
     static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
-        SpawnerModifier modifier = SpawnerModifier.of(stack);
-        if (modifier == null || player.isSpectator() || !player.mayBuild()) return;
+        if (player.isSpectator() || !player.mayBuild()) return;
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
+        if (stack.getItem() instanceof SpawnEggItem) {
+            convertForEgg(level, pos, stack);
+            return;
+        }
+        SpawnerModifier modifier = SpawnerModifier.of(stack);
+        if (modifier == null) return;
         boolean back = player.isSecondaryUseActive();
         BlockEntity entity = level.getBlockEntity(pos);
         // Vanilla's becomes ours with its first change. It has none to take back.
-        boolean convert = entity instanceof SpawnerBlockEntity && level.getBlockState(pos).is(Blocks.SPAWNER) && !back;
+        boolean convert = isVanilla(level, pos) && !back;
         if (!convert && !(entity instanceof ArcaneSpawnerEntity)) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
@@ -95,16 +102,30 @@ public final class Spawners {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.spawner." + (back ? "none" : "most"), modifier.title()));
             return;
         }
-        if (convert) {
-            level.setBlock(pos, BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
-            if (level.getBlockEntity(pos) instanceof ArcaneSpawnerEntity placed) load(placed, spawner, level);
-        }
+        if (convert) place(level, pos, spawner);
         if (!player.hasInfiniteMaterials()) {
             if (back) player.getInventory().placeItemBackInInventory(new ItemStack(modifier.item), Prediction.SERVER_ONLY);
             else stack.shrink(1);
         }
         player.sendOverlayMessage(spawner.changed(modifier));
         level.playSound(null, pos, back ? SoundEvents.ITEM_FRAME_REMOVE_ITEM : SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    /** Turns vanilla's into ours, and the egg then changes the mob in it. Not if the egg is going to do nothing. */
+    private static void convertForEgg(Level level, BlockPos pos, ItemStack egg) {
+        EntityType<?> mob = TypedEntityData.getType(egg);
+        if (level instanceof ServerLevel server && isVanilla(level, pos) && mob != null && mob.canSpawn(level) && server.isSpawnerBlockEnabled()) {
+            place(level, pos, copyOf(level.getBlockEntity(pos)));
+        }
+    }
+
+    private static boolean isVanilla(Level level, BlockPos pos) {
+        return level.getBlockState(pos).is(Blocks.SPAWNER) && level.getBlockEntity(pos) instanceof SpawnerBlockEntity;
+    }
+
+    private static void place(Level level, BlockPos pos, ArcaneSpawnerEntity spawner) {
+        level.setBlock(pos, BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        if (level.getBlockEntity(pos) instanceof ArcaneSpawnerEntity placed) load(placed, spawner, level);
     }
 
     /** One of ours like a vanilla spawner, not in the world yet. */

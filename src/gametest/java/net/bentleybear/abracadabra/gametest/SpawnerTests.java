@@ -134,6 +134,18 @@ final class SpawnerTests {
             helper.assertTrue(helper.getBlockEntity(AT, ArcaneSpawnerEntity.class).number(SpawnerModifier.SPAWN_COUNT) == 7 && player.getMainHandItem().getCount() == 2, "count " + saved);
             helper.succeed();
         });
+        add("spawn_egg_makes_a_vanilla_spawner_ours", helper -> {
+            helper.setBlock(AT, Blocks.SPAWNER);
+            SpawnerBlockEntity vanilla = helper.getBlockEntity(AT, SpawnerBlockEntity.class);
+            net.minecraft.world.item.component.TypedEntityData.of(vanilla.getType(), tag("{SpawnCount:6,SpawnData:{entity:{id:\"minecraft:blaze\"}},SpawnPotentials:[{weight:1,data:{entity:{id:\"minecraft:husk\"}}}]}")).loadInto(vanilla, helper.getLevel().registryAccess());
+            ItemStack egg = new ItemStack(Items.PIG_SPAWN_EGG, 2);
+            click(helper, survivor(helper), egg, false, 1);
+            helper.assertBlockPresent(Spawners.BLOCK.get(), AT);
+            CompoundTag saved = saved(helper);
+            helper.assertTrue(mob(saved).equals("minecraft:pig") && saved.getListOrEmpty("SpawnPotentials").isEmpty() && saved.getIntOr("SpawnCount", 0) == 6 && egg.getCount() == 1, "holds " + saved);
+            helper.assertTrue(mobs(helper, net.minecraft.world.entity.animal.pig.Pig.class).isEmpty(), "spawned a pig too");
+            helper.succeed();
+        });
         add("spawner_steps_forth_and_back", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             ServerPlayer player = survivor(helper);
