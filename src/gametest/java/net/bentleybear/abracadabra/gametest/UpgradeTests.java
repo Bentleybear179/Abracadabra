@@ -55,6 +55,22 @@ final class UpgradeTests {
     }
 
     static void register() {
+        add("charged_gem_gear_stays_in_hand", helper -> {
+            // The hand is down for as long as this is true, and it asks again each tick.
+            for (String name : new String[]{"sapphire_pickaxe", "ruby_sword", "peridot_axe"}) {
+                ItemStack held = gear(name, Ability.FE_POWER);
+                held.set(Gadgets.WAND_POWER.get(), 1000);
+                ItemStack used = held.copy();
+                used.set(Gadgets.WAND_POWER.get(), 999);
+                ItemStack other = held.copy();
+                other.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Other"));
+                helper.assertFalse(held.getItem().shouldCauseReequipAnimation(held, held, false), name + " is never raised");
+                helper.assertFalse(held.getItem().shouldCauseReequipAnimation(held, used, false), name + " bobs when it is used");
+                helper.assertTrue(held.getItem().shouldCauseReequipAnimation(held, used, true), name + " isn't raised from another slot");
+                helper.assertTrue(held.getItem().shouldCauseReequipAnimation(held, other, false), name + " doesn't change to another one");
+            }
+            helper.succeed();
+        });
         add("smithing_keeps_own_templates", helper -> {
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
             // The template, what it upgrades with what, and the result. The game's own template is still used up.

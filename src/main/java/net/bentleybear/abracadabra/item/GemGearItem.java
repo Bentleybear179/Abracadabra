@@ -166,7 +166,8 @@ public class GemGearItem extends Item {
     /** Don't bob or start over on a block when the power changes. */
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return super.shouldCauseReequipAnimation(withoutPower(oldStack), withoutPower(newStack), slotChanged);
+        // Not super's, which asks whether it is the very same stack. Copies never are, so the hand would stay down.
+        return slotChanged || !ItemStack.matches(withoutPower(oldStack), withoutPower(newStack));
     }
 
     @Override
