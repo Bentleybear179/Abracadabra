@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "b": "#c:ingots/gold",
-    "i": "minecraft:stick"
+    "b": "#c:gems/diamond",
+    "c": "#c:ingots/gold",
+    "i": "#c:rods/gold"
   },
   "pattern": [
-    "  b",
-    " i ",
+    " cb",
+    " ic",
     "i  "
   ],
   "result": {

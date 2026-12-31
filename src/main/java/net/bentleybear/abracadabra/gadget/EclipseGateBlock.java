@@ -16,7 +16,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jspecify.annotations.Nullable;
 
-/** A block opened by the Eclipsegate Wand: nothing there, apart from a tiny speck (WandClient), until the real one returns. */
+/** A block opened by the Vibranium Wand: nothing there, apart from a tiny speck (WandClient), until the real one returns. */
 public class EclipseGateBlock extends Block implements EntityBlock {
 
     public EclipseGateBlock(Properties properties) {

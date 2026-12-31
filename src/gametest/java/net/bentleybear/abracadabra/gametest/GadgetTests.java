@@ -44,7 +44,30 @@ final class GadgetTests {
     private GadgetTests() {
     }
 
+    private static ItemStack item(String id) {
+        var key = net.minecraft.resources.Identifier.parse(id.contains(":") ? id : "abracadabra:" + id);
+        return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(key).orElseThrow(() -> new IllegalArgumentException(id)));
+    }
+
     static void register() {
+        add("wands_are_crafted_with_rods", helper -> {
+            // Each line is a wand and then its grid.
+            String[][] recipes = {
+                    {"blazejet_wand", "", "minecraft:gold_ingot", "minecraft:diamond", "", "gold_rod", "minecraft:gold_ingot", "gold_rod", "", ""},
+                    {"voidshift_wand", "", "", "allthemodium_ingot", "", "blazejet_wand", "", "allthemodium_rod", "", ""},
+                    {"eclipsegate_wand", "", "", "vibranium_ingot", "", "voidshift_wand", "", "vibranium_rod", "", ""},
+                    {"polymorphic_wand", "", "", "allthemodium_ingot", "", "minecraft:gold_ingot", "", "gold_rod", "", ""},
+                    {"time_wand", "", "allthemodium_ingot", "time_crystal", "", "gold_rod", "allthemodium_ingot", "gold_rod", "", ""},
+            };
+            for (String[] recipe : recipes) {
+                java.util.List<ItemStack> grid = new java.util.ArrayList<>();
+                for (int slot = 1; slot < recipe.length; slot++) grid.add(recipe[slot].isEmpty() ? ItemStack.EMPTY : item(recipe[slot]));
+                var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
+                var found = helper.getLevel().getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, helper.getLevel());
+                helper.assertTrue(found.isPresent() && found.get().value().assemble(input).is(item(recipe[0]).getItem()), recipe[0] + " is " + found);
+            }
+            helper.succeed();
+        });
         add("time_wand_speeds_up_furnace", helper -> {
             BlockPos pos = new BlockPos(5, 1, 5);
             helper.setBlock(pos, Blocks.FURNACE);

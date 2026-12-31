@@ -41,7 +41,7 @@ import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
 
 /**
  * The wands and gadgets from Just Dire Things. That mod runs them on energy and special fluids;
- * here the Time Wand is charged with Time Crystals. The Voidshift and Eclipsegate Wands use power too, from a generator.
+ * here the Time Wand is charged with Time Crystals. The Allthemodium and Vibranium Wands use power too, from a generator.
  */
 public final class Gadgets {
 
@@ -61,7 +61,7 @@ public final class Gadgets {
             COMPONENTS.registerComponentType("time_charge",
                     builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
-    /** Power in a Voidshift or Eclipsegate Wand. */
+    /** Power in an Allthemodium or Vibranium Wand. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WAND_POWER =
             COMPONENTS.registerComponentType("wand_power",
                     builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -113,7 +113,7 @@ public final class Gadgets {
     public static final DeferredItem<DeathRecallTotemItem> TOTEM_OF_DEATH_RECALL =
             ModItems.ITEMS.registerItem("totem_of_death_recall", DeathRecallTotemItem::new, properties -> properties.stacksTo(1));
 
-    /** Stands in for blocks the Eclipsegate Wand opened. Has no item. */
+    /** Stands in for blocks the Vibranium Wand opened. Has no item. */
     public static final DeferredBlock<EclipseGateBlock> ECLIPSE_GATE = ModBlocks.BLOCKS.registerBlock("eclipse_gate", EclipseGateBlock::new,
             () -> BlockBehaviour.Properties.of().noCollision().noOcclusion().noLootTable().strength(-1.0F, 3600000.0F)
                     .pushReaction(PushReaction.IMMOVEABLE).isValidSpawn((state, level, pos, type) -> false));
@@ -139,7 +139,7 @@ public final class Gadgets {
 
     /** Blocks the Time Wand can't speed up. */
     public static final TagKey<Block> TIME_WAND_DENY = TagKey.create(Registries.BLOCK, id("time_wand_deny"));
-    /** Blocks the Eclipsegate Wand can't open. */
+    /** Blocks the Vibranium Wand can't open. */
     public static final TagKey<Block> ECLIPSE_GATE_DENY = TagKey.create(Registries.BLOCK, id("eclipse_gate_deny"));
     /** Mobs the Creature Catcher can't pick up. */
     public static final TagKey<EntityType<?>> CREATURE_CATCHER_DENY = TagKey.create(Registries.ENTITY_TYPE, id("creature_catcher_deny"));

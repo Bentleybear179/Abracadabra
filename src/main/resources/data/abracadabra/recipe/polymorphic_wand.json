@@ -3,13 +3,13 @@
   "category": "equipment",
   "key": {
     "a": "#c:ingots/gold",
-    "d": "#c:ingots/allthemodium"
-
+    "d": "#c:ingots/allthemodium",
+    "r": "#c:rods/gold"
   },
   "pattern": [
     "  d",
     " a ",
-    "a  "
+    "r  "
   ],
   "result": {
     "id": "abracadabra:polymorphic_wand"

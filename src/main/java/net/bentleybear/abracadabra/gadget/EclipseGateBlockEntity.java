@@ -9,7 +9,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 
-/** Remembers the block an Eclipsegate Wand took away and puts it back. */
+/** Remembers the block a Vibranium Wand took away and puts it back. */
 public class EclipseGateBlockEntity extends BlockEntity {
 
     private static final int OPEN_TICKS = 100;
