@@ -21,6 +21,7 @@ import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.TypedEntityData;
@@ -97,13 +98,14 @@ public final class Spawners {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.spawner.min_first"));
             return;
         }
-        if (!spawner.step(modifier, back)) {
+        Item item = spawner.step(modifier, stack.getItem(), back);
+        if (item == null) {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.spawner." + (back ? "none" : "most"), modifier.title()));
             return;
         }
         if (convert) place(level, pos, spawner);
         if (!player.hasInfiniteMaterials()) {
-            if (back) player.getInventory().placeItemBackInInventory(new ItemStack(modifier.item), Prediction.SERVER_ONLY);
+            if (back) player.getInventory().placeItemBackInInventory(new ItemStack(item), Prediction.SERVER_ONLY);
             else stack.shrink(1);
         }
         player.sendOverlayMessage(spawner.changed(modifier));

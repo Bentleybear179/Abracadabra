@@ -1,6 +1,8 @@
 package net.bentleybear.abracadabra.spawner;
 
 import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import com.mojang.datafixers.util.Either;
@@ -9,6 +11,7 @@ import net.bentleybear.abracadabra.Abracadabra;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -22,6 +25,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.BaseSpawner;
 import net.minecraft.world.level.Level;
@@ -47,6 +51,8 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
     static @Nullable ArcaneSpawnerEntity working;
 
     private final int[] steps = new int[SpawnerModifier.values().length];
+    /** What turned the switches on. */
+    private final Map<SpawnerModifier, Item> items = new EnumMap<>(SpawnerModifier.class);
     private final Logic spawner = new Logic();
 
     public ArcaneSpawnerEntity(BlockPos pos, BlockState state) {
@@ -95,8 +101,11 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
                 if (modifier.key != null) base[modifier.ordinal()] = input.getIntOr(modifier.key, modifier.defaultBase);
             }
             ValueInput saved = input.childOrEmpty(SpawnerModifier.STEPS);
+            ValueInput savedItems = input.childOrEmpty(SpawnerModifier.ITEMS);
+            items.clear();
             for (SpawnerModifier modifier : SpawnerModifier.values()) {
                 steps[modifier.ordinal()] = Math.clamp(saved.getIntOr(modifier.id(), 0), 0, modifier.maxSteps);
+                savedItems.read(modifier.id(), BuiltInRegistries.ITEM.byNameCodec()).ifPresent(item -> items.put(modifier, item));
             }
             apply();
         }
@@ -112,6 +121,9 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
             for (SpawnerModifier modifier : SpawnerModifier.values()) {
                 if (steps(modifier) > 0) saved.putInt(modifier.id(), steps(modifier));
             }
+            if (items.isEmpty()) return;
+            ValueOutput savedItems = output.child(SpawnerModifier.ITEMS);
+            items.forEach((modifier, item) -> savedItems.store(modifier.id(), BuiltInRegistries.ITEM.byNameCodec(), item));
         }
 
         /** Both sides ask this before they do anything. */
@@ -165,23 +177,28 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
         return modifier.changed(spawner.base[modifier.ordinal()], steps(modifier));
     }
 
-    /** All its numbers, and the switches that are on. */
+    /** All its numbers and switches. */
     public void describe(Consumer<Component> lines) {
-        for (SpawnerModifier modifier : SpawnerModifier.values()) {
-            if (has(modifier) || !modifier.isSwitch()) lines.accept(modifier.line(spawner.base[modifier.ordinal()], steps(modifier)));
-        }
+        for (SpawnerModifier modifier : SpawnerModifier.values()) lines.accept(modifier.line(spawner.base[modifier.ordinal()], steps(modifier)));
     }
 
-    /** Adds a step or takes one back. False if there are no more. */
-    boolean step(SpawnerModifier modifier, boolean back) {
+    /** Adds a step with an item, or takes one back. The item used or to return, or null if there are no more steps. */
+    @Nullable Item step(SpawnerModifier modifier, Item with, boolean back) {
         int next = steps(modifier) + (back ? -1 : 1);
-        if (next < 0 || next > modifier.maxSteps) return false;
+        if (next < 0 || next > modifier.maxSteps) return null;
         steps[modifier.ordinal()] = next;
+        Item used = with;
+        if (back) {
+            Item kept = items.remove(modifier);
+            used = kept == null ? modifier.item : kept;
+        } else if (modifier.isSwitch() && with != modifier.item) {
+            items.put(modifier, with);
+        }
         spawner.apply();
         spawner.hurry();
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        return true;
+        return used;
     }
 
     /** Changes a mob before it is in the world. */

@@ -176,6 +176,24 @@ final class SpawnerTests {
             }
             helper.succeed();
         });
+        add("spawner_returns_the_item_it_took", helper -> {
+            ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
+            ServerPlayer player = survivor(helper);
+            click(helper, player, new ItemStack(Items.NETHER_STAR), false, 1);
+            helper.assertTrue(spawner.has(SpawnerModifier.IGNORE_CONDITIONS) && player.getMainHandItem().isEmpty(), "no star");
+            // It knows after it is moved, and a conduit doesn't become a star or the other way round.
+            ItemStack item = drops(helper, new ItemStack(Items.WOODEN_PICKAXE)).getFirst();
+            helper.setBlock(AT, Blocks.AIR);
+            spawner = spawner(helper, null);
+            item.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA).loadInto(spawner, helper.getLevel().registryAccess());
+            click(helper, player, new ItemStack(Items.CONDUIT), true, 1);
+            helper.assertTrue(player.getInventory().countItem(Items.NETHER_STAR) == 1 && player.getInventory().countItem(Items.CONDUIT) == 1, "kept the star");
+            player.getInventory().clearContent();
+            click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
+            click(helper, player, new ItemStack(Items.NETHER_STAR), true, 1);
+            helper.assertTrue(player.getInventory().countItem(Items.NETHER_STAR) == 1 && player.getInventory().countItem(Items.CONDUIT) == 1, "kept the conduit");
+            helper.succeed();
+        });
         add("spawner_mob_changes_with_an_egg", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             ServerPlayer player = survivor(helper);

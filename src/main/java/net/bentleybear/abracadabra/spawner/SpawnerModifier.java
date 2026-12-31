@@ -9,6 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -43,8 +44,10 @@ public enum SpawnerModifier {
 
     /** The steps of each modifier are saved in here, by {@link #id}. */
     static final String STEPS = "Modifiers";
+    /** And in here which item turned a switch on, if it isn't {@link #item}. */
+    static final String ITEMS = "ModifierItems";
 
-    /** What a step taken back returns. */
+    /** What a step taken back returns. A switch returns what turned it on, as some take a choice of items. */
     public final Item item;
     public final int maxSteps;
     /** What vanilla's spawner saves the number as, or null if it has no such number. */
@@ -103,9 +106,11 @@ public enum SpawnerModifier {
         };
     }
 
-    /** "Spawn Count: 6", or just "Silent" for a switch. */
+    /** "Spawn Count: 6", or just "Silent" for a switch. Red if it is off, and so is echoing without any. */
     Component line(int base, int steps) {
-        return isSwitch() ? title().copy().withStyle(ChatFormatting.DARK_GREEN) : labelled(valueText(value(base, steps)));
+        if (isSwitch()) return title().copy().withStyle(steps > 0 ? ChatFormatting.DARK_GREEN : ChatFormatting.RED);
+        MutableComponent line = labelled(valueText(value(base, steps)));
+        return this == ECHOING && steps == 0 ? line.withStyle(ChatFormatting.RED) : line;
     }
 
     /** For the player who just changed it: a switch tells whether it is on now. */
@@ -113,7 +118,7 @@ public enum SpawnerModifier {
         return isSwitch() ? labelled(Component.translatable("spawner_modifier.abracadabra." + (steps > 0 ? "on" : "off"))) : line(base, steps);
     }
 
-    private Component labelled(Component value) {
+    private MutableComponent labelled(Component value) {
         return Component.translatable("spawner_modifier.abracadabra.line", title(), value.copy().withStyle(ChatFormatting.GRAY)).withStyle(ChatFormatting.GREEN);
     }
 
