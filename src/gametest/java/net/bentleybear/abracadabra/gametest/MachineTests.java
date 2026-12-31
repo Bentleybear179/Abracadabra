@@ -682,23 +682,10 @@ final class MachineTests {
             helper.assertTrue(recipes.size() == 2, "recipes: " + recipes);
             helper.succeed();
         });
-        // The ones for what only GeOre has; the others are for the Casting Basin. Their mod isn't here, so this only tries the fluids.
-        add("forger_recipes_of_other_mods_use_lava", helper -> {
-            var server = helper.getLevel().getServer();
-            var ops = server.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
-            var files = server.getResourceManager().listResources("recipe/compat", id -> id.getPath().contains("/forging/"));
-            helper.assertTrue(files.size() == 4, "found " + files.size());
-            files.forEach((id, file) -> {
-                com.google.gson.JsonElement json;
-                try (var reader = file.openAsReader()) {
-                    json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject().get("fluid");
-                } catch (java.io.IOException exception) {
-                    throw new java.io.UncheckedIOException(exception);
-                }
-                var fluid = net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient.CODEC.parse(ops, json).getOrThrow();
-                var lava = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000);
-                helper.assertTrue(fluid.amount() == 1000 && fluid.test(lava), id + " takes " + json);
-            });
+        // GeOre's and AE2's budding blocks are for the Casting Basin.
+        add("forger_has_no_recipes_of_other_mods", helper -> {
+            var files = helper.getLevel().getServer().getResourceManager().listResources("recipe/compat", id -> id.getPath().contains("/forging/"));
+            helper.assertTrue(files.isEmpty(), "found " + files.keySet());
             helper.succeed();
         });
         add("fluid_slot_empties_and_fills_buckets", helper -> {

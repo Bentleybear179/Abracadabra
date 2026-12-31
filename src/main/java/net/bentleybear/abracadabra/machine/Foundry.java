@@ -71,7 +71,9 @@ public final class Foundry {
      */
     private static final Map<String, Integer> GEMS = Map.ofEntries(Map.entry("diamond", 9), Map.entry("emerald", 9), Map.entry("lapis", 9), Map.entry("redstone", 9),
             Map.entry("coal", 9), Map.entry("ruby", 9), Map.entry("sapphire", 9), Map.entry("quartz", 4), Map.entry("glowstone", 4), Map.entry("certus_quartz", 4), Map.entry("debris", 1),
-            Map.entry("amethyst", 4), Map.entry("echo", 9));
+            Map.entry("amethyst", 4), Map.entry("echo", 9), Map.entry("topaz", 4), Map.entry("monazite", 4), Map.entry("uraninite", 4), Map.entry("tungsten", 4));
+    /** GeOre only has shards of it, but with another mod's ingots it is a metal. */
+    private static final String TUNGSTEN = "tungsten";
     /** In millibuckets. */
     private static final int GEM = 100;
 
@@ -115,13 +117,16 @@ public final class Foundry {
         }
     }
 
-    /** A metal or gem with its molten fluids and its items. The first of each is what gets made. */
-    public record Metal(String name, List<Fluid> fluids, Map<Form, List<Item>> items) {
+    /**
+     * A metal or gem with its molten fluids and its items. The first of each is what gets made.
+     *
+     * @param inBlock how many of a gem are in a block, or 0 for a metal
+     */
+    public record Metal(String name, int inBlock, List<Fluid> fluids, Map<Form, List<Item>> items) {
 
         /** How much a shape of it is, in millibuckets. */
         public int amount(Form form) {
-            Integer inBlock = GEMS.get(name);
-            if (inBlock == null) return form.amount;
+            if (!isGem()) return form.amount;
             return switch (form) {
                 case BLOCK -> GEM * inBlock;
                 case ROD -> GEM / 2;
@@ -137,7 +142,7 @@ public final class Foundry {
 
         /** Or anything else that isn't metal. */
         public boolean isGem() {
-            return GEMS.containsKey(name);
+            return inBlock > 0;
         }
     }
 
@@ -184,21 +189,18 @@ public final class Foundry {
         Map<Fluid, Metal> byFluid = new HashMap<>();
         Map<Item, Melting> byItem = new HashMap<>();
         fluids.forEach((name, molten) -> {
+            int inBlock = name.equals(TUNGSTEN) && !tagged(Identifier.fromNamespaceAndPath("c", Form.INGOT.tag + name)).isEmpty() ? 0 : GEMS.getOrDefault(name, 0);
             Map<Form, List<Item>> items = new EnumMap<>(Form.class);
             for (Form form : Form.values()) {
-                List<Item> tagged = new ArrayList<>();
-                Identifier tag = GEMS.containsKey(name) ? gemTag(name, form) : Identifier.tryBuild("c", form.tag + name);
-                if (tag != null) BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, tag)).forEach(item -> {
-                    // Redstone is the gem and the dust.
-                    if (items.values().stream().noneMatch(list -> list.contains(item.value()))) tagged.add(item.value());
-                });
-                tagged.sort(Comparator.comparing(item -> order(BuiltInRegistries.ITEM.getKey(item))));
-                items.put(form, List.copyOf(tagged));
+                Identifier tag = inBlock > 0 ? gemTag(name, form) : Identifier.tryBuild("c", form.tag + name);
+                // Redstone is the gem and the dust.
+                items.put(form, tag == null ? List.of() : tagged(tag).stream().filter(item -> items.values().stream().noneMatch(list -> list.contains(item)))
+                        .sorted(Comparator.comparing(item -> order(BuiltInRegistries.ITEM.getKey(item)))).toList());
             }
             // Glass and the like have no ingots, and other amounts.
             if (items.get(Form.INGOT).isEmpty()) return;
             molten.sort(Comparator.comparing(fluid -> order(BuiltInRegistries.FLUID.getKey(fluid))));
-            Metal metal = new Metal(name, List.copyOf(molten), items);
+            Metal metal = new Metal(name, inBlock, List.copyOf(molten), items);
             metals.add(metal);
             for (Fluid fluid : molten) byFluid.put(fluid, metal);
             items.forEach((form, list) -> {
@@ -206,6 +208,12 @@ public final class Foundry {
             });
         });
         return new Found(List.copyOf(metals), byFluid, byItem);
+    }
+
+    private static List<Item> tagged(Identifier tag) {
+        List<Item> items = new ArrayList<>();
+        BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, tag)).forEach(item -> items.add(item.value()));
+        return items;
     }
 
     /** If several mods have the same thing: the game's own first, then this mod's, then by id. */

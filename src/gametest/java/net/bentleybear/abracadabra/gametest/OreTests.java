@@ -6,6 +6,9 @@ import java.util.HashMap;
 import java.util.List;
 
 import net.bentleybear.abracadabra.worldgen.OreGeneration;
+import net.minecraft.resources.Identifier;
+import net.bentleybear.abracadabra.worldgen.OreType;
+import net.bentleybear.abracadabra.Abracadabra;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -57,6 +60,12 @@ final class OreTests {
         helper.assertTrue(most.veinSize() > 13 && most.veinSize() < 17, "A vein is about 15 blocks, not " + most.veinSize());
         for (int y = 0; y < most.blocks().length; y++) {
             helper.assertTrue(y + most.minY() < 140 || most.blocks()[y] == 0, "There is no quartz above the Nether's roof");
+        }
+        List<OreType> types = OreType.of(quartz);
+        helper.assertTrue(types.size() == 1 && types.getFirst().name().equals("quartz") && types.getFirst().places().equals(quartz), "Both are on one page: " + types);
+        for (String ore : List.of("tin_ore", "deepslate_tin_ore", "nether_tin_ore", "end_tin_ore", "other_tin_ore")) {
+            String name = OreType.name(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, ore)));
+            helper.assertTrue(name.equals("tin"), ore + " is on the page of " + name);
         }
         OreGeneration tin = pages(helper, "abracadabra:nether_tin_ore").getFirst();
         helper.assertTrue(tin.ores().size() == 1, "Only the netherrack ore is in the Nether");

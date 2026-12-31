@@ -1,5 +1,7 @@
 package net.bentleybear.abracadabra.gametest;
 
+import java.util.List;
+
 import static net.bentleybear.abracadabra.gametest.GameTests.add;
 import static net.bentleybear.abracadabra.gametest.MachineTests.fill;
 import static net.bentleybear.abracadabra.gametest.MachineTests.fluid;
@@ -48,6 +50,9 @@ final class FoundryTests {
     }
 
     private static final BlockPos AT = new BlockPos(5, 2, 5);
+
+    /** The molten fluids of this mod that are only for items of other mods. */
+    private static final List<String> OTHER_MODS = List.of("molten_certus_quartz", "molten_topaz", "molten_monazite", "molten_uraninite", "molten_tungsten");
 
     /** Stands in for another mod's molten metals. Only on the test server, so they aren't in the game when it's run to play. */
     @SubscribeEvent
@@ -256,9 +261,10 @@ final class FoundryTests {
             }
             // The tags other mods look for.
             for (ModFluids.Definition fluid : ModFluids.ALL) {
-                // Certus quartz is from AE2, which isn't here.
-                if (!fluid.name().startsWith("molten_") || fluid == ModFluids.MOLTEN_CERTUS_QUARTZ) continue;
+                if (!fluid.name().startsWith("molten_")) continue;
                 helper.assertTrue(fluid.fluid().get().defaultFluidState().is(net.minecraft.tags.TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", fluid.name()))), "no tag on " + fluid.name());
+                // What melts into these is from AE2 and GeOre, which usually aren't here.
+                if (OTHER_MODS.contains(fluid.name()) && Foundry.metal(fluid.fluid().get()) == null) continue;
                 helper.assertTrue(Foundry.metal(fluid.fluid().get()) != null, "Foundry doesn't know " + fluid.name());
                 var items = Foundry.metal(fluid.fluid().get()).items();
                 helper.assertFalse(items.get(Foundry.Form.INGOT).isEmpty() || items.get(Foundry.Form.BLOCK).isEmpty() && fluid != ModFluids.MOLTEN_ECHO, "nothing to cast from " + fluid.name());
@@ -279,6 +285,37 @@ final class FoundryTests {
             helper.assertTrue(result(helper, TABLE).is(Items.NETHERITE_SCRAP) && result(helper, BASIN).is(Items.ANCIENT_DEBRIS), "debris cast " + result(helper, TABLE) + ", " + result(helper, BASIN));
             helper.succeed();
         });
+        // Only does something with GeOre in run/mods.
+        add("geore_shards_make_budding_blocks", helper -> {
+            if (!net.neoforged.fml.ModList.get().isLoaded("geore")) {
+                helper.succeed();
+                return;
+            }
+            helper.setBlock(BASIN, Casting.BASIN.get());
+            helper.setBlock(TABLE, table(CastShape.BLANK));
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            for (String name : List.of("topaz", "monazite", "uraninite", "tungsten")) {
+                Item shard = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("geore", name + "_shard"));
+                Item block = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("geore", name + "_block"));
+                MachineBlockEntity foundry = hotFoundry(helper);
+                foundry.setItem(0, new ItemStack(shard));
+                foundry.setItem(1, new ItemStack(block));
+                run(helper, foundry, 240);
+                Fluid fluid = tanks(helper).getResource(1).getFluid();
+                helper.assertTrue(foundry.isEmpty() && molten(helper) == 500 && fluid == BuiltInRegistries.FLUID.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, "molten_" + name)), name + " made " + molten(helper));
+                fill(helper, TABLE, FluidResource.of(fluid), 100);
+                tickCasting(helper, TABLE, 40);
+                helper.assertTrue(result(helper, TABLE).is(shard), name + " cast " + result(helper, TABLE));
+                click(helper, player, TABLE, ItemStack.EMPTY);
+                click(helper, player, BASIN, name.equals("tungsten") ? new ItemStack(Items.SAND) : item("sand_1x"));
+                fill(helper, BASIN, FluidResource.of(fluid), 900);
+                tickCasting(helper, BASIN, 240);
+                helper.assertTrue(result(helper, BASIN).is(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("geore", "budding_" + name))), name + " made " + result(helper, BASIN));
+                click(helper, player, BASIN, ItemStack.EMPTY);
+                helper.setBlock(AT, Blocks.AIR);
+            }
+            helper.succeed();
+        });
         // GeOre and AE2 aren't here, so their recipes don't load. This reads them with something else as the result.
         add("casting_recipes_for_other_mods", helper -> {
             var level = helper.getLevel();
@@ -291,15 +328,14 @@ final class FoundryTests {
                     json.getAsJsonObject("result").addProperty("id", "minecraft:stone");
                     if (json.get("ingredient").getAsString().startsWith("ae2:")) json.addProperty("ingredient", "minecraft:stone");
                     var recipe = net.bentleybear.abracadabra.casting.CastingRecipe.CODEC.codec().parse(ops, json).getOrThrow();
-                    // Nobody here has molten tungsten, and certus quartz needs AE2.
                     String metal = json.get("metal").getAsString();
-                    helper.assertTrue(!recipe.fluids().isEmpty() || metal.equals("tungsten") || metal.equals("certus_quartz"), "nothing to pour for " + name);
+                    helper.assertTrue(!recipe.fluids().isEmpty() || OTHER_MODS.contains("molten_" + metal), "nothing to pour for " + name);
                 } catch (java.io.IOException e) {
                     throw new java.io.UncheckedIOException(e);
                 }
                 found++;
             }
-            helper.assertTrue(found == 29, "found " + found);
+            helper.assertTrue(found == 32, "found " + found);
             helper.succeed();
         });
         add("foundry_pours_the_bottom_metal", helper -> {

@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.worldgen.OreGeneration;
+import net.bentleybear.abracadabra.worldgen.OreType;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -19,14 +20,14 @@ public final class OreGenerations {
     private OreGenerations() {
     }
 
-    public static volatile List<OreGeneration> all = List.of();
+    public static volatile List<OreType> all = List.of();
 
     @SubscribeEvent
     static void onServerStarted(ServerStartedEvent event) {
         if (!ModList.get().isLoaded("jei")) return;
         long start = System.nanoTime();
         try {
-            all = OreGeneration.of(event.getServer());
+            all = OreType.of(OreGeneration.of(event.getServer()));
             Abracadabra.LOGGER.info("Worked out {} ore generation pages in {} ms", all.size(), (System.nanoTime() - start) / 1_000_000);
         } catch (RuntimeException e) {
             // Another mod's world generation can hold surprises, and these pages aren't worth a world that doesn't open.

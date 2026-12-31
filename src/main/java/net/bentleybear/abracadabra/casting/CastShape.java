@@ -4,6 +4,7 @@ import java.util.Locale;
 
 import net.bentleybear.abracadabra.machine.Foundry;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 
@@ -20,6 +21,7 @@ public enum CastShape implements StringRepresentable {
     GEAR(Foundry.Form.GEAR),
     /** For what isn't metal, which has gems or dust as its {@link Foundry.Form#INGOT}, unless it has a cast of its own. */
     GEM(Foundry.Form.INGOT),
+    /** Amethyst shards, and GeOre's, which look the same. */
     AMETHYST(Foundry.Form.INGOT),
     ECHO(Foundry.Form.INGOT),
     /** Netherite scrap. */
@@ -42,8 +44,12 @@ public enum CastShape implements StringRepresentable {
             case "amethyst" -> AMETHYST;
             case "echo" -> ECHO;
             case "debris" -> SCRAP;
-            default -> metal.isGem() ? GEM : INGOT;
+            default -> !metal.isGem() ? INGOT : isShard(metal) ? AMETHYST : GEM;
         };
+    }
+
+    private static boolean isShard(Foundry.Metal metal) {
+        return BuiltInRegistries.ITEM.getKey(metal.items().get(Foundry.Form.INGOT).getFirst()).getPath().endsWith("_shard");
     }
 
     public Component description() {

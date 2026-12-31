@@ -20,6 +20,7 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.api.runtime.IRecipesGui;
 
 import net.bentleybear.abracadabra.Abracadabra;
@@ -40,7 +41,7 @@ import net.bentleybear.abracadabra.machine.ForgingRecipe;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.worldgen.ArchaeologyLoot;
-import net.bentleybear.abracadabra.worldgen.OreGeneration;
+import net.bentleybear.abracadabra.worldgen.OreType;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.BrushItem;
@@ -66,8 +67,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     private static final IRecipeType<CastingCategory.Cast> BASIN = IRecipeType.create(Abracadabra.MODID, "casting_basin", CastingCategory.Cast.class);
     private static final IRecipeType<ArchaeologyLoot> ARCHAEOLOGY =
             IRecipeType.create(Abracadabra.MODID, "archaeology", ArchaeologyLoot.class);
-    private static final IRecipeType<OreGeneration> ORE_GENERATION =
-            IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
+    private static final IRecipeType<OreType> ORE_GENERATION =
+            IRecipeType.create(Abracadabra.MODID, "ore_generation", OreType.class);
 
     @Override
     public Identifier getPluginUid() {
@@ -144,6 +145,17 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         registration.addRecipeTransferHandler(new FurnaceTransfer<>(helper, SMOKING_GENERATOR, Use.GENERATOR, Augment.SMOKING));
     }
 
+    /** JEI's own areas only take a left-click, which the Foundry's tank uses to choose what pours next. */
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime runtime) {
+        MachineScreen.foundryRecipes = () -> runtime.getRecipesGui().showTypes(List.of(MELTING, TABLE, BASIN));
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        MachineScreen.foundryRecipes = null;
+    }
+
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGuiContainerHandler(MachineScreen.class, new IGuiContainerHandler<>() {
@@ -151,7 +163,6 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
             public Collection<IGuiClickableArea> getGuiClickableAreas(MachineScreen screen, double mouseX, double mouseY) {
                 return switch (screen.getMenu().type) {
                     case FORGER -> List.of(new Area(screen.recipesArea(), false, List.of(FORGING.get())));
-                    case FOUNDRY -> List.of(new Area(screen.recipesArea(), false, List.of(MELTING, TABLE, BASIN)));
                     default -> List.of();
                 };
             }
