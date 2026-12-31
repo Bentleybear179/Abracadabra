@@ -28,7 +28,7 @@ public final class OreGenerations {
         long start = System.nanoTime();
         try {
             all = OreType.of(OreGeneration.of(event.getServer()));
-            Abracadabra.LOGGER.info("Worked out {} ore generation pages in {} ms", all.size(), (System.nanoTime() - start) / 1_000_000);
+            Abracadabra.LOGGER.info("Worked out where {} kinds of ore generate in {} ms", all.size(), (System.nanoTime() - start) / 1_000_000);
         } catch (RuntimeException e) {
             // Another mod's world generation can hold surprises, and these pages aren't worth a world that doesn't open.
             Abracadabra.LOGGER.error("Couldn't work out where ores generate", e);

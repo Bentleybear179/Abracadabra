@@ -15,6 +15,7 @@ import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.recipe.IFocusFactory;
 import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
@@ -29,7 +30,6 @@ import net.bentleybear.abracadabra.casting.Casting;
 import net.bentleybear.abracadabra.client.ForgerRecipes;
 import net.bentleybear.abracadabra.client.FurnaceScreen;
 import net.bentleybear.abracadabra.client.MachineScreen;
-import net.bentleybear.abracadabra.client.OreGenerations;
 import net.bentleybear.abracadabra.compat.jei.FurnaceTransfer.Use;
 import net.bentleybear.abracadabra.furnace.Augment;
 import net.bentleybear.abracadabra.furnace.FurnaceMenu;
@@ -41,7 +41,7 @@ import net.bentleybear.abracadabra.machine.ForgingRecipe;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.worldgen.ArchaeologyLoot;
-import net.bentleybear.abracadabra.worldgen.OreType;
+import net.bentleybear.abracadabra.worldgen.OreGeneration;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.BrushItem;
@@ -67,8 +67,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     private static final IRecipeType<CastingCategory.Cast> BASIN = IRecipeType.create(Abracadabra.MODID, "casting_basin", CastingCategory.Cast.class);
     private static final IRecipeType<ArchaeologyLoot> ARCHAEOLOGY =
             IRecipeType.create(Abracadabra.MODID, "archaeology", ArchaeologyLoot.class);
-    private static final IRecipeType<OreType> ORE_GENERATION =
-            IRecipeType.create(Abracadabra.MODID, "ore_generation", OreType.class);
+    private static final IRecipeType<OreGeneration> ORE_GENERATION =
+            IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
 
     @Override
     public Identifier getPluginUid() {
@@ -86,6 +86,11 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void registerAdvanced(IAdvancedRegistration registration) {
+        registration.addSimpleRecipeManagerPlugin(ORE_GENERATION, new OrePages());
+    }
+
+    @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(FORGING.get(), ForgerRecipes.all);
         registration.addRecipes(MELTING, FoundryCategory.all());
@@ -96,7 +101,6 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
             return power == null ? 0 : power;
         }));
         registration.addRecipes(SMOKING_GENERATOR, fuels(TierFurnaceEntity::foodPower));
-        registration.addRecipes(ORE_GENERATION, OreGenerations.all);
         // A multiplayer server doesn't tell what its loot tables hold.
         var server = Minecraft.getInstance().getSingleplayerServer();
         if (server != null) registration.addRecipes(ARCHAEOLOGY, ArchaeologyLoot.of(server));

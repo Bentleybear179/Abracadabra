@@ -62,13 +62,18 @@ final class OreTests {
             helper.assertTrue(y + most.minY() < 140 || most.blocks()[y] == 0, "There is no quartz above the Nether's roof");
         }
         List<OreType> types = OreType.of(quartz);
-        helper.assertTrue(types.size() == 1 && types.getFirst().name().equals("quartz") && types.getFirst().places().equals(quartz), "Both are on one page: " + types);
+        helper.assertTrue(types.size() == 1 && types.getFirst().name().equals("quartz") && types.getFirst().places().equals(quartz), "Both are of one kind: " + types);
         for (String ore : List.of("tin_ore", "deepslate_tin_ore", "nether_tin_ore", "end_tin_ore", "other_tin_ore")) {
             String name = OreType.name(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, ore)));
-            helper.assertTrue(name.equals("tin"), ore + " is on the page of " + name);
+            helper.assertTrue(name.equals("tin"), ore + " is taken for " + name);
         }
         OreGeneration tin = pages(helper, "abracadabra:nether_tin_ore").getFirst();
         helper.assertTrue(tin.ores().size() == 1, "Only the netherrack ore is in the Nether");
+        // As if quartz were tin too, to have a kind with two ores.
+        List<OreType> both = List.of(new OreType("gold", pages(helper, "minecraft:nether_gold_ore")), new OreType("tin", List.of(most, tin)));
+        helper.assertTrue(OreType.placesFor(both, tin.ores().getFirst()).equals(List.of(tin, most)), "The ore that is looked up is first");
+        helper.assertTrue(OreType.placesFor(both, Items.QUARTZ).equals(List.of(most, tin)), "What an ore drops has its pages too");
+        helper.assertTrue(OreType.placesFor(both, Items.STICK).isEmpty(), "Sticks don't generate");
         helper.assertTrue(!tin.caves(), "Tin is in solid rock");
         helper.succeed();
     }
