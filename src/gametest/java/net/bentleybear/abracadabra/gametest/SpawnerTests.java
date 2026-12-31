@@ -218,7 +218,7 @@ final class SpawnerTests {
             click(helper, player, new ItemStack(Items.LANTERN), false, 1);
             tick(helper, 200);
             helper.assertTrue(mobs(helper, pigs).isEmpty(), "the lantern doesn't replace grass");
-            click(helper, player, new ItemStack(Items.ENDER_EYE), false, 1);
+            click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
             for (int i = 0; i < 200 && mobs(helper, pigs).isEmpty(); i++) tick(helper, 1);
             var spawned = mobs(helper, pigs);
             helper.assertFalse(spawned.isEmpty(), "nothing spawned");
@@ -232,7 +232,7 @@ final class SpawnerTests {
             for (BlockPos pos : BlockPos.betweenClosed(1, 2, 1, 9, 2, 9)) if (!pos.equals(AT) && (pos.getX() + pos.getZ()) % 4 == 0) helper.setBlock(pos.immutable(), Blocks.TORCH);
             ServerPlayer player = survivor(helper);
             helper.runAfterDelay(10, () -> {
-                click(helper, player, new ItemStack(Items.ENDER_EYE), false, 1);
+                click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
                 click(helper, player, new ItemStack(Items.SUGAR, 9), false, 9);
                 click(helper, player, new ItemStack(Items.CLOCK, 13), false, 13);
                 var zombies = net.minecraft.world.entity.monster.zombie.Zombie.class;

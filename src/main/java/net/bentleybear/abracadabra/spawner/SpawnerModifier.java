@@ -34,7 +34,7 @@ public enum SpawnerModifier {
     ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
     IGNORE_PLAYERS(Items.NETHER_STAR),
     /** What its mob needs besides light: the block below, the biome, no liquid. Nothing spawns inside blocks. */
-    IGNORE_CONDITIONS(Items.ENDER_EYE),
+    IGNORE_CONDITIONS(Items.CONDUIT),
     IGNORE_LIGHT(Items.LANTERN),
     REDSTONE(Items.COMPARATOR),
     NO_AI(Items.CHORUS_FRUIT),
