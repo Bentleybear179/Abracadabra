@@ -40,7 +40,9 @@ public enum SpawnerModifier {
     NO_AI(Items.CHORUS_FRUIT),
     SILENT(Items.WOOL.white()),
     YOUTHFUL(Items.GOLDEN_DANDELION),
-    BURNING(Items.FIRE_CHARGE);
+    BURNING(Items.FIRE_CHARGE),
+    /** All the numbers are as if they had all their steps. Their own steps stay as they are, for when it is taken back. */
+    MAX_LEVEL(Items.CREAKING_HEART);
 
     /** The steps of each modifier are saved in here, by {@link #id}. */
     static final String STEPS = "Modifiers";
@@ -125,7 +127,7 @@ public enum SpawnerModifier {
     static void describe(CompoundTag spawner, Consumer<Component> lines) {
         CompoundTag steps = spawner.getCompoundOrEmpty(STEPS);
         for (SpawnerModifier modifier : values()) {
-            int count = steps.getIntOr(modifier.id(), 0);
+            int count = !modifier.isSwitch() && steps.getIntOr(MAX_LEVEL.id(), 0) > 0 ? modifier.maxSteps : steps.getIntOr(modifier.id(), 0);
             if (count == 0) continue;
             int base = modifier.key == null ? modifier.defaultBase : spawner.getIntOr(modifier.key, modifier.defaultBase);
             lines.accept(modifier.line(base, count));

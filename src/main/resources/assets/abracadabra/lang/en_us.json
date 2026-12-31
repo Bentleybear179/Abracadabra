@@ -2668,6 +2668,8 @@
   "spawner_modifier.abracadabra.youthful.desc": "Spawns babies",
   "spawner_modifier.abracadabra.burning": "Burning",
   "spawner_modifier.abracadabra.burning.desc": "Sets mobs on fire",
+  "spawner_modifier.abracadabra.max_level": "Max Level",
+  "spawner_modifier.abracadabra.max_level.desc": "Sets all stats to the best level",
   "spawner_modifier.abracadabra.redstone": "Redstone Control",
   "spawner_modifier.abracadabra.redstone.desc": "Adds redstone control",
   "spawner_modifier.abracadabra.ignore_light": "Ignore Light",

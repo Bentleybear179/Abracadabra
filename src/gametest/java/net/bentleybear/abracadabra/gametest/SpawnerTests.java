@@ -146,12 +146,42 @@ final class SpawnerTests {
             helper.assertTrue(mobs(helper, net.minecraft.world.entity.animal.pig.Pig.class).isEmpty(), "spawned a pig too");
             helper.succeed();
         });
+        add("creaking_heart_gives_the_best_levels", helper -> {
+            ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
+            ServerPlayer player = survivor(helper);
+            click(helper, player, new ItemStack(Items.FERMENTED_SPIDER_EYE, 2), false, 2);
+            click(helper, player, new ItemStack(Items.CREAKING_HEART), false, 1);
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "heart not used");
+            int[] best = {20, 20, 16, 32, 48, 16, 10, 3};
+            for (int i = 0; i < best.length; i++) helper.assertTrue(spawner.number(SpawnerModifier.values()[i]) == best[i], SpawnerModifier.values()[i] + " is " + spawner.number(SpawnerModifier.values()[i]));
+            // Nothing is wasted on it now.
+            for (var useless : List.of(Items.SUGAR, Items.CLOCK, Items.ECHO_SHARD, Items.CREAKING_HEART)) {
+                click(helper, player, new ItemStack(useless), false, 1);
+                helper.assertTrue(player.getMainHandItem().getCount() == 1, "used " + useless);
+            }
+            // Its mobs have the least health and echo, and no switch is on by itself.
+            helper.setBlock(AT.below(), Blocks.GRASS_BLOCK);
+            click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
+            var pigs = net.minecraft.world.entity.animal.pig.Pig.class;
+            for (int i = 0; i < 100 && mobs(helper, pigs).isEmpty(); i++) tick(helper, 1);
+            var spawned = mobs(helper, pigs);
+            helper.assertFalse(spawned.isEmpty(), "nothing spawned");
+            for (Mob pig : spawned) helper.assertTrue(pig.getMaxHealth() < 1.1 && pig.getPersistentData().getIntOr("abracadabra:echoing", 0) == 3 && !pig.isNoAi() && !pig.isSilent(), "pig with " + pig.getMaxHealth());
+            spawned.forEach(Entity::discard);
+            // The levels from before come back with the heart.
+            player.getInventory().clearContent();
+            click(helper, player, new ItemStack(Items.CREAKING_HEART), true, 1);
+            helper.assertTrue(player.getInventory().countItem(Items.CREAKING_HEART) == 2, "no heart back");
+            helper.assertTrue(spawner.number(SpawnerModifier.SPAWN_COUNT) == 6 && spawner.number(SpawnerModifier.MAX_DELAY) == 800 && spawner.number(SpawnerModifier.ECHOING) == 0, "stays changed");
+            helper.succeed();
+        });
         add("spawner_steps_forth_and_back", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             ServerPlayer player = survivor(helper);
             int[] ends = {20, 20, 16, 32, 48, 16, 10, 3};
             int[] starts = {200, 800, 4, 6, 16, 4, 100, 0};
             for (SpawnerModifier modifier : SpawnerModifier.values()) {
+                if (modifier == SpawnerModifier.MAX_LEVEL) continue;
                 click(helper, player, new ItemStack(modifier.item, 64), false, modifier.maxSteps + 2);
                 helper.assertTrue(player.getMainHandItem().getCount() == 64 - modifier.maxSteps && spawner.steps(modifier) == modifier.maxSteps, modifier + " used " + player.getMainHandItem());
                 if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == ends[modifier.ordinal()], modifier + " is " + spawner.number(modifier));
@@ -169,6 +199,7 @@ final class SpawnerTests {
             after.remove("Delay");
             helper.assertTrue(after.equals(before) && spawner.number(SpawnerModifier.SPAWN_COUNT) == 16, "became " + after);
             for (SpawnerModifier modifier : SpawnerModifier.values()) {
+                if (modifier == SpawnerModifier.MAX_LEVEL) continue;
                 player.getInventory().clearContent();
                 click(helper, player, new ItemStack(modifier.item), true, modifier.maxSteps + 2);
                 helper.assertTrue(player.getInventory().countItem(modifier.item) == 1 + modifier.maxSteps && !spawner.has(modifier), modifier + " gave " + player.getInventory().countItem(modifier.item));

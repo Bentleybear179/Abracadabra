@@ -77,7 +77,7 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
         }
 
         private int number(SpawnerModifier modifier) {
-            return modifier.value(base[modifier.ordinal()], steps(modifier));
+            return modifier.value(base[modifier.ordinal()], level(modifier));
         }
 
         void apply() {
@@ -163,6 +163,11 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
         return steps(modifier) > 0;
     }
 
+    /** The steps that count. */
+    private int level(SpawnerModifier modifier) {
+        return !modifier.isSwitch() && has(SpawnerModifier.MAX_LEVEL) ? modifier.maxSteps : steps(modifier);
+    }
+
     /** Ignoring conditions includes light. */
     boolean ignoresLight() {
         return has(SpawnerModifier.IGNORE_LIGHT) || has(SpawnerModifier.IGNORE_CONDITIONS);
@@ -174,18 +179,18 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
     }
 
     Component changed(SpawnerModifier modifier) {
-        return modifier.changed(spawner.base[modifier.ordinal()], steps(modifier));
+        return modifier.changed(spawner.base[modifier.ordinal()], level(modifier));
     }
 
     /** All its numbers and switches. */
     public void describe(Consumer<Component> lines) {
-        for (SpawnerModifier modifier : SpawnerModifier.values()) lines.accept(modifier.line(spawner.base[modifier.ordinal()], steps(modifier)));
+        for (SpawnerModifier modifier : SpawnerModifier.values()) lines.accept(modifier.line(spawner.base[modifier.ordinal()], level(modifier)));
     }
 
     /** Adds a step with an item, or takes one back. The item used or to return, or null if there are no more steps. */
     @Nullable Item step(SpawnerModifier modifier, Item with, boolean back) {
         int next = steps(modifier) + (back ? -1 : 1);
-        if (next < 0 || next > modifier.maxSteps) return null;
+        if (next < 0 || next > modifier.maxSteps || !back && level(modifier) == modifier.maxSteps) return null;
         steps[modifier.ordinal()] = next;
         Item used = with;
         if (back) {
@@ -205,12 +210,12 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
     void modify(Mob mob) {
         if (has(SpawnerModifier.NO_AI)) mob.setNoAi(true);
         if (has(SpawnerModifier.SILENT)) mob.setSilent(true);
-        if (has(SpawnerModifier.ECHOING)) mob.getPersistentData().putInt(ECHOING, steps(SpawnerModifier.ECHOING));
+        if (level(SpawnerModifier.ECHOING) > 0) mob.getPersistentData().putInt(ECHOING, level(SpawnerModifier.ECHOING));
         if (has(SpawnerModifier.YOUTHFUL)) mob.setBaby(true);
         // Until it dies or gets wet. It is saved as a short.
         if (has(SpawnerModifier.BURNING)) mob.setRemainingFireTicks(Short.MAX_VALUE);
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
-        if (!has(SpawnerModifier.HEALTH) || health == null) return;
+        if (level(SpawnerModifier.HEALTH) == 0 || health == null) return;
         health.addOrReplacePermanentModifier(new AttributeModifier(LESS_HEALTH, number(SpawnerModifier.HEALTH) / 100.0 - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         mob.setHealth(mob.getMaxHealth());
     }

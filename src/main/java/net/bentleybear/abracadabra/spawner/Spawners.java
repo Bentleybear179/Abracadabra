@@ -94,7 +94,7 @@ public final class Spawners {
 
         ArcaneSpawnerEntity spawner = convert ? copyOf(entity) : (ArcaneSpawnerEntity) entity;
         // The longest delay is never under the shortest one, so a clock would do nothing.
-        if (!back && modifier == SpawnerModifier.MAX_DELAY && spawner.number(SpawnerModifier.MAX_DELAY) <= spawner.number(SpawnerModifier.MIN_DELAY)) {
+        if (!back && modifier == SpawnerModifier.MAX_DELAY && !spawner.has(SpawnerModifier.MAX_LEVEL) && spawner.number(SpawnerModifier.MAX_DELAY) <= spawner.number(SpawnerModifier.MIN_DELAY)) {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.spawner.min_first"));
             return;
         }
