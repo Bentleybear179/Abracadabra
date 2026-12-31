@@ -57,6 +57,7 @@ public final class GameTests {
     static {
         UpgradeTests.register();
         GadgetTests.register();
+        SpawnerTests.register();
         MachineTests.register();
         FoundryTests.register();
         FurnaceTests.register();

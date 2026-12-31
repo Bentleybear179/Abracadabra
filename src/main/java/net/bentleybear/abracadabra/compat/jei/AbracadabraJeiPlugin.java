@@ -40,6 +40,8 @@ import net.bentleybear.abracadabra.furnace.TierFurnaceEntity.Mode;
 import net.bentleybear.abracadabra.machine.ForgingRecipe;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
+import net.bentleybear.abracadabra.spawner.SpawnerModifier;
+import net.bentleybear.abracadabra.spawner.Spawners;
 import net.bentleybear.abracadabra.worldgen.ArchaeologyLoot;
 import net.bentleybear.abracadabra.worldgen.OreGeneration;
 
@@ -68,6 +70,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     private static final IRecipeType<ArchaeologyLoot> ARCHAEOLOGY =
             IRecipeType.create(Abracadabra.MODID, "archaeology", ArchaeologyLoot.class);
     private static final IRecipeType<InWorldCategory.Change> IN_WORLD = IRecipeType.create(Abracadabra.MODID, "in_world", InWorldCategory.Change.class);
+    private static final IRecipeType<SpawnerModifier> SPAWNER = IRecipeType.create(Abracadabra.MODID, "spawner", SpawnerModifier.class);
     private static final IRecipeType<OreGeneration> ORE_GENERATION =
             IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
 
@@ -81,7 +84,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new ForgingCategory(gui), new GeneratorCategory(BLASTING_GENERATOR, Augment.BLASTING, gui),
                 new GeneratorCategory(SMOKING_GENERATOR, Augment.SMOKING, gui), new OreCategory(ORE_GENERATION, gui),
-                new ArchaeologyCategory(ARCHAEOLOGY, gui), new InWorldCategory(IN_WORLD, gui),
+                new ArchaeologyCategory(ARCHAEOLOGY, gui), new InWorldCategory(IN_WORLD, gui), new SpawnerCategory(SPAWNER, gui),
                 new FoundryCategory(MELTING, gui), new CastingCategory(TABLE, Casting.TABLE.get(), gui),
                 new CastingCategory(BASIN, Casting.BASIN.get(), gui));
     }
@@ -97,6 +100,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         registration.addRecipes(MELTING, FoundryCategory.all());
         registration.addRecipes(TABLE, CastingCategory.all(false));
         registration.addRecipes(BASIN, CastingCategory.all(true));
+        for (var spawner : List.of(net.minecraft.world.item.Items.SPAWNER, Spawners.ITEM.get())) registration.addIngredientInfo(spawner, Component.translatable("jei.abracadabra.spawner.info"));
+        registration.addRecipes(SPAWNER, SpawnerCategory.all());
         registration.addRecipes(IN_WORLD, InWorldCategory.all());
         registration.addRecipes(BLASTING_GENERATOR, fuels(stack -> {
             Integer power = stack.typeHolder().getData(Furnaces.BLASTING_POWER);
@@ -120,6 +125,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(FORGING.get(), Machines.block(MachineType.FORGER));
         registration.addCraftingStation(MELTING, Machines.block(MachineType.FOUNDRY));
+        registration.addCraftingStation(SPAWNER, net.minecraft.world.item.Items.SPAWNER);
         registration.addCraftingStation(TABLE, Casting.TABLE.get(), Machines.block(MachineType.FOUNDRY));
         registration.addCraftingStation(BASIN, Casting.BASIN.get(), Machines.block(MachineType.FOUNDRY));
         registration.addCraftingStation(ARCHAEOLOGY, BuiltInRegistries.ITEM.stream().filter(item -> item instanceof BrushItem).toArray(ItemLike[]::new));

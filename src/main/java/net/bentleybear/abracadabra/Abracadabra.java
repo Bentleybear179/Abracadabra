@@ -17,6 +17,7 @@ import net.bentleybear.abracadabra.registry.ModCrystals;
 import net.bentleybear.abracadabra.registry.ModEquipment;
 import net.bentleybear.abracadabra.registry.ModTweaks;
 import net.bentleybear.abracadabra.registry.ModItems;
+import net.bentleybear.abracadabra.spawner.Spawners;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -51,6 +52,7 @@ public class Abracadabra {
         Gadgets.register(modEventBus);
         Machines.register(modEventBus);
         Casting.register(modEventBus);
+        Spawners.register(modEventBus);
         Furnaces.register(modEventBus);
         BuildingGadgets.register(modEventBus, container);
 
@@ -245,6 +247,7 @@ public class Abracadabra {
                             Gadgets.items().forEach(item -> output.accept(item.get()));
                             output.accept(ModCrystals.TIME_SHARD.get());
                             ModCrystals.ITEMS.forEach(item -> output.accept(item.get()));
+                            output.accept(Spawners.ITEM.get());
                             Machines.items().forEach(item -> output.accept(item.get()));
                             output.accept(Casting.SEARED_STEEL.get());
                             output.accept(Casting.SEARED_STEEL_BRICKS_ITEM.get());
