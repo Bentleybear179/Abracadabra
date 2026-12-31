@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "b": "#c:ingots/allthemodium",
-    "i": "minecraft:blaze_rod",
+    "i": "#c:rods/gold",
     "t": "abracadabra:time_crystal"
   },
   "pattern": [

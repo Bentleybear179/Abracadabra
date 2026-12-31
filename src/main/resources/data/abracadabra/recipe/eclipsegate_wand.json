@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "e": "#c:ingots/unobtainium",
+    "e": "#c:rods/vibranium",
     "i": "abracadabra:voidshift_wand",
-    "u": "#c:ingots/unobtainium"
+    "u": "#c:ingots/vibranium"
   },
   "pattern": [
     "  u",

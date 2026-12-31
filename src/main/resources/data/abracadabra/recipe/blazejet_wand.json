@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "b": "#c:ingots/gold",
-    "i": "minecraft:stick"
+    "i": "#c:rods/gold"
   },
   "pattern": [
     "  b",

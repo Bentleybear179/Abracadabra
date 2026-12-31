@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "c": "#c:ingots/vibranium",
-    "e": "#c:ingots/vibranium",
+    "c": "#c:ingots/allthemodium",
+    "e": "#c:rods/allthemodium",
     "i": "abracadabra:blazejet_wand"
   },
   "pattern": [
