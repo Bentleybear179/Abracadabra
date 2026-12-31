@@ -126,6 +126,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             case OFFSET_Y -> new Spot(75, offsetY);
             case OFFSET_Z -> new Spot(125, offsetY);
             case SHOW_AREA -> new Spot(152, 62);
+            case SHOW_RECIPES -> new Spot(128, 61);
             case FILTER_MODE -> type == MachineType.SIMPLE_SENSOR ? new Spot(38, 38) : new Spot(8, 62);
             case MATCH_COMPONENTS -> !sensor ? new Spot(26, 62) : wide ? new Spot(62, 62) : new Spot(38, 56);
             case DIRECTION -> wide ? new Spot(116, 62) : new Spot(122, 38);
@@ -185,9 +186,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     protected void init() {
         super.init();
+        if (type == MachineType.FORGER) {
+            addRenderableWidget(new ClearButton(fluidBarX(), screenY(79), false));
+            addRenderableWidget(new ClearButton(leftPos + menu.moltenBarX(), screenY(79), true));
+        }
+        recipeButtons.clear();
         if (type == MachineType.FORGER && ForgerRecipes.all.size() > 1) {
-            addRenderableWidget(new RecipeButton(screenX(76), screenY(62), -1));
-            addRenderableWidget(new RecipeButton(screenX(94), screenY(62), 1));
+            recipeButtons.add(addRenderableWidget(new RecipeButton(screenX(76), screenY(62), -1)));
+            recipeButtons.add(addRenderableWidget(new RecipeButton(screenX(94), screenY(62), 1)));
         }
         for (int i = 0; i < type.settings.size(); i++) {
             MachineSetting setting = type.settings.get(i);
@@ -199,6 +205,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 addRenderableWidget(new StepButton(i, x + 30, y, false));
             } else if (!setting.isAction() && setting.icon(setting.defaultValue) == null) {
                 addRenderableWidget(new NumberButton(i, x, y));
+            } else if (setting == MachineSetting.SHOW_RECIPES) {
+                addRenderableWidget(new BookButton(i, x, y));
             } else {
                 addRenderableWidget(new IconButton(i, x, y));
             }
@@ -215,10 +223,45 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int ARROW_Y = 39;
 
     private int shownRecipe;
+    private final List<RecipeButton> recipeButtons = new ArrayList<>();
 
+    /** Null while the recipe book is closed. */
     private @Nullable ForgingRecipe shownRecipe() {
+        if (menu.setting(type.settings.indexOf(MachineSetting.SHOW_RECIPES)) == 0) return null;
         var all = ForgerRecipes.all;
         return all.isEmpty() ? null : all.get(Math.floorMod(shownRecipe, all.size())).value();
+    }
+
+    private static final Identifier CROSS = Identifier.withDefaultNamespace("container/beacon/cancel");
+    private static final Identifier BOOK = Identifier.withDefaultNamespace("recipe_book/button");
+    private static final Identifier BOOK_HOVERED = Identifier.withDefaultNamespace("recipe_book/button_highlighted");
+
+    /** Throws away what is in the tank above it. */
+    private class ClearButton extends AbstractButton {
+        private final boolean molten;
+
+        ClearButton(int x, int y, boolean molten) {
+            super(x, y, 18, 18, Component.translatable("screen.abracadabra.forger.clear"));
+            this.molten = molten;
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MachineMenu.clearTankId(molten));
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            boolean empty = (molten ? menu.moltenAmount() : menu.fluidAmount()) == 0;
+            // Faint while there is nothing to clear.
+            graphics.blitSprite(GuiPipeline.TEXTURED, CROSS, getX(), getY(), width, height, empty ? 0x50FFFFFF : -1);
+            if (isHovered()) tooltip(graphics, getMessage());
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
     }
 
     /** Shows the next recipe, or the one before. */
@@ -349,9 +392,20 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return null;
     }
 
-    /** A left-click on a metal in the Foundry's tank pours it next. A right-click on the tank shows the recipes. */
+    private boolean overForgerTank(MouseButtonEvent event, boolean molten) {
+        double x = event.x() - leftPos - (molten ? menu.moltenBarX() : menu.fluidBarX());
+        double y = event.y() - screenY(5);
+        return type == MachineType.FORGER && x >= 0 && x < BAR_WIDTH && y >= 0 && y < BAR_HEIGHT;
+    }
+
+    /** A right-click on one of the Forger's tanks with a bucket or tank empties or fills it. A left-click on a metal in the Foundry's tank pours it next. A right-click on the tank shows the recipes. */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        for (boolean molten : new boolean[] {false, true}) {
+            if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || menu.getCarried().isEmpty() || !overForgerTank(event, molten)) continue;
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MachineMenu.clickTankId(molten));
+            return true;
+        }
         TankLayer layer = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? layerAt(event.x(), event.y()) : null;
         if (layer != null && !layer.isBottom()) {
             AbstractButton.playButtonClickSound(minecraft.getSoundManager());
@@ -460,9 +514,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 FluidStack fluid = shownFluid(molten);
                 if (!fluid.isEmpty()) lines.add(needs(fluid));
             }
-            recipeHint(lines);
         }
-        graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
+        recipeHint(lines);
+        if (!lines.isEmpty()) graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
 
     /** Left-click for the next value, right-click for the one before; shift takes steps of ten. */
@@ -541,6 +595,18 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
+    /** Looks like Minecraft's recipe book. */
+    private class BookButton extends SettingButton {
+        BookButton(int index, int x, int y) {
+            super(index, x, y, 20, 18);
+        }
+
+        @Override
+        void draw(GuiGraphicsExtractor graphics, int value) {
+            graphics.blitSprite(GuiPipeline.TEXTURED, isHovered() ? BOOK_HOVERED : BOOK, getX(), getY(), width, height);
+        }
+    }
+
     /** A box with a number in it. */
     private class NumberButton extends SettingButton {
         NumberButton(int index, int x, int y) {
@@ -611,6 +677,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics) {
         super.extractBackground(graphics);
+        for (RecipeButton button : recipeButtons) button.setVisible(shownRecipe() != null);
         panel(graphics, leftPos + 20, topPos, imageWidth - 40, MachineMenu.PANEL_Y);
         panel(graphics, leftPos + menu.left(), topPos + MachineMenu.INVENTORY_Y, 176, MachineMenu.INVENTORY_HEIGHT);
         panel(graphics, leftPos, topPos + MachineMenu.PANEL_Y, imageWidth, MachineMenu.PANEL_HEIGHT);
@@ -713,6 +780,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("screen.abracadabra.machine_fluid", name, number(amount), number(MachineBlockEntity.TANK_CAPACITY)));
             if (!wanted.isEmpty()) lines.add(needs(wanted));
+            if (type == MachineType.FORGER) lines.add(Component.translatable("screen.abracadabra.forger.click_tank").withStyle(ChatFormatting.DARK_AQUA));
             if (type == MachineType.FOUNDRY) lines.add(Component.translatable("screen.abracadabra.foundry.fuel", Foundry.SOUL_LAVA_SPEED).withStyle(ChatFormatting.GRAY));
             if (type == MachineType.FOUNDRY) lines.add(Component.translatable("screen.abracadabra.foundry.soul_metals").withStyle(ChatFormatting.GRAY));
             graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
@@ -808,7 +876,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         super.extractRenderState(graphics);
         Slot hovered = getHoveredSlot() == null ? null : getHoveredSlot().slot();
         if (hovered != null && hovered.index == type.chargeSlot() && !hovered.hasItem() && menu.getCarried().isEmpty()) {
-            tooltip(graphics, Component.translatable("screen.abracadabra.machine_charge_slot"));
+            tooltip(graphics, Component.translatable("screen.abracadabra." + (type == MachineType.FORGER ? "forger.power_slot" : "machine_charge_slot")));
         }
         if (hovered != null && type.isFluidSlot(hovered.index) && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra." + (hovered.index == type.moltenSlot() ? "machine_molten_slot"
