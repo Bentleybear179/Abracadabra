@@ -137,8 +137,8 @@ final class SpawnerTests {
         add("spawner_steps_forth_and_back", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             ServerPlayer player = survivor(helper);
-            int[] ends = {20, 20, 16, 32, 16, 48, 10, 3};
-            int[] starts = {200, 800, 4, 6, 4, 16, 100, 0};
+            int[] ends = {20, 20, 16, 32, 48, 16, 10, 3};
+            int[] starts = {200, 800, 4, 6, 16, 4, 100, 0};
             for (SpawnerModifier modifier : SpawnerModifier.values()) {
                 click(helper, player, new ItemStack(modifier.item, 64), false, modifier.maxSteps + 2);
                 helper.assertTrue(player.getMainHandItem().getCount() == 64 - modifier.maxSteps && spawner.steps(modifier) == modifier.maxSteps, modifier + " used " + player.getMainHandItem());
@@ -203,6 +203,48 @@ final class SpawnerTests {
             }
             spawned.forEach(Entity::discard);
             helper.succeed();
+        });
+        add("spawner_ignores_conditions", helper -> {
+            // Pigs need grass, and there is only stone.
+            for (int x = 2; x <= 8; x++) for (int z = 2; z <= 8; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
+            net.minecraft.world.item.component.TypedEntityData.of(Spawners.ENTITY.get(), tag("{SpawnRange:2,MinSpawnDelay:20,MaxSpawnDelay:20,SpawnData:{entity:{id:\"minecraft:pig\"}}}")).loadInto(spawner, helper.getLevel().registryAccess());
+            ServerPlayer player = survivor(helper);
+            click(helper, player, new ItemStack(Items.GOLDEN_DANDELION), false, 1);
+            click(helper, player, new ItemStack(Items.FIRE_CHARGE), false, 1);
+            var pigs = net.minecraft.world.entity.animal.pig.Pig.class;
+            tick(helper, 200);
+            helper.assertTrue(mobs(helper, pigs).isEmpty(), "spawned without grass");
+            click(helper, player, new ItemStack(Items.LANTERN), false, 1);
+            tick(helper, 200);
+            helper.assertTrue(mobs(helper, pigs).isEmpty(), "the lantern doesn't replace grass");
+            click(helper, player, new ItemStack(Items.ENDER_EYE), false, 1);
+            for (int i = 0; i < 200 && mobs(helper, pigs).isEmpty(); i++) tick(helper, 1);
+            var spawned = mobs(helper, pigs);
+            helper.assertFalse(spawned.isEmpty(), "nothing spawned");
+            for (Mob pig : spawned) helper.assertTrue(pig.isBaby() && pig.getRemainingFireTicks() > 0, "grown or not burning");
+            spawned.forEach(Entity::discard);
+            helper.succeed();
+        });
+        add("spawner_ignoring_conditions_needs_light", helper -> {
+            // Zombies don't care about blocks, so only the light stops them.
+            ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
+            for (BlockPos pos : BlockPos.betweenClosed(1, 2, 1, 9, 2, 9)) if (!pos.equals(AT) && (pos.getX() + pos.getZ()) % 4 == 0) helper.setBlock(pos.immutable(), Blocks.TORCH);
+            ServerPlayer player = survivor(helper);
+            helper.runAfterDelay(10, () -> {
+                click(helper, player, new ItemStack(Items.ENDER_EYE), false, 1);
+                click(helper, player, new ItemStack(Items.SUGAR, 9), false, 9);
+                click(helper, player, new ItemStack(Items.CLOCK, 13), false, 13);
+                var zombies = net.minecraft.world.entity.monster.zombie.Zombie.class;
+                tick(helper, 200);
+                helper.assertTrue(mobs(helper, zombies).isEmpty(), "spawned in the light");
+                click(helper, player, new ItemStack(Items.LANTERN), false, 1);
+                for (int i = 0; i < 200 && mobs(helper, zombies).isEmpty(); i++) tick(helper, 1);
+                var spawned = mobs(helper, zombies);
+                helper.assertFalse(spawned.isEmpty(), "nothing spawned");
+                spawned.forEach(Entity::discard);
+                helper.succeed();
+            });
         });
         add("echoing_mobs_drop_more", helper -> {
             // An iron golem always drops iron.
