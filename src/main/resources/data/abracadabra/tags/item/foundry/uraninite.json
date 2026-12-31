@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:raw_materials/uraninite",
+      "required": false
+    },
+    {
+      "id": "geore:uraninite_shard",
+      "required": false
+    }
+  ]
+}

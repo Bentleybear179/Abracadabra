@@ -136,6 +136,15 @@ public final class ModFluids {
             create("molten_ruby", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_RED, false, FogType.LAVA);
     public static final Definition MOLTEN_SAPPHIRE =
             create("molten_sapphire", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_BLUE, false, FogType.LAVA);
+    // GeOre's shards.
+    public static final Definition MOLTEN_TOPAZ =
+            create("molten_topaz", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_ORANGE, false, FogType.LAVA);
+    public static final Definition MOLTEN_MONAZITE =
+            create("molten_monazite", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_MAGENTA, false, FogType.LAVA);
+    public static final Definition MOLTEN_URANINITE =
+            create("molten_uraninite", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_GREEN, false, FogType.LAVA);
+    public static final Definition MOLTEN_TUNGSTEN =
+            create("molten_tungsten", 8, ParticleTypes.DRIPPING_HONEY, MapColor.TERRACOTTA_PURPLE, false, FogType.LAVA);
     public static final Definition MOLTEN_CERTUS_QUARTZ =
             create("molten_certus_quartz", 8, ParticleTypes.DRIPPING_HONEY, MapColor.COLOR_LIGHT_BLUE, false, FogType.LAVA);
     public static final Definition MOLTEN_AMETHYST =

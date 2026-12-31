@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#c:gems/topaz",
+      "required": false
+    },
+    {
+      "id": "geore:topaz_shard",
+      "required": false
+    }
+  ]
+}
