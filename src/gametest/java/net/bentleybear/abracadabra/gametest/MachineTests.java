@@ -526,11 +526,21 @@ final class MachineTests {
             fill(helper, lava, FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA), 1000);
             helper.runAfterDelay(41, () -> {
                 int made = power(helper, AT.east()) + power(helper, AT);
-                helper.assertTrue(made >= 1400 && made <= 1700, "coal made " + made);
+                helper.assertTrue(made >= 2100 && made <= 2520, "coal made " + made);
                 int hot = power(helper, lava);
                 helper.assertTrue(hot >= 15600 && hot <= 16800, "lava made " + hot);
                 helper.succeed();
             });
+        });
+        add("fuel_generator_burns_coal_for_20_seconds", helper -> {
+            MachineBlockEntity generator = place(helper, MachineType.FUEL_GENERATOR, AT, Direction.UP, null);
+            generator.setItem(0, new ItemStack(Items.COAL, 2));
+            for (int i = 0; i < 400; i++) tick(generator, helper.getLevel());
+            helper.assertTrue(power(helper, AT) == 24_000, "a piece of coal made " + power(helper, AT));
+            helper.assertTrue(generator.getItem(0).getCount() == 1, "left " + generator.getItem(0));
+            tick(generator, helper.getLevel());
+            helper.assertTrue(generator.getItem(0).isEmpty(), "the first is still burning");
+            helper.succeed();
         });
         add("lava_generator_burns_soul_lava", helper -> {
             MachineBlockEntity generator = place(helper, MachineType.LAVA_GENERATOR, AT, Direction.UP, null);
@@ -574,7 +584,7 @@ final class MachineTests {
             helper.assertFalse(generator.canPlaceItem(1, new ItemStack(Items.COAL)), "coal in the charging slot");
             helper.runAfterDelay(20, () -> {
                 int power = WandItem.power(generator.getItem(1));
-                helper.assertTrue(power >= 600 && power <= 900, "charged " + power);
+                helper.assertTrue(power >= 900 && power <= 1320, "charged " + power);
                 generator.getItem(1).set(Gadgets.WAND_POWER.get(), 10_000);
                 helper.assertTrue(generator.canTakeItemThroughFace(1, generator.getItem(1), Direction.DOWN), "hopper leaves a full wand");
                 helper.succeed();
@@ -606,7 +616,7 @@ final class MachineTests {
                 for (int slot = menu.slots.size() - 9; slot < menu.slots.size() - 7; slot++) menu.quickMoveStack(player, slot);
                 helper.runAfterDelay(20, () -> {
                     int power = net.bentleybear.abracadabra.item.GemGearItem.power(generator.getItem(1));
-                    helper.assertTrue(power >= 600 && power <= 900, "charged " + power);
+                    helper.assertTrue(power >= 900 && power <= 1320, "charged " + power);
                 });
             }
             helper.runAfterDelay(21, helper::succeed);

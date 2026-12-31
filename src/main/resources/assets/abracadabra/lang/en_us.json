@@ -2321,7 +2321,7 @@
   "block.abracadabra.fuel_generator": "Fuel Generator",
   "block.abracadabra.fuel_generator.desc": "Makes power from furnace fuel.",
   "block.abracadabra.lava_generator": "Lava Generator",
-  "block.abracadabra.lava_generator.desc": "Makes power from lava, ten times as fast as a Fuel Generator. Soul lava is even better: eight times the power, and it burns four times as long.",
+  "block.abracadabra.lava_generator.desc": "Makes power from lava, much faster than a Fuel Generator. Soul lava is even better: eight times the power, and it burns four times as long.",
   "block.abracadabra.forger": "Forger",
   "block.abracadabra.forger.desc": "Uses power, and sometimes a fluid, to forge items and blocks such as budding crystals.",
   "block.abracadabra.time_crystal_block": "Block of Time Crystal",
