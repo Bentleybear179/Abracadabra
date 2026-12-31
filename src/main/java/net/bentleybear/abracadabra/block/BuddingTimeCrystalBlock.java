@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.BuddingAmethystBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
-/** Grows time crystal buds on its sides, at the pace of budding amethyst. */
+/** Grows time crystal buds on its sides, five times as fast as budding amethyst: each random tick counts, not one in five. */
 public class BuddingTimeCrystalBlock extends BuddingAmethystBlock {
 
     public BuddingTimeCrystalBlock(Properties properties) {
@@ -21,7 +21,6 @@ public class BuddingTimeCrystalBlock extends BuddingAmethystBlock {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(GROWTH_CHANCE) != 0) return;
         Direction side = Direction.getRandom(random);
         BlockPos at = pos.relative(side);
         BlockState old = level.getBlockState(at);

@@ -67,6 +67,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     private static final IRecipeType<CastingCategory.Cast> BASIN = IRecipeType.create(Abracadabra.MODID, "casting_basin", CastingCategory.Cast.class);
     private static final IRecipeType<ArchaeologyLoot> ARCHAEOLOGY =
             IRecipeType.create(Abracadabra.MODID, "archaeology", ArchaeologyLoot.class);
+    private static final IRecipeType<InWorldCategory.Change> IN_WORLD = IRecipeType.create(Abracadabra.MODID, "in_world", InWorldCategory.Change.class);
     private static final IRecipeType<OreGeneration> ORE_GENERATION =
             IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
 
@@ -80,7 +81,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new ForgingCategory(gui), new GeneratorCategory(BLASTING_GENERATOR, Augment.BLASTING, gui),
                 new GeneratorCategory(SMOKING_GENERATOR, Augment.SMOKING, gui), new OreCategory(ORE_GENERATION, gui),
-                new ArchaeologyCategory(ARCHAEOLOGY, gui),
+                new ArchaeologyCategory(ARCHAEOLOGY, gui), new InWorldCategory(IN_WORLD, gui),
                 new FoundryCategory(MELTING, gui), new CastingCategory(TABLE, Casting.TABLE.get(), gui),
                 new CastingCategory(BASIN, Casting.BASIN.get(), gui));
     }
@@ -96,6 +97,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
         registration.addRecipes(MELTING, FoundryCategory.all());
         registration.addRecipes(TABLE, CastingCategory.all(false));
         registration.addRecipes(BASIN, CastingCategory.all(true));
+        registration.addRecipes(IN_WORLD, InWorldCategory.all());
         registration.addRecipes(BLASTING_GENERATOR, fuels(stack -> {
             Integer power = stack.typeHolder().getData(Furnaces.BLASTING_POWER);
             return power == null ? 0 : power;

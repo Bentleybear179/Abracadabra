@@ -793,10 +793,26 @@ final class MachineTests {
             helper.assertFalse(forger.canTakeItemThroughFace(charge, forger.getItem(charge), Direction.DOWN), "hopper takes an empty wand");
             helper.succeed();
         });
+        add("budding_amethyst_in_experience_becomes_time_crystal", helper -> {
+            helper.setBlock(AT.below(), Blocks.GLASS);
+            for (Direction side : Direction.Plane.HORIZONTAL) helper.setBlock(AT.relative(side), Blocks.GLASS);
+            helper.setBlock(AT, ModFluids.LIQUID_EXPERIENCE.block().get());
+            var at = net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(AT));
+            var dropped = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y, at.z, new ItemStack(Items.BUDDING_AMETHYST, 2));
+            dropped.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            helper.getLevel().addFreshEntity(dropped);
+            helper.runAfterDelay(20, () -> {
+                // One source changes only one of the two.
+                helper.assertBlockPresent(Blocks.AIR, AT);
+                helper.assertItemEntityCountIs(ModCrystals.BUDDING_TIME_CRYSTAL.get().asItem(), AT, 2, 1);
+                helper.assertItemEntityCountIs(Items.BUDDING_AMETHYST, AT, 2, 1);
+                helper.succeed();
+            });
+        });
         add("budding_time_crystal_grows", helper -> {
             helper.setBlock(AT, ModCrystals.BUDDING_TIME_CRYSTAL.get());
             BlockPos at = helper.absolutePos(AT);
-            for (int i = 0; i < 3000; i++) helper.getLevel().getBlockState(at).randomTick(helper.getLevel(), at, helper.getLevel().getRandom());
+            for (int i = 0; i < 600; i++) helper.getLevel().getBlockState(at).randomTick(helper.getLevel(), at, helper.getLevel().getRandom());
             for (Direction side : Direction.values()) {
                 BlockState state = helper.getBlockState(AT.relative(side));
                 helper.assertTrue(state.is(ModCrystals.GROWTH.getLast().get()) && state.getValue(MachineBlock.FACING) == side, side + ": " + state);

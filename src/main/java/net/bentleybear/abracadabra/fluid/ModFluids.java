@@ -154,7 +154,7 @@ public final class ModFluids {
     /** Experience from an Experience Holder. Other mods' experience is as good; see the tag c:experience. */
     public static final Definition LIQUID_EXPERIENCE =
             create("liquid_experience", 5, ParticleTypes.HAPPY_VILLAGER, MapColor.COLOR_LIGHT_GREEN, false, FogType.WATER);
-    /** Runs the Time Wand. A Time Crystal dropped into a source of experience makes it; see TimeCrystalItem. */
+    /** Runs the Time Wand. A Time Crystal dropped into a source of experience makes it; see {@link Immersion}. */
     public static final Definition TIME_FLUID =
             create("time_fluid", 5, ParticleTypes.END_ROD, MapColor.WARPED_WART_BLOCK, false, FogType.WATER);
 
