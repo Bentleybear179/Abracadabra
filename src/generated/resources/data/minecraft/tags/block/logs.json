@@ -1,12 +1,8 @@
 {
   "values": [
-    "abracadabra:ancient_log_0",
-    "abracadabra:ancient_log_1",
-    "abracadabra:ancient_log_2",
+    "abracadabra:ancient_log",
     "abracadabra:stripped_ancient_log",
-    "abracadabra:soul_log_0",
-    "abracadabra:soul_log_1",
-    "abracadabra:soul_log_2",
+    "abracadabra:soul_log",
     "abracadabra:stripped_soul_log",
     "abracadabra:demonic_log",
     "abracadabra:stripped_demonic_log"

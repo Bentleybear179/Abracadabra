@@ -26,6 +26,8 @@ public enum MachineSetting {
     DIRECTION(0, 6, 0, "direction-none", "direction-down", "direction-up", "direction-north", "direction-south", "direction-west", "direction-east"),
     CLICK_TYPE(0, 1, 0, "click-right", "click-left"),
     CLICK_TARGET(0, MachineTarget.CLICKER.size() - 1, 0),
+    /** Whether the Forger's screen shows its recipes in the empty slots and tanks. Drawn as the recipe book, so the icons are only names. */
+    SHOW_RECIPES(0, 1, 0, "recipes", "recipes"),
     SNEAK(0, 1, 0, "click-sneak", "click-sneak"),
     DROP_COUNT(1, 64, 1),
     SWAP_BLOCKS(0, 1, 1, "filter-air", "filter-block"),

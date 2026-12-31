@@ -9,17 +9,13 @@
     "radius": 3
   },
   "foliage_provider": {
-    "type": "minecraft:weighted",
-    "entries": [
-      {
-        "data": "abracadabra:ancient_leaves",
-        "weight": 8
-      },
-      {
-        "data": "abracadabra:ancient_leaves_bottom",
-        "weight": 2
-      }
-    ]
+    "id": "abracadabra:ancient_leaves",
+    "properties": {
+      "distance": "7",
+      "hanging": "false",
+      "persistent": "false",
+      "waterlogged": "false"
+    }
   },
   "ignore_vines": true,
   "minimum_size": {
@@ -34,20 +30,9 @@
     "height_rand_b": 1
   },
   "trunk_provider": {
-    "type": "minecraft:weighted",
-    "entries": [
-      {
-        "data": "abracadabra:ancient_log_0",
-        "weight": 6
-      },
-      {
-        "data": "abracadabra:ancient_log_1",
-        "weight": 2
-      },
-      {
-        "data": "abracadabra:ancient_log_2",
-        "weight": 1
-      }
-    ]
+    "id": "abracadabra:ancient_log",
+    "properties": {
+      "axis": "y"
+    }
   }
 }

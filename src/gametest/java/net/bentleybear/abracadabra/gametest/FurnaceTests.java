@@ -194,6 +194,26 @@ final class FurnaceTests {
                 helper.succeed();
             });
         });
+        for (FurnaceTier tier : new FurnaceTier[] {FurnaceTier.ALLTHEMODIUM, FurnaceTier.VIBRANIUM, FurnaceTier.UNOBTAINIUM, FurnaceTier.RAINBOW}) {
+            add("factory_splits_inputs_" + tier.name().toLowerCase(), helper -> {
+                ServerPlayer player = player(helper, 5.5, 1, 3.5);
+                TierFurnaceEntity furnace = place(helper, tier, Augment.FACTORY);
+                var menu = furnace.createMenu(1, player.getInventory(), player);
+                helper.assertTrue(menu.clickMenuButton(player, FurnaceMenu.buttonId(FurnaceSetting.AUTO_SPLIT, 1)), "no such button");
+                furnace.setItem(TierFurnaceEntity.FACTORY_INPUT + 1, new ItemStack(Items.RAW_IRON, 64));
+                // Without power they stay where they are.
+                helper.runAfterDelay(5, () -> {
+                    int[] counts = IntStream.range(0, 6).map(i -> furnace.getItem(TierFurnaceEntity.FACTORY_INPUT + i).getCount()).toArray();
+                    helper.assertTrue(IntStream.of(counts).sum() == 64 && IntStream.of(counts).allMatch(count -> count == 10 || count == 11), java.util.Arrays.toString(counts));
+                    charge(helper, AT);
+                });
+                helper.runAfterDelay(35, () -> {
+                    int made = IntStream.range(0, 6).map(i -> furnace.getItem(TierFurnaceEntity.FACTORY_OUTPUT + i).getCount()).sum();
+                    check(helper, "ingots", made, 64);
+                    helper.succeed();
+                });
+            });
+        }
         add("generator_burns_and_pushes_power", helper -> {
             // Below it, where its output is by default, a factory takes the power.
             place(helper, FurnaceTier.DIAMOND, AT.below(), null, Augment.FACTORY);

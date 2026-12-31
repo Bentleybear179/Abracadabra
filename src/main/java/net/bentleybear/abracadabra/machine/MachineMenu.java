@@ -78,7 +78,7 @@ public class MachineMenu extends AbstractContainerMenu {
         return type.extraWidth() / 2;
     }
 
-    /** Where the fluid bar is, from the screen's left. The fluid slot is under it, except in a generator. */
+    /** Where the fluid bar is, from the screen's left. The fluid slot is under it, except in a generator, and in a Forger or Foundry the button that clears it. */
     public int fluidBarX() {
         if (type == MachineType.FOUNDRY) return 64;
         return !type.hasEnergy() ? 5 : type.isAdvanced() ? 204 : 24;
@@ -92,9 +92,9 @@ public class MachineMenu extends AbstractContainerMenu {
         return extra(MachineBlockEntity.HEAT + slot);
     }
 
-    /** Where the bar for molten metal is, with its slot under it. */
+    /** Where the bar for molten metal is, with the button that clears it under it. */
     public int moltenBarX() {
-        // A Foundry's is wider, with the slot under the middle.
+        // A Foundry's is wider, with the button under the middle.
         return type == MachineType.FOUNDRY ? FOUNDRY_TANK_X + FOUNDRY_TANK_WIDTH / 2 - 9 : fluidBarX() + 19;
     }
 
@@ -128,8 +128,6 @@ public class MachineMenu extends AbstractContainerMenu {
             } else if (i == type.fluidSlot()) {
                 if (type == MachineType.EXPERIENCE_HOLDER) addMachineSlot(i, 152, 42);
                 else addMachineSlot(i, fluidBarX() - left() + 1, 80);
-            } else if (i == type.moltenSlot()) {
-                addMachineSlot(i, moltenBarX() - left() + 1, 80);
             } else if (type == MachineType.FORGER && i == type.chargeSlot()) {
                 addMachineSlot(i, 6, 80);
             } else if (type == MachineType.FOUNDRY) {
@@ -252,7 +250,18 @@ public class MachineMenu extends AbstractContainerMenu {
         return setting * 4 + (right ? 1 : 0) + (shift ? 2 : 0);
     }
 
+    /** The tanks of a Forger or Foundry: a click on one with the held item, and on the button that clears it. One more for molten metal. */
+    private static final int CLICK_TANK = 900;
+    private static final int CLEAR_TANK = 902;
     private static final int TO_BOTTOM = 1000;
+
+    public static int clickTankId(boolean molten) {
+        return CLICK_TANK + (molten ? 1 : 0);
+    }
+
+    public static int clearTankId(boolean molten) {
+        return CLEAR_TANK + (molten ? 1 : 0);
+    }
 
     /** The number a click on a metal in a Foundry's tank is sent as. The metal and not its place, which can change meanwhile. */
     public static int toBottomId(Fluid fluid) {
@@ -264,6 +273,13 @@ public class MachineMenu extends AbstractContainerMenu {
         if (id >= TO_BOTTOM) {
             if (!(machine instanceof FoundryEntity foundry)) return false;
             foundry.toBottom(BuiltInRegistries.FLUID.byId(id - TO_BOTTOM));
+            return true;
+        }
+        if (id >= CLICK_TANK && id < CLEAR_TANK + 2) {
+            if (!type.hasMolten() || !(machine instanceof MachineBlockEntity entity)) return false;
+            boolean molten = id % 2 != 0;
+            if (id >= CLEAR_TANK) entity.clear(molten);
+            else entity.clickTank(player, this, molten);
             return true;
         }
         int index = id / 4;

@@ -12,6 +12,7 @@ import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.block.AncientCaveVinesBodyBlock;
 import net.bentleybear.abracadabra.block.AncientCaveVinesHeadBlock;
 import net.bentleybear.abracadabra.block.AncientFernBlock;
+import net.bentleybear.abracadabra.block.FringedLeavesBlock;
 import net.bentleybear.abracadabra.block.ModBrushableBlock;
 import net.bentleybear.abracadabra.block.entity.ModBrushableBlockEntity;
 import net.bentleybear.abracadabra.block.AncientGrassBlock;
@@ -38,7 +39,6 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -812,13 +812,11 @@ public class ModBlocks {
                 registerCustomBlock(name, RotatedPillarBlock::new,
                         BlockBehaviour.Properties.ofFullCopy(log));
             }
-            for (String name : ModWoodFamilies.leaves(family)) {
-                registerCustomBlock(name,
-                        properties -> new UntintedParticleLeavesBlock(0.015F,
-                                family.equals("demonic") ? ParticleTypes.CRIMSON_SPORE
-                                        : soul ? ParticleTypes.SOUL : ParticleTypes.PALE_OAK_LEAVES, Optional.empty(), properties),
-                        BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-            }
+            registerCustomBlock(family + "_leaves",
+                    properties -> new FringedLeavesBlock(0.015F,
+                            family.equals("demonic") ? ParticleTypes.CRIMSON_SPORE
+                                    : soul ? ParticleTypes.SOUL : ParticleTypes.PALE_OAK_LEAVES, Optional.empty(), properties),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
             TreeGrower grower = new TreeGrower(WeightedList.of(ModWoodWorldgen.configuredKey(family)),
                     WeightedList.of(), WeightedList.of(), null);
             registerCustomBlock(family + "_sapling", properties -> new SaplingBlock(grower, properties),

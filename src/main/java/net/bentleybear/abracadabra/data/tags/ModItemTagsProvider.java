@@ -118,7 +118,7 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             if (ModWoodFamilies.nether(family)) {
                 var nonFlammable = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", "non_flammable_wood"));
                 for (String name : ModWoodFamilies.blocks(family)) {
-                    if (!ModWoodFamilies.leaves(family).contains(name) && !name.endsWith("_sapling")) {
+                    if (!name.equals(family + "_leaves") && !name.endsWith("_sapling")) {
                         tag(nonFlammable).add(key(ModBlocks.getMaterialBlockItem(name).get()));
                     }
                 }

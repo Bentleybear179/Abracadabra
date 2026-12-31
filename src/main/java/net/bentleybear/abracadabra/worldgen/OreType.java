@@ -1,6 +1,7 @@
 package net.bentleybear.abracadabra.worldgen;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -25,6 +26,12 @@ public record OreType(String name, List<OreGeneration> places) {
         Map<String, List<OreGeneration>> byName = new TreeMap<>();
         for (OreGeneration ore : ores) byName.computeIfAbsent(name(ore.ores().getFirst()), key -> new ArrayList<>()).add(ore);
         return byName.entrySet().stream().map(entry -> new OreType(entry.getKey(), List.copyOf(entry.getValue()))).toList();
+    }
+
+    /** All places of the kinds of ore that an item is, or drops from. The ones with that very ore are first. */
+    public static List<OreGeneration> placesFor(List<OreType> types, Item item) {
+        return types.stream().filter(type -> type.places().stream().anyMatch(ore -> ore.ores().contains(item) || ore.drops().contains(item)))
+                .flatMap(type -> type.places().stream()).sorted(Comparator.comparing(ore -> !ore.ores().contains(item))).toList();
     }
 
     /** From a tag like {@code c:ores/iron}. Not every mod adds its ores to one, and then their own name has to do. */

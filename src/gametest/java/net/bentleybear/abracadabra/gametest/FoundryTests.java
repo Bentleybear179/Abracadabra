@@ -49,6 +49,15 @@ final class FoundryTests {
     private FoundryTests() {
     }
 
+    /** Right-clicks a tank on the screen with an item, and returns what is in hand then. */
+    private static ItemStack clickTank(GameTestHelper helper, MachineBlockEntity foundry, boolean molten, net.minecraft.world.level.ItemLike item) {
+        ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+        var menu = foundry.createMenu(1, player.getInventory(), player);
+        menu.setCarried(new ItemStack(item));
+        menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.clickTankId(molten));
+        return menu.getCarried();
+    }
+
     private static final BlockPos AT = new BlockPos(5, 2, 5);
 
     /** The molten fluids of this mod that are only for items of other mods. */
@@ -375,12 +384,11 @@ final class FoundryTests {
             run(helper, foundry, 20);
             layers(helper, iron, 910, osmium, 910, vibranium, 5000);
             // A bucket gets the one at the bottom too, here vibranium and not the rest of the iron.
-            foundry.setItem(MachineType.FOUNDRY.moltenSlot(), new ItemStack(Items.BUCKET));
+            helper.assertTrue(clickTank(helper, foundry, true, Items.BUCKET).is(Items.BUCKET), "filled with too little iron");
             run(helper, foundry, 5);
             layers(helper, iron, 910, osmium, 910, vibranium, 5000);
             menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.toBottomId(vibranium));
-            run(helper, foundry, 2);
-            helper.assertTrue(foundry.getItem(MachineType.FOUNDRY.moltenSlot()).is(ModFluids.MOLTEN_VIBRANIUM.bucket().get()), "bucket not filled");
+            helper.assertTrue(clickTank(helper, foundry, true, Items.BUCKET).is(ModFluids.MOLTEN_VIBRANIUM.bucket().get()), "bucket not filled");
             layers(helper, vibranium, 4000, iron, 910, osmium, 910);
             // When one runs out the rest sinks, also after a reload.
             try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
@@ -444,9 +452,7 @@ final class FoundryTests {
             helper.setBlock(AT, Blocks.AIR);
             MachineBlockEntity other = foundry(helper);
             fill(helper, AT, FluidResource.of(Fluids.LAVA), 1000);
-            other.setItem(MachineType.FOUNDRY.fluidSlot(), new ItemStack(Items.BUCKET));
-            run(helper, other, 5);
-            helper.assertTrue(fluid(helper, AT) == 0 && other.getItem(MachineType.FOUNDRY.fluidSlot()).is(Items.LAVA_BUCKET), "lava stays in");
+            helper.assertTrue(clickTank(helper, other, false, Items.BUCKET).is(Items.LAVA_BUCKET) && fluid(helper, AT) == 0, "lava stays in");
             fill(helper, AT, FluidResource.of(ModFluids.SOUL_LAVA.fluid().get()), 1000);
             for (int i = 0; i < items.length; i++) other.setItem(i, item(items[i]));
             run(helper, other, 10);
@@ -624,17 +630,14 @@ final class FoundryTests {
         });
         add("foundry_buckets_and_reload", helper -> {
             MachineBlockEntity foundry = foundry(helper);
-            int fuel = MachineType.FOUNDRY.fluidSlot();
-            int slot = MachineType.FOUNDRY.moltenSlot();
-            helper.assertFalse(foundry.canPlaceItem(slot, new ItemStack(Items.LAVA_BUCKET)), "lava in the metal slot");
-            helper.assertFalse(foundry.canPlaceItem(fuel, new ItemStack(Items.WATER_BUCKET)), "water in the lava slot");
-            foundry.setItem(fuel, new ItemStack(Items.LAVA_BUCKET));
-            foundry.setItem(slot, new ItemStack(Items.BUCKET));
+            helper.assertTrue(clickTank(helper, foundry, true, Items.LAVA_BUCKET).is(Items.LAVA_BUCKET), "lava in the metal tank");
+            helper.assertTrue(clickTank(helper, foundry, false, Items.WATER_BUCKET).is(Items.WATER_BUCKET), "water in the lava tank");
+            helper.assertTrue(clickTank(helper, foundry, false, Items.LAVA_BUCKET).is(Items.BUCKET), "bucket not emptied");
             foundry.setItem(0, item("steel_block"));
             run(helper, foundry, 240);
             foundry.setItem(0, item("steel_block"));
             run(helper, foundry, 60);
-            helper.assertTrue(foundry.getItem(fuel).is(Items.BUCKET) && fluid(helper, AT) == 850, "lava: " + fluid(helper, AT));
+            helper.assertTrue(fluid(helper, AT) == 850, "lava: " + fluid(helper, AT));
             // Halfway the second block, across a reload.
             var level = helper.getLevel();
             var copy = (MachineBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(foundry.getBlockPos(), foundry.getBlockState(),
@@ -642,7 +645,25 @@ final class FoundryTests {
             level.setBlockEntity(copy);
             run(helper, copy, 181);
             helper.assertTrue(copy.getItem(0).isEmpty(), "lost progress");
-            helper.assertTrue(copy.getItem(slot).is(ModFluids.MOLTEN_STEEL.bucket().get()) && molten(helper) == 620, "bucket " + copy.getItem(slot) + ", tank " + molten(helper));
+            helper.assertTrue(clickTank(helper, copy, true, Items.BUCKET).is(ModFluids.MOLTEN_STEEL.bucket().get()) && molten(helper) == 620, "tank " + molten(helper));
+            helper.assertTrue(clickTank(helper, copy, true, ModFluids.MOLTEN_STEEL.bucket().get()).is(Items.BUCKET) && molten(helper) == 1620, "not put back: " + molten(helper));
+            helper.succeed();
+        });
+        add("foundry_clears_the_metal_at_the_bottom", helper -> {
+            MachineBlockEntity foundry = foundry(helper);
+            Fluid iron = ModFluids.MOLTEN_IRON.fluid().get();
+            Fluid steel = ModFluids.MOLTEN_STEEL.fluid().get();
+            fill(helper, AT, FluidResource.of(iron), 1000);
+            fill(helper, AT, FluidResource.of(steel), 2000);
+            fill(helper, AT, FluidResource.of(Fluids.LAVA), 500);
+            ServerPlayer player = GameTests.player(helper, 2.5, 1, 2.5);
+            var menu = foundry.createMenu(1, player.getInventory(), player);
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.clearTankId(true));
+            run(helper, foundry, 1);
+            layers(helper, steel, 2000);
+            helper.assertTrue(fluid(helper, AT) == 500, "lava went too");
+            menu.clickMenuButton(player, net.bentleybear.abracadabra.machine.MachineMenu.clearTankId(false));
+            helper.assertTrue(fluid(helper, AT) == 0 && molten(helper) == 2000, "lava left " + fluid(helper, AT));
             helper.succeed();
         });
         add("forger_takes_foundry_metals", helper -> {

@@ -54,7 +54,7 @@ public final class ModCompressedBlocks {
     /** Compressed blocks that also work as beacon bases or soul fire bases, like their base block. */
     public static final Set<String> BEACON_BASES = Set.of("allthemodium_block", "diamond_block", "emerald_block",
             "gold_block", "iron_block", "netherite_block", "unobtainium_block", "vibranium_block");
-    public static final Set<String> SOUL_FIRE_BASES = Set.of("ancient_log_0", "soul_sand", "soul_soil");
+    public static final Set<String> SOUL_FIRE_BASES = Set.of("ancient_log", "soul_sand", "soul_soil");
 
     private static void add(Tool tool, Needs needs, String... bases) {
         for (String base : bases) {
@@ -65,7 +65,7 @@ public final class ModCompressedBlocks {
     private static void families() {
         // Ids without a namespace are vanilla blocks.
         add(Tool.AXE, Needs.NONE,
-                "acacia_log", "acacia_planks", "abracadabra:ancient_log_0", "birch_log", "birch_planks",
+                "acacia_log", "acacia_planks", "abracadabra:ancient_log", "birch_log", "birch_planks",
                 "cherry_log", "cherry_planks", "dark_oak_log", "dark_oak_planks", "jungle_log",
                 "jungle_planks", "mangrove_log", "mangrove_planks", "melon", "oak_log", "oak_planks",
                 "pumpkin", "spruce_log", "spruce_planks");

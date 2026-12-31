@@ -9,10 +9,8 @@ import net.minecraft.data.worldgen.BlockStateProviders;
 import net.minecraft.data.worldgen.placement.PlacementUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.random.WeightedList;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -21,7 +19,6 @@ import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvi
 import net.minecraft.world.level.levelgen.feature.featuresize.TwoLayersFeatureSize;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.BlobFoliagePlacer;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.SpruceFoliagePlacer;
-import net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStateProvider;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.BlockPredicateFilter;
@@ -50,25 +47,14 @@ public final class ModWoodWorldgen {
         Holder<BlockStateProvider> soil = context.lookup(Registries.BLOCK_STATE_PROVIDER).getOrThrow(BlockStateProviders.SOIL_BENEATH_TREE);
         for (String family : ModWoodFamilies.FAMILIES) {
             boolean soul = ModWoodFamilies.nether(family);
-            var trunk = WeightedList.<BlockState>builder();
-            if (ModWoodFamilies.singleLog(family)) {
-                trunk.add(block(context, family + "_log").defaultBlockState(), 1);
-            } else {
-                trunk.add(block(context, family + "_log_0").defaultBlockState(), 6)
-                        .add(block(context, family + "_log_1").defaultBlockState(), 2)
-                        .add(block(context, family + "_log_2").defaultBlockState(), 1);
-            }
-            var foliage = WeightedList.<BlockState>builder()
-                    .add(block(context, family + "_leaves").defaultBlockState(), 8)
-                    .add(block(context, family + "_leaves_bottom").defaultBlockState(), 2);
             var foliagePlacer = soul
                     ? new SpruceFoliagePlacer(ConstantInt.of(2), ConstantInt.of(1), ConstantInt.of(4))
                     : new BlobFoliagePlacer(ConstantInt.of(3), ConstantInt.of(1), 4);
 
             var tree = new TreeFeature.Builder(
-                    new WeightedStateProvider(trunk),
+                    BlockStateProvider.of(block(context, family + "_log")),
                     new StraightTrunkPlacer(soul ? 10 : 6, soul ? 3 : 2, 1),
-                    new WeightedStateProvider(foliage),
+                    BlockStateProvider.of(block(context, family + "_leaves")),
                     foliagePlacer,
                     new TwoLayersFeatureSize(2, 0, soul ? 2 : 3),
                     soil

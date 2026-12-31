@@ -57,16 +57,18 @@ def special_wood_model(name, family):
     """Use the registered block's geometry and the project's existing textures."""
     if family is None:
         return False
-    if name in [f'{family}_log_{i}' for i in range(3)] + [f'{family}_log', f'stripped_{family}_log']:
+    if name in (f'{family}_log', f'stripped_{family}_log'):
         textures = {'side': texture('block', name), 'end': texture('block', name + '_top')}
         block_model(name, 'cube_column', textures)
         block_model(name + '_horizontal', 'cube_column_horizontal', textures)
         variant(name, {'axis=y':apply(name), 'axis=x':apply(name+'_horizontal', x=90, y=90), 'axis=z':apply(name+'_horizontal', x=90)})
         item_definition(name, model_id('block', name))
         return True
-    if name in (family + '_leaves', family + '_leaves_bottom'):
+    if name == family + '_leaves':
         block_model(name, 'leaves', {'all':texture('block', name)})
-        variant(name, {'':apply(name)})
+        # The fringe hangs in the block below, while that is air.
+        write(f'models/block/{name}_bottom.json', {'parent':'abracadabra:block/leaves_fringe', 'textures':{'fringe':texture('block', name + '_bottom')}})
+        write(f'blockstates/{name}.json', {'multipart':[{'apply':apply(name)}, {'when':{'hanging':'true'}, 'apply':apply(name + '_bottom')}]})
         item_definition(name, model_id('block', name))
         return True
     if name == family + '_sapling':

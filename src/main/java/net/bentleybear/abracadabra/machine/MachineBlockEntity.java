@@ -1,9 +1,6 @@
 package net.bentleybear.abracadabra.machine;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import net.neoforged.neoforge.transfer.CombinedResourceHandler;
 import net.neoforged.neoforge.transfer.DelegatingResourceHandler;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
@@ -17,6 +14,7 @@ import java.util.stream.IntStream;
 
 import net.bentleybear.abracadabra.block.Wrenchable;
 import net.bentleybear.abracadabra.gadget.CreatureCatcherItem;
+import net.bentleybear.abracadabra.gadget.Gadgets;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -32,6 +30,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
@@ -62,6 +62,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
+import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
@@ -110,7 +112,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     /** A second tank that only takes {@link #MOLTEN_FLUIDS}. The other one doesn't take those. */
     final @Nullable FluidStacksResourceHandler moltenTank;
     private final @Nullable ResourceHandler<FluidResource> tanks;
-    private final List<FluidSlot> fluidSlots = new ArrayList<>();
+    private final @Nullable FluidSlot fluidSlot;
 
     @Nullable UUID owner;
     private String ownerName = "";
@@ -159,8 +161,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         moltenTank = type == MachineType.FOUNDRY ? new FoundryTank(TANK_CAPACITY, MachineBlockEntity::isMolten, this::setChanged)
                 : type.hasMolten() ? newTank(MachineBlockEntity::isMolten) : null;
         tanks = moltenTank == null ? tank : new CombinedResourceHandler<>(type == MachineType.FOUNDRY ? new FuelTank(tank) : tank, moltenTank);
-        if (type.fluidSlot() >= 0) fluidSlots.add(new FluidSlot(type.fluidSlot(), "fluid_move", moltenTank == null ? this::fluids : () -> tank));
-        if (type.hasMolten()) fluidSlots.add(new FluidSlot(type.moltenSlot(), "molten_move", () -> moltenTank));
+        fluidSlot = type.fluidSlot() >= 0 ? new FluidSlot(type.fluidSlot()) : null;
     }
 
     /** Fuel can be put in from outside but not taken out, so pipes and buckets get the metal. */
@@ -386,7 +387,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
             started = true;
         }
         if (player != null) player.getCooldowns().tick();
-        fluidSlots.forEach(FluidSlot::move);
+        if (fluidSlot != null) fluidSlot.move();
         tick(level);
         if (type.chargeSlot() >= 0) charge();
         if (timer < Integer.MAX_VALUE) timer++;
@@ -455,7 +456,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     }
 
     // --------------------------------------------------
-    // CHARGING SLOT AND FLUID SLOTS
+    // CHARGING SLOT, FLUID SLOT AND TANKS
     // --------------------------------------------------
 
     /** Power per tick into the item in the charging slot, and into each block next to a generator. More than any fuel makes. */
@@ -476,7 +477,23 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         return stack.isEmpty() ? null : ItemAccess.forStack(stack).getCapability(Capabilities.Fluid.ITEM);
     }
 
+    /** The power that can be taken from an item, or null. The wands and gem tools don't give theirs to other machines, but do here. */
+    private static @Nullable EnergyHandler source(ItemStack stack) {
+        return stack.has(Gadgets.WAND_POWER.get())
+                ? new ItemAccessEnergyHandler(ItemAccess.forStack(stack), Gadgets.WAND_POWER.get(), Integer.MAX_VALUE, 0, Integer.MAX_VALUE) : battery(stack);
+    }
+
+    private static boolean hasPower(ItemStack stack) {
+        EnergyHandler source = source(stack);
+        return source != null && source.getAmountAsLong() > 0;
+    }
+
     private void charge() {
+        if (type == MachineType.FORGER) {
+            EnergyHandler source = source(getItem(type.chargeSlot()));
+            if (source != null && EnergyHandlerUtil.move(source, energy, POWER_OUTPUT, null) > 0) setChanged();
+            return;
+        }
         EnergyHandler battery = battery(getItem(type.chargeSlot()));
         if (battery == null || energy.getAmountAsInt() == 0) return;
         try (Transaction transaction = Transaction.openRoot()) {
@@ -488,20 +505,33 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         setChanged();
     }
 
+    /** Throws away what is in a tank: in a Foundry, only the metal at the bottom. */
+    void clear(boolean molten) {
+        (molten ? moltenTank : tank).set(0, FluidResource.EMPTY, 0);
+    }
+
+    /** A click on a tank with a bucket or tank in hand: what is in it goes into the machine, and an empty one is filled. One of a stack at a time. */
+    void clickTank(Player player, AbstractContainerMenu menu, boolean molten) {
+        if (menu.getCarried().isEmpty()) return;
+        ResourceHandler<FluidResource> item = ItemAccess.forPlayerCursor(player, menu).oneByOne().getCapability(Capabilities.Fluid.ITEM);
+        if (item == null) return;
+        ResourceHandler<FluidResource> machine = molten ? moltenTank : tank;
+        boolean in = ResourceHandlerUtil.move(item, machine, fluid -> true, Integer.MAX_VALUE, null) > 0;
+        // Of the metals in a Foundry, only the one at the bottom comes out.
+        FluidResource bottom = machine.getResource(0);
+        if (!in && ResourceHandlerUtil.move(machine, item, bottom::equals, Integer.MAX_VALUE, null) == 0) return;
+        player.level().playSound(null, player.blockPosition(), in ? SoundEvents.BUCKET_EMPTY : SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 1.0F, 1.0F);
+    }
+
     /** A slot for a bucket or tank, and the machine's tank it fills or empties. */
     private class FluidSlot {
         final int slot;
-        /** What {@link #move} is saved as. */
-        final String key;
-        private final Supplier<ResourceHandler<FluidResource>> machine;
         FluidMove move = FluidMove.NONE;
         /** The item in the slot after the last tick. Another one is a new item. */
         ItemStack last = ItemStack.EMPTY;
 
-        FluidSlot(int slot, String key, Supplier<ResourceHandler<FluidResource>> machine) {
+        FluidSlot(int slot) {
             this.slot = slot;
-            this.key = key;
-            this.machine = machine;
         }
 
         /** A bucket or tank with something in it empties into the machine, and an empty one is filled from it. */
@@ -521,9 +551,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
                 setChanged();
             }
             boolean in = move == FluidMove.INTO_MACHINE;
-            // Of the metals in a Foundry, only the one at the bottom comes out.
-            FluidResource bottom = machine.get() == moltenTank ? moltenTank.getResource(0) : null;
-            if (ResourceHandlerUtil.move(in ? item : machine.get(), in ? machine.get() : item, fluid -> in || bottom == null || fluid.equals(bottom), Integer.MAX_VALUE, null) == 0) return;
+            if (ResourceHandlerUtil.move(in ? item : fluids(), in ? fluids() : item, fluid -> true, Integer.MAX_VALUE, null) == 0) return;
             last = holder.getItem(0).copy();
             setItem(slot, holder.getItem(0));
         }
@@ -544,19 +572,8 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     /** Whether an item can be in a slot, as far as that doesn't depend on the machine. The client asks this too. */
     static boolean fits(MachineType type, int slot, ItemStack stack) {
         if (slot == type.outputSlot()) return false;
-        if (slot == type.chargeSlot()) return battery(stack) != null;
-        if (type.isFluidSlot(slot)) {
-            ResourceHandler<FluidResource> item = container(stack);
-            if (item == null || !type.hasMolten()) return item != null;
-            // A full one goes to the tank for what is in it, an empty one can be filled from either.
-            for (int i = 0; i < item.size(); i++) {
-                FluidResource fluid = item.getResource(i);
-                if (fluid.isEmpty()) continue;
-                if (type == MachineType.FOUNDRY && slot == type.fluidSlot()) return FoundryEntity.isFuel(fluid);
-                return isMolten(fluid) == (slot == type.moltenSlot());
-            }
-            return true;
-        }
+        if (slot == type.chargeSlot()) return type == MachineType.FORGER ? hasPower(stack) : battery(stack) != null;
+        if (type.isFluidSlot(slot)) return container(stack) != null;
         if (type == MachineType.FOUNDRY) return Foundry.melting(stack) != null;
         return type != MachineType.FUEL_GENERATOR || stack.has(DataComponents.COOKING_FUEL);
     }
@@ -594,8 +611,9 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        for (FluidSlot fluidSlot : fluidSlots) if (slot == fluidSlot.slot) return fluidSlot.isDone(stack);
+        if (fluidSlot != null && slot == fluidSlot.slot) return fluidSlot.isDone(stack);
         if (slot != type.chargeSlot()) return true;
+        if (type == MachineType.FORGER) return !hasPower(stack);
         EnergyHandler battery = battery(stack);
         return battery == null || battery.getAmountAsLong() >= battery.getCapacityAsLong();
     }
@@ -715,7 +733,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         output.storeNullable("owner", UUIDUtil.CODEC, owner);
         output.putString("owner_name", ownerName);
         output.putBoolean("pulsed", pulsed);
-        for (FluidSlot slot : fluidSlots) if (slot.move != FluidMove.NONE) output.putInt(slot.key, slot.move.ordinal());
+        if (fluidSlot != null && fluidSlot.move != FluidMove.NONE) output.putInt("fluid_move", fluidSlot.move.ordinal());
     }
 
     private void saveSettings(ValueOutput output) {
@@ -745,9 +763,9 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
         ownerName = input.getStringOr("owner_name", "");
         pulsed = input.getBooleanOr("pulsed", false);
-        for (FluidSlot slot : fluidSlots) {
-            slot.move = FluidMove.values()[Math.clamp(input.getIntOr(slot.key, 0), 0, 2)];
-            slot.last = getItem(slot.slot).copy();
+        if (fluidSlot != null) {
+            fluidSlot.move = FluidMove.values()[Math.clamp(input.getIntOr("fluid_move", 0), 0, 2)];
+            fluidSlot.last = getItem(fluidSlot.slot).copy();
         }
         player = null;
     }

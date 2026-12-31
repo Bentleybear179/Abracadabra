@@ -114,7 +114,7 @@ public class FurnaceMenu extends AbstractContainerMenu {
 
     /** Whether a setting does something for what the furnace is now. */
     public boolean has(FurnaceSetting setting) {
-        return setting != FurnaceSetting.AUTO_SPLIT || mode() == TierFurnaceEntity.Mode.FACTORY && tier.batch == 1;
+        return setting != FurnaceSetting.AUTO_SPLIT || mode() == TierFurnaceEntity.Mode.FACTORY;
     }
 
     public int setting(FurnaceSetting setting) {

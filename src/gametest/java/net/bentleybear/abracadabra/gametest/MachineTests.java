@@ -131,12 +131,11 @@ final class MachineTests {
         FluidResource molten = FluidResource.of(ModFluids.MOLTEN_VIBRANIUM.fluid().get());
         // Buckets and pipes find the right tank.
         ItemStack bucket = new ItemStack(ModFluids.MOLTEN_VIBRANIUM.bucket().get());
-        helper.assertFalse(forger.canPlaceItem(MachineType.FORGER.fluidSlot(), bucket), "molten metal in the other slot");
-        helper.assertFalse(forger.canPlaceItem(MachineType.FORGER.moltenSlot(), new ItemStack(Items.LAVA_BUCKET)), "lava in the molten slot");
-        player.getInventory().setItem(0, bucket);
-        menu.quickMoveStack(player, menu.slots.size() - 9);
-        tick(forger, level);
-        helper.assertTrue(forger.getItem(MachineType.FORGER.moltenSlot()).is(Items.BUCKET), "bucket not emptied");
+        menu.setCarried(bucket);
+        menu.clickMenuButton(player, MachineMenu.clickTankId(false));
+        helper.assertTrue(menu.getCarried().is(bucket.getItem()), "molten metal in the other tank");
+        menu.clickMenuButton(player, MachineMenu.clickTankId(true));
+        helper.assertTrue(menu.getCarried().is(Items.BUCKET), "bucket not emptied");
         helper.assertTrue(tanks.getAmountAsInt(0) == 0 && tanks.getAmountAsInt(1) == 1000, "tanks " + tanks.getAmountAsInt(0) + " " + tanks.getAmountAsInt(1));
         fill(helper, AT, experience, 9000);
         helper.assertTrue(tanks.getAmountAsInt(0) == 8000 && tanks.getAmountAsInt(1) == 1000, "experience in the molten tank");
@@ -770,33 +769,81 @@ final class MachineTests {
             helper.assertTrue(left == 0 && placer.getItem(0).getOrDefault(Gadgets.TIME_FLUID.get(), 0) == 4000, "left " + left);
             helper.succeed();
         });
-        add("forger_has_fluid_and_charging_slots", helper -> {
+        add("forger_takes_power_from_items", helper -> {
             MachineBlockEntity forger = place(helper, MachineType.FORGER, AT, Direction.UP, null);
             ServerPlayer player = player(helper, 4.5, 1, 6.5);
             MachineMenu menu = menu(player, forger);
-            int charge = MachineType.FORGER.chargeSlot();
-            int bucket = MachineType.FORGER.fluidSlot();
+            int slot = MachineType.FORGER.chargeSlot();
+            var saved = forger.saveWithFullMetadata(helper.getLevel().registryAccess());
+            saved.remove("energy");
+            var none = new net.minecraft.nbt.CompoundTag();
+            none.putInt("energy", 0);
+            saved.put("energy", none);
+            forger.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
             forger.setItem(3, new ItemStack(Items.BUDDING_AMETHYST));
-            var things = new ItemStack[] {new ItemStack(Items.BUDDING_AMETHYST), new ItemStack(Gadgets.VOIDSHIFT_WAND.get()), new ItemStack(ModFluids.LIQUID_EXPERIENCE.bucket().get())};
-            for (int i = 0; i < 3; i++) {
-                player.getInventory().setItem(i, things[i].copy());
-                menu.quickMoveStack(player, menu.slots.size() - 9 + i);
-            }
+            ItemStack wand = new ItemStack(Gadgets.VOIDSHIFT_WAND.get());
+            helper.assertFalse(forger.canPlaceItem(slot, wand), "takes an empty wand");
+            wand.set(Gadgets.WAND_POWER.get(), 5000);
+            player.getInventory().setItem(0, new ItemStack(Items.BUDDING_AMETHYST));
+            player.getInventory().setItem(1, wand);
+            for (int i = 0; i < 2; i++) menu.quickMoveStack(player, menu.slots.size() - 9 + i);
             helper.assertTrue(forger.getItem(0).is(Items.BUDDING_AMETHYST) && forger.getItem(3).getCount() == 1, "ingredient in the wrong slot");
-            helper.assertTrue(forger.getItem(charge).is(Gadgets.VOIDSHIFT_WAND.get()), "no wand: " + forger.getItem(charge));
-            helper.assertTrue(forger.getItem(bucket).is(ModFluids.LIQUID_EXPERIENCE.bucket().get()), "no bucket: " + forger.getItem(bucket));
+            helper.assertTrue(forger.getItem(slot).is(Gadgets.VOIDSHIFT_WAND.get()), "no wand: " + forger.getItem(slot));
             int before = power(helper, AT);
             tick(forger, helper.getLevel());
-            int charged = WandItem.power(forger.getItem(charge));
-            helper.assertTrue(charged > 0 && power(helper, AT) == before - charged, "charged " + charged + " with " + (before - power(helper, AT)));
-            helper.assertTrue(fluid(helper, AT) == 1000 && forger.getItem(bucket).is(Items.BUCKET), "not emptied: " + fluid(helper, AT));
-            helper.assertFalse(forger.canTakeItemThroughFace(charge, forger.getItem(charge), Direction.DOWN), "hopper takes an empty wand");
+            helper.assertTrue(power(helper, AT) == before + 4000 && WandItem.power(forger.getItem(slot)) == 1000, "power " + before + " to " + power(helper, AT));
+            helper.assertFalse(forger.canTakeItemThroughFace(slot, forger.getItem(slot), Direction.DOWN), "hopper takes it too soon");
+            for (int i = 0; i < 3; i++) tick(forger, helper.getLevel());
+            helper.assertTrue(power(helper, AT) == before + 5000 && WandItem.power(forger.getItem(slot)) == 0, "power " + power(helper, AT));
+            helper.assertTrue(forger.canTakeItemThroughFace(slot, forger.getItem(slot), Direction.DOWN), "hopper leaves the empty wand");
             helper.succeed();
+        });
+        add("forger_tanks_can_be_clicked_and_cleared", helper -> {
+            MachineBlockEntity forger = place(helper, MachineType.FORGER, AT, Direction.UP, null);
+            ServerPlayer player = player(helper, 4.5, 1, 6.5);
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            MachineMenu menu = menu(player, forger);
+            var full = ModFluids.LIQUID_EXPERIENCE.bucket().get();
+            menu.setCarried(new ItemStack(full));
+            menu.clickMenuButton(player, MachineMenu.clickTankId(false));
+            helper.assertTrue(fluid(helper, AT) == 1000 && menu.getCarried().is(Items.BUCKET), "not emptied: " + menu.getCarried());
+            menu.setCarried(new ItemStack(Items.LAVA_BUCKET));
+            menu.clickMenuButton(player, MachineMenu.clickTankId(false));
+            helper.assertTrue(fluid(helper, AT) == 1000 && menu.getCarried().is(Items.LAVA_BUCKET), "took lava");
+            // One of a stack is filled, and goes to the inventory.
+            fill(helper, AT, FluidResource.of(ModFluids.LIQUID_EXPERIENCE.fluid().get()), 2000);
+            menu.setCarried(new ItemStack(Items.BUCKET, 5));
+            menu.clickMenuButton(player, MachineMenu.clickTankId(false));
+            helper.assertTrue(fluid(helper, AT) == 2000 && menu.getCarried().is(Items.BUCKET) && menu.getCarried().getCount() == 4, "left " + menu.getCarried());
+            helper.assertTrue(player.getInventory().countItem(full) == 1, "full buckets: " + player.getInventory().countItem(full));
+            fill(helper, AT, FluidResource.of(ModFluids.MOLTEN_VIBRANIUM.fluid().get()), 500);
+            var tanks = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(AT), null);
+            menu.clickMenuButton(player, MachineMenu.clearTankId(false));
+            helper.assertTrue(tanks.getAmountAsInt(0) == 0 && tanks.getAmountAsInt(1) == 500, "cleared the wrong tank");
+            menu.clickMenuButton(player, MachineMenu.clearTankId(true));
+            helper.assertTrue(tanks.getAmountAsInt(1) == 0, "molten metal left");
+            helper.succeed();
+        });
+        add("budding_amethyst_in_experience_becomes_time_crystal", helper -> {
+            helper.setBlock(AT.below(), Blocks.GLASS);
+            for (Direction side : Direction.Plane.HORIZONTAL) helper.setBlock(AT.relative(side), Blocks.GLASS);
+            helper.setBlock(AT, ModFluids.LIQUID_EXPERIENCE.block().get());
+            var at = net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(AT));
+            var dropped = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y, at.z, new ItemStack(Items.BUDDING_AMETHYST, 2));
+            dropped.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            helper.getLevel().addFreshEntity(dropped);
+            helper.runAfterDelay(20, () -> {
+                // One source changes only one of the two.
+                helper.assertBlockPresent(Blocks.AIR, AT);
+                helper.assertItemEntityCountIs(ModCrystals.BUDDING_TIME_CRYSTAL.get().asItem(), AT, 2, 1);
+                helper.assertItemEntityCountIs(Items.BUDDING_AMETHYST, AT, 2, 1);
+                helper.succeed();
+            });
         });
         add("budding_time_crystal_grows", helper -> {
             helper.setBlock(AT, ModCrystals.BUDDING_TIME_CRYSTAL.get());
             BlockPos at = helper.absolutePos(AT);
-            for (int i = 0; i < 3000; i++) helper.getLevel().getBlockState(at).randomTick(helper.getLevel(), at, helper.getLevel().getRandom());
+            for (int i = 0; i < 600; i++) helper.getLevel().getBlockState(at).randomTick(helper.getLevel(), at, helper.getLevel().getRandom());
             for (Direction side : Direction.values()) {
                 BlockState state = helper.getBlockState(AT.relative(side));
                 helper.assertTrue(state.is(ModCrystals.GROWTH.getLast().get()) && state.getValue(MachineBlock.FACING) == side, side + ": " + state);

@@ -85,7 +85,7 @@ class FoundryEntity extends MachineBlockEntity {
 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return slot >= INPUTS && super.canTakeItemThroughFace(slot, stack, side);
+        return false;
     }
 
     /** From 0 to 100. */

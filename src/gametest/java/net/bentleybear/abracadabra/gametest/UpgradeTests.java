@@ -557,11 +557,26 @@ final class UpgradeTests {
         add("axe_strips_ancient_logs", helper -> {
             BlockPos pos = new BlockPos(7, 1, 5);
             helper.setBlock(pos, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
-                    net.minecraft.resources.Identifier.fromNamespaceAndPath("abracadabra", "ancient_log_0")));
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("abracadabra", "ancient_log")));
             GameTests.useOn(helper, player(helper, 5.5, 1, 5.5), new ItemStack(Items.IRON_AXE), pos, net.minecraft.core.Direction.WEST);
             helper.assertTrue(helper.getBlockState(pos).toString().contains("stripped_ancient_log"), "not stripped");
             helper.succeed();
         });
+        for (String family : java.util.List.of("ancient", "soul", "demonic")) {
+            add("leaves_hang_over_air_" + family, helper -> {
+                BlockPos pos = new BlockPos(5, 3, 5);
+                var leaves = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(Abracadabra.MODID, family + "_leaves"));
+                var hanging = net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING;
+                helper.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE);
+                helper.setBlock(pos, leaves);
+                helper.assertFalse(helper.getBlockState(pos).getValue(hanging), "hangs into stone");
+                helper.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.AIR);
+                helper.assertTrue(helper.getBlockState(pos).getValue(hanging), "doesn't hang over air");
+                helper.setBlock(pos.below(), leaves);
+                helper.assertFalse(helper.getBlockState(pos).getValue(hanging), "hangs into leaves");
+                helper.succeed();
+            });
+        }
         add("plain_arrow_unchanged", helper -> {
             shoot(helper, gear("unobtainium_crossbow"));
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(UpgradedArrow.class, helper.getBounds()).isEmpty(), "should be a vanilla arrow");

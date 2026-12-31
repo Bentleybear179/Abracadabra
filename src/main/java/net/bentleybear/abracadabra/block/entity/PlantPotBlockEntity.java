@@ -295,10 +295,10 @@ public class PlantPotBlockEntity extends BaseContainerBlockEntity implements Wor
         return drops;
     }
 
-    /** The log a sapling grows: oak_sapling to oak_log, or ancient_sapling to ancient_log_0. */
+    /** The log a sapling grows: for example oak_log for oak_sapling. */
     private static Block logFor(Identifier sapling) {
         String base = sapling.getPath().replace("_sapling", "").replace("_propagule", "");
-        for (String name : List.of(base + "_log", base + "_log_0", base + "_stem")) {
+        for (String name : List.of(base + "_log", base + "_stem")) {
             var log = BuiltInRegistries.BLOCK.getOptional(sapling.withPath(name));
             if (log.isPresent()) return log.get();
         }
