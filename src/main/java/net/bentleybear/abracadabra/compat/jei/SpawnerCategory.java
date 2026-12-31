@@ -27,7 +27,7 @@ final class SpawnerCategory extends AbstractRecipeCategory<SpawnerModifier> {
     private static final int WIDTH = 170;
 
     SpawnerCategory(IRecipeType<SpawnerModifier> type, IGuiHelper gui) {
-        super(type, Component.translatable("jei.abracadabra.spawner"), gui.createDrawableItemLike(Items.SPAWNER), WIDTH, 41);
+        super(type, Component.translatable("jei.abracadabra.spawner"), gui.createDrawableItemLike(Items.SPAWNER), WIDTH, 32);
     }
 
     static List<SpawnerModifier> all() {
@@ -48,7 +48,7 @@ final class SpawnerCategory extends AbstractRecipeCategory<SpawnerModifier> {
     public void createRecipeExtras(IRecipeExtrasBuilder builder, SpawnerModifier modifier, IFocusGroup focuses) {
         builder.addRecipePlusSignWidget().setPosition(53, 3);
         builder.addRecipeArrowWidget().setPosition(96, 1);
-        builder.addText(modifier.description(), WIDTH, 20).setPosition(0, 21).setTextAlignment(VerticalAlignment.CENTER).setColor(ForgingCategory.TEXT);
+        builder.addText(modifier.description(), WIDTH, 10).setPosition(0, 22).setTextAlignment(VerticalAlignment.CENTER).setColor(ForgingCategory.TEXT);
     }
 
     /** For bookmarks. The slash tells that there is no such recipe in the game. */

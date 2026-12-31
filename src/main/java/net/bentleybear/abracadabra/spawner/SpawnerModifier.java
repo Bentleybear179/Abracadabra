@@ -94,8 +94,7 @@ public enum SpawnerModifier {
     }
 
     public Component description() {
-        return isSwitch() ? Component.translatable("spawner_modifier.abracadabra." + id() + ".desc")
-                : Component.translatable("spawner_modifier.abracadabra." + id() + ".desc", valueText(value(defaultBase, 0)), valueText(value(defaultBase, maxSteps)));
+        return Component.translatable("spawner_modifier.abracadabra." + id() + ".desc");
     }
 
     private Component valueText(int value) {
