@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "abracadabra:block/arcane_spawner"
+    },
+    "active=true": {
+      "model": "abracadabra:block/arcane_spawner_active"
+    }
+  }
+}

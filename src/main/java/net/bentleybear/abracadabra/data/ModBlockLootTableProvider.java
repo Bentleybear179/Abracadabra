@@ -19,6 +19,8 @@ import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModCrystals;
 import net.bentleybear.abracadabra.registry.ModCompressedBlocks;
 import net.bentleybear.abracadabra.registry.ModTweaks;
+import net.bentleybear.abracadabra.spawner.KeepSpawner;
+import net.bentleybear.abracadabra.spawner.Spawners;
 import net.bentleybear.abracadabra.registry.ModItems;
 import net.bentleybear.abracadabra.registry.ModWoodFamilies;
 import net.bentleybear.abracadabra.material.MaterialDefinition;
@@ -133,6 +135,8 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         net.bentleybear.abracadabra.casting.Casting.blocks().forEach(this::dropSelf);
         dropSelf(net.bentleybear.abracadabra.casting.Casting.SEARED_STEEL_BRICKS.get());
         dropSelf(net.bentleybear.abracadabra.casting.Casting.SPOUT.get());
+        // It keeps its mob, and any pickaxe will do. Vanilla's own needs Silk Touch, see loot_table/spawner_silk_touch.
+        add(Spawners.BLOCK.get(), LootTable.lootTable().withPool(LootPool.lootPool().add(LootItem.lootTableItem(Spawners.BLOCK.get()).apply(KeepSpawner.keepSpawner()))));
         dropSelf(ModCrystals.TIME_CRYSTAL_BLOCK.get());
         // Forging a budding block is expensive, so unlike budding amethyst it can be moved with Silk Touch.
         dropWhenSilkTouch(ModCrystals.BUDDING_TIME_CRYSTAL.get());

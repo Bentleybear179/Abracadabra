@@ -1,5 +1,8 @@
 package net.bentleybear.abracadabra;
 
+import net.bentleybear.abracadabra.client.ArcaneSpawnerRenderer;
+import net.bentleybear.abracadabra.spawner.ArcaneSpawnerEntity;
+import net.minecraft.client.renderer.blockentity.state.SpawnerRenderState;
 import net.bentleybear.abracadabra.buildinggadgets.client.blockentityrenders.RenderBlockBER;
 import net.bentleybear.abracadabra.buildinggadgets.client.blockentityrenders.RenderBlockBERState;
 import net.bentleybear.abracadabra.buildinggadgets.client.particles.fluidparticle.FluidFlowParticle;
@@ -95,6 +98,8 @@ public class AbracadabraClient {
                 () -> (BlockEntityRendererProvider<BrushableBlockEntity, BrushableBlockRenderState>) BrushableBlockRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("plant_pot",
                 () -> (BlockEntityRendererProvider<PlantPotBlockEntity, PlantPotRenderer.State>) PlantPotRenderer::new);
+        BLOCK_ENTITY_RENDERERS.register("arcane_spawner",
+                () -> (BlockEntityRendererProvider<ArcaneSpawnerEntity, SpawnerRenderState>) ArcaneSpawnerRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("casting",
                 () -> (BlockEntityRendererProvider<CastingEntity, CastingRenderer.State>) CastingRenderer::new);
         BLOCK_ENTITY_RENDERERS.register("renderblock",

@@ -7,8 +7,11 @@ import net.bentleybear.abracadabra.block.TeleportPadBlock;
 import net.bentleybear.abracadabra.casting.CastingBlock;
 import net.bentleybear.abracadabra.casting.CastingEntity;
 import net.bentleybear.abracadabra.registry.ModEquipment;
+import net.bentleybear.abracadabra.spawner.ArcaneSpawnerBlock;
+import net.bentleybear.abracadabra.spawner.ArcaneSpawnerEntity;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -29,6 +32,7 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.harvest.ToolTier;
 import snownee.jade.api.harvest.ToolTypeRegistry;
+import snownee.jade.api.theme.IThemeHelper;
 
 /**
  * Jade support, from AllTheModium. Jade only loads this class when it is installed.
@@ -46,6 +50,7 @@ public final class AbracadabraJadePlugin implements IWailaPlugin {
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(TeleportPadTooltip.INSTANCE, TeleportPadBlock.class);
         registration.registerBlockComponent(CastingTooltip.INSTANCE, CastingBlock.class);
+        registration.registerBlockComponent(SpawnerTooltip.INSTANCE, ArcaneSpawnerBlock.class);
         registration.addHarvestPlugin(AbracadabraJadePlugin::registerPickaxes);
     }
 
@@ -80,6 +85,25 @@ public final class AbracadabraJadePlugin implements IWailaPlugin {
         @Override
         public Identifier getUid() {
             return id("casting");
+        }
+    }
+
+    private enum SpawnerTooltip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            if (!(accessor.getBlockEntity() instanceof ArcaneSpawnerEntity spawner)) return;
+            var mob = spawner.getSpawner().getOrCreateDisplayEntity(accessor.getLevel(), accessor.getPosition());
+            // As Jade itself does it for vanilla's.
+            if (mob != null) tooltip.replace(JadeIds.CORE_OBJECT_NAME, IThemeHelper.get().title(Component.translatable("jade.spawner", accessor.getBlock().getName(), mob.getDisplayName())));
+            if (Minecraft.getInstance().hasControlDown()) spawner.describe(tooltip::add);
+            else tooltip.add(Component.translatable("jade.abracadabra.arcane_spawner.hold").withStyle(ChatFormatting.DARK_GRAY));
+        }
+
+        @Override
+        public Identifier getUid() {
+            return id("arcane_spawner");
         }
     }
 

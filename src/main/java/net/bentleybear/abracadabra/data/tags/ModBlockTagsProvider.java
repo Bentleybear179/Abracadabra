@@ -95,6 +95,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(net.bentleybear.abracadabra.casting.Casting.SEARED_STEEL_BRICKS.get())).add(key(net.bentleybear.abracadabra.casting.Casting.SPOUT.get()));
         for (Block block : net.bentleybear.abracadabra.casting.Casting.blocks()) tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
         ModCrystals.ITEMS.forEach(item -> tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(item.get().getBlock())));
+        tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(net.bentleybear.abracadabra.spawner.Spawners.BLOCK.get()));
         for (MachineType type : MachineType.values()) tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Machines.block(type)));
         for (FurnaceTier tier : FurnaceTier.values()) tag(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Furnaces.block(tier)));
 

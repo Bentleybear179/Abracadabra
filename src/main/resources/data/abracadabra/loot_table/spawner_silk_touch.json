@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "abracadabra:keep_spawner"
+          },
+          "name": "abracadabra:arcane_spawner"
+        }
+      ],
+      "rolls": 1,
+      "condition": "minecraft:tool/can_silk_touch"
+    }
+  ],
+  "random_sequence": "abracadabra:spawner_silk_touch"
+}
