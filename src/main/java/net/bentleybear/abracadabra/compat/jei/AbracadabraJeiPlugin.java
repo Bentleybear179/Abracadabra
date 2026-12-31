@@ -148,7 +148,7 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     /** JEI's own areas only take a left-click, which the Foundry's tank uses to choose what pours next. */
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
-        MachineScreen.foundryRecipes = () -> runtime.getRecipesGui().showTypes(List.of(MELTING, TABLE, BASIN));
+        MachineScreen.foundryRecipes = () -> runtime.getGuiRuntime().getRecipesGui().showTypes(List.of(MELTING, TABLE, BASIN));
     }
 
     @Override
