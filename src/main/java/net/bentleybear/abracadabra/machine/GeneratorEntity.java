@@ -21,13 +21,15 @@ import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 /**
- * Makes power from furnace fuel, or ten times as fast from lava, and sends it to the blocks next to it.
+ * Makes power from furnace fuel, or much faster from lava, and sends it to the blocks next to it.
  */
 class GeneratorEntity extends MachineBlockEntity {
 
-    /** Power per tick. A bucket of lava gives the same in either generator. */
-    static final int FUEL_POWER = 40;
+    /** Power per tick. */
+    static final int FUEL_POWER = 60;
     static final int LAVA_POWER = 400;
+    /** How many times as fast as in a furnace fuel burns: a piece of coal lasts 20 seconds. */
+    private static final int FUEL_SPEED = 4;
     /** Soul lava makes eight times as much power per tick as lava, and burns four times as long. */
     static final int SOUL_LAVA_POWER = 8 * LAVA_POWER;
     private static final int MILLIBUCKETS_PER_STEP = 1;
@@ -114,7 +116,7 @@ class GeneratorEntity extends MachineBlockEntity {
             }
         }
         setChanged();
-        return time;
+        return Math.ceilDiv(time, FUEL_SPEED);
     }
 
     @Override

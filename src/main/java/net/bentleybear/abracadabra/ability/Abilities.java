@@ -23,13 +23,28 @@ public record Abilities(Map<Ability, Integer> settings) {
 
     public static final Abilities NONE = new Abilities(Map.of());
 
-    public static final Codec<Abilities> CODEC =
-            Codec.unboundedMap(Ability.CODEC, Codec.INT).xmap(Abilities::new, Abilities::settings);
+    /** Leaves out abilities that no longer exist (the battery of gem gear), or an item that has one couldn't be loaded. */
+    public static final Codec<Abilities> CODEC = Codec.unboundedMap(Codec.STRING, Codec.INT).xmap(Abilities::byId, Abilities::toIds);
     public static final StreamCodec<ByteBuf, Abilities> STREAM_CODEC =
             ByteBufCodecs.map(HashMap::new, Ability.STREAM_CODEC, ByteBufCodecs.VAR_INT).map(Abilities::new, a -> new HashMap<>(a.settings()));
 
     public Abilities {
         settings = Collections.unmodifiableMap(settings.isEmpty() ? Map.of() : new EnumMap<>(settings));
+    }
+
+    private static Abilities byId(Map<String, Integer> ids) {
+        Map<Ability, Integer> settings = new EnumMap<>(Ability.class);
+        for (Ability ability : Ability.values()) {
+            Integer setting = ids.get(ability.id());
+            if (setting != null) settings.put(ability, setting);
+        }
+        return new Abilities(settings);
+    }
+
+    private Map<String, Integer> toIds() {
+        Map<String, Integer> ids = new HashMap<>();
+        settings.forEach((ability, setting) -> ids.put(ability.id(), setting));
+        return ids;
     }
 
     public boolean has(Ability ability) {

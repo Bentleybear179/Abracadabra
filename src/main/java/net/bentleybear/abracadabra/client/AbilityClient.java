@@ -198,11 +198,10 @@ public final class AbilityClient {
         }
 
         Abilities abilities = ModAbilities.get(stack);
-        // A battery shows up as the power it holds.
         if (ModAbilities.hasSettings(stack)) {
             tooltip.add(Component.translatable("tooltip.abracadabra.abilities").withStyle(ChatFormatting.GOLD));
             for (Ability ability : Ability.values()) {
-                if (!abilities.has(ability) || ability == Ability.FE_POWER) continue;
+                if (!abilities.has(ability)) continue;
                 int setting = abilities.setting(ability);
                 tooltip.add(Component.literal(" ").append(ability.displayName()).append(": ").append(ability.settingName(setting))
                         .withStyle(setting > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
@@ -247,7 +246,6 @@ public final class AbilityClient {
 
     /** For example "Pickaxe, Shovel, Hoe (vibranium and up)". */
     private static Component fitsText(Ability ability) {
-        if (ability == Ability.FE_POWER) return Component.translatable("tooltip.abracadabra.gem_gear");
         var text = Component.empty();
         boolean first = true;
         for (GearKind kind : GearKind.values()) {

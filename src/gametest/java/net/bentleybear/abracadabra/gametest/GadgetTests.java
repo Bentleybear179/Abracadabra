@@ -49,9 +49,19 @@ final class GadgetTests {
         return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(key).orElseThrow(() -> new IllegalArgumentException(id)));
     }
 
+    /** Each line is an item and then the grid it is crafted in. */
+    private static void assertCrafted(GameTestHelper helper, String[][] recipes) {
+        for (String[] recipe : recipes) {
+            java.util.List<ItemStack> grid = new java.util.ArrayList<>();
+            for (int slot = 1; slot < recipe.length; slot++) grid.add(recipe[slot].isEmpty() ? ItemStack.EMPTY : item(recipe[slot]));
+            var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
+            var found = helper.getLevel().getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, helper.getLevel());
+            helper.assertTrue(found.isPresent() && found.get().value().assemble(input).is(item(recipe[0]).getItem()), recipe[0] + " is " + found);
+        }
+    }
+
     static void register() {
         add("wands_are_crafted_with_rods", helper -> {
-            // Each line is a wand and then its grid.
             String[][] recipes = {
                     {"diamond_wand", "", "minecraft:gold_ingot", "minecraft:diamond", "", "gold_rod", "minecraft:gold_ingot", "gold_rod", "", ""},
                     {"allthemodium_wand", "", "", "allthemodium_ingot", "", "diamond_wand", "", "allthemodium_rod", "", ""},
@@ -59,13 +69,15 @@ final class GadgetTests {
                     {"polymorphic_wand", "", "", "allthemodium_ingot", "", "minecraft:gold_ingot", "", "gold_rod", "", ""},
                     {"time_wand", "", "allthemodium_ingot", "time_crystal", "", "gold_rod", "allthemodium_ingot", "gold_rod", "", ""},
             };
-            for (String[] recipe : recipes) {
-                java.util.List<ItemStack> grid = new java.util.ArrayList<>();
-                for (int slot = 1; slot < recipe.length; slot++) grid.add(recipe[slot].isEmpty() ? ItemStack.EMPTY : item(recipe[slot]));
-                var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
-                var found = helper.getLevel().getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, helper.getLevel());
-                helper.assertTrue(found.isPresent() && found.get().value().assemble(input).is(item(recipe[0]).getItem()), recipe[0] + " is " + found);
-            }
+            assertCrafted(helper, recipes);
+            helper.succeed();
+        });
+        add("upgrades_start_with_steel", helper -> {
+            String s = "steel_ingot";
+            assertCrafted(helper, new String[][] {
+                    {"upgrade_blank", "", s, "", s, "", s, "", s, ""},
+                    {"upgrade_station", s, s, s, s, "minecraft:smithing_table", s, s, s, s},
+            });
             helper.succeed();
         });
         add("time_wand_speeds_up_furnace", helper -> {

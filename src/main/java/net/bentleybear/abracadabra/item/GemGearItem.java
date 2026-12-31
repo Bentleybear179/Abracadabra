@@ -33,9 +33,9 @@ import net.neoforged.neoforge.event.entity.living.ArmorHurtEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A ruby, sapphire or peridot tool or piece of armor. It never wears out, but only works while it has a battery (the
- * upgrade for {@link Ability#FE_POWER}) with power in it. Without, a tool is no better than a bare hand, armor
- * protects from nothing, and no ability works.
+ * A ruby, sapphire or peridot tool or piece of armor. It never wears out, but only works while it has power, and is
+ * crafted without any. Without, a tool is no better than a bare hand, armor protects from nothing, and no ability
+ * works.
  */
 @EventBusSubscriber(modid = Abracadabra.MODID)
 public class GemGearItem extends Item {
@@ -60,15 +60,11 @@ public class GemGearItem extends Item {
     // POWER
     // --------------------------------------------------
 
-    public static boolean hasBattery(ItemStack stack) {
-        return ModAbilities.get(stack).has(Ability.FE_POWER);
-    }
-
     public static int power(ItemStack stack) {
-        return hasBattery(stack) ? Math.min(CAPACITY, stack.getOrDefault(Gadgets.WAND_POWER.get(), 0)) : 0;
+        return Math.min(CAPACITY, stack.getOrDefault(Gadgets.WAND_POWER.get(), 0));
     }
 
-    /** Whether it is gem gear that doesn't work, for want of a battery or of power. */
+    /** Whether it is gem gear that doesn't work, for want of power. */
     public static boolean isDead(ItemStack stack) {
         return stack.getItem() instanceof GemGearItem && power(stack) < POWER_PER_USE;
     }
@@ -150,7 +146,7 @@ public class GemGearItem extends Item {
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return hasBattery(stack) && power(stack) < CAPACITY;
+        return power(stack) < CAPACITY;
     }
 
     @Override
@@ -166,7 +162,8 @@ public class GemGearItem extends Item {
     /** Don't bob or start over on a block when the power changes. */
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return super.shouldCauseReequipAnimation(withoutPower(oldStack), withoutPower(newStack), slotChanged);
+        // Not super's, which asks whether it is the very same stack. Copies never are, so the hand would stay down.
+        return slotChanged || !ItemStack.matches(withoutPower(oldStack), withoutPower(newStack));
     }
 
     @Override
@@ -183,10 +180,6 @@ public class GemGearItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
-        if (!hasBattery(stack)) {
-            tooltip.accept(Component.translatable("tooltip.abracadabra.needs_battery").withStyle(ChatFormatting.RED));
-            return;
-        }
         tooltip.accept(Component.translatable("tooltip.abracadabra.wand_power", String.format("%,d", power(stack)), String.format("%,d", CAPACITY))
                 .withStyle(isDead(stack) ? ChatFormatting.RED : ChatFormatting.GREEN));
         tooltip.accept(Component.translatable("tooltip.abracadabra.wand_charge").withStyle(ChatFormatting.DARK_GRAY));
