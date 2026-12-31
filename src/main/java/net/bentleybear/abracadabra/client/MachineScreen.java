@@ -70,16 +70,20 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         type = menu.type;
     }
 
+    /** Opens the Foundry's recipes. JEI sets it, and without JEI it is null. */
+    public static @Nullable Runnable foundryRecipes;
+
     /** JEI opens its recipes when these arrows are clicked. */
     static void recipeHint(List<Component> lines) {
-        if (JEI) lines.add(Component.translatable("screen.abracadabra.show_recipes").withStyle(ChatFormatting.DARK_AQUA));
+        recipeHint(lines, "screen.abracadabra.show_recipes");
     }
 
-    /** What shows the recipes when clicked, from the screen's corner: the Forger's arrow or the Foundry's tank. */
+    private static void recipeHint(List<Component> lines, String text) {
+        if (JEI) lines.add(Component.translatable(text).withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    /** The Forger's arrow, which shows the recipes when clicked, from the screen's corner. */
     public Rect2i recipesArea() {
-        if (type == MachineType.FOUNDRY) {
-            return new Rect2i(MachineMenu.FOUNDRY_TANK_X, MachineMenu.PANEL_Y + 5, MachineMenu.FOUNDRY_TANK_WIDTH, BAR_HEIGHT);
-        }
         return new Rect2i(menu.left() + ARROW_X, MachineMenu.PANEL_Y + ARROW_Y, 24, 16);
     }
 
@@ -331,22 +335,31 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return layers;
     }
 
-    /** The metal at a place on the screen, or null. */
-    private @Nullable TankLayer layerAt(double mouseX, double mouseY) {
+    private boolean overFoundryTank(double mouseX, double mouseY) {
         double x = mouseX - leftPos - MachineMenu.FOUNDRY_TANK_X;
         double y = mouseY - screenY(5);
-        if (type != MachineType.FOUNDRY || x < 0 || x >= MachineMenu.FOUNDRY_TANK_WIDTH) return null;
+        return type == MachineType.FOUNDRY && x >= 0 && x < MachineMenu.FOUNDRY_TANK_WIDTH && y >= 0 && y < BAR_HEIGHT;
+    }
+
+    /** The metal at a place on the screen, or null. */
+    private @Nullable TankLayer layerAt(double mouseX, double mouseY) {
+        if (!overFoundryTank(mouseX, mouseY)) return null;
+        double y = mouseY - screenY(5);
         for (TankLayer layer : tankLayers()) if (y >= layer.top && y < layer.top + layer.height) return layer;
         return null;
     }
 
-    /** A right-click on a metal in the Foundry's tank pours it next. A left-click shows the recipes, see {@link #recipesArea}. */
+    /** A left-click on a metal in the Foundry's tank pours it next. A right-click on the tank shows the recipes. */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        TankLayer layer = event.button() == InputConstants.MOUSE_BUTTON_RIGHT ? layerAt(event.x(), event.y()) : null;
+        TankLayer layer = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? layerAt(event.x(), event.y()) : null;
         if (layer != null && !layer.isBottom()) {
             AbstractButton.playButtonClickSound(minecraft.getSoundManager());
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MachineMenu.toBottomId(layer.fluid.getFluid()));
+            return true;
+        }
+        if (foundryRecipes != null && event.button() == InputConstants.MOUSE_BUTTON_RIGHT && menu.getCarried().isEmpty() && overFoundryTank(event.x(), event.y())) {
+            foundryRecipes.run();
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -415,7 +428,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 lines.add(Component.translatable("screen.abracadabra.foundry." + (next ? "next" : "to_bottom")).withStyle(next ? ChatFormatting.GRAY : ChatFormatting.AQUA));
             }
         }
-        recipeHint(lines);
+        recipeHint(lines, "screen.abracadabra.foundry.show_recipes");
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
 
