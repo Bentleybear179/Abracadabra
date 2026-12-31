@@ -116,6 +116,24 @@ final class SpawnerTests {
             helper.assertTrue(mob(saved(helper)).equals("minecraft:blaze"), "holds " + saved(helper));
             helper.succeed();
         });
+        add("vanilla_spawner_becomes_ours_when_changed", helper -> {
+            helper.setBlock(AT, Blocks.SPAWNER);
+            SpawnerBlockEntity vanilla = helper.getBlockEntity(AT, SpawnerBlockEntity.class);
+            net.minecraft.world.item.component.TypedEntityData.of(vanilla.getType(), tag("{Delay:300,SpawnCount:6,MinSpawnDelay:100,MaxSpawnDelay:100,SpawnData:{entity:{id:\"minecraft:blaze\"}},SpawnPotentials:[{weight:1,data:{entity:{id:\"minecraft:husk\"}}}]}")).loadInto(vanilla, helper.getLevel().registryAccess());
+            ServerPlayer player = survivor(helper);
+            // None of these change it: nothing to take back, a clock that does nothing, and another item.
+            click(helper, player, new ItemStack(Items.GHAST_TEAR), true, 1);
+            click(helper, player, new ItemStack(Items.CLOCK), false, 1);
+            helper.assertTrue(player.getMainHandItem().getCount() == 1, "took the clock");
+            click(helper, player, new ItemStack(Items.STICK), false, 1);
+            helper.assertBlockPresent(Blocks.SPAWNER, AT);
+            click(helper, player, new ItemStack(Items.FERMENTED_SPIDER_EYE, 3), false, 1);
+            helper.assertBlockPresent(Spawners.BLOCK.get(), AT);
+            CompoundTag saved = saved(helper);
+            helper.assertTrue(mob(saved).equals("minecraft:blaze") && saved.getListOrEmpty("SpawnPotentials").size() == 1 && saved.getIntOr("MinSpawnDelay", 0) == 100, "holds " + saved);
+            helper.assertTrue(helper.getBlockEntity(AT, ArcaneSpawnerEntity.class).number(SpawnerModifier.SPAWN_COUNT) == 7 && player.getMainHandItem().getCount() == 2, "count " + saved);
+            helper.succeed();
+        });
         add("spawner_steps_forth_and_back", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             ServerPlayer player = survivor(helper);

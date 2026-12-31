@@ -2636,7 +2636,7 @@
   "jei.abracadabra.archaeology.ocean_ruin_cold": "In cold ocean ruins",
   "jei.abracadabra.archaeology.trail_ruins_common": "In trail ruins",
   "jei.abracadabra.archaeology.trail_ruins_rare": "In trail ruins (rare)",
-  "jei.abracadabra.spawner.info": "Mine a spawner with Silk Touch to pick it up with its mob. It becomes an Arcane Spawner, which you can place again and modify.\n\nRight-click it with an item to modify it, and sneak and right-click to undo that and get the item back. A spawn egg changes its mob.",
+  "jei.abracadabra.spawner.info": "Right-click a spawner with an item to modify it, which makes it an Arcane Spawner with the same mob. Sneak and right-click to undo that and get the item back. A spawn egg changes its mob.\n\nMine a spawner with Silk Touch to pick it up with its mob. An Arcane Spawner needs only a pickaxe.",
   "jei.abracadabra.spawner": "Spawner Modification",
   "jei.abracadabra.in_world": "In-World",
   "block.abracadabra.arcane_spawner": "Arcane Spawner",

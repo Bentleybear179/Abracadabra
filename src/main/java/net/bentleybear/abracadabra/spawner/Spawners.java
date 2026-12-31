@@ -6,6 +6,7 @@ import net.bentleybear.abracadabra.Abracadabra;
 import net.bentleybear.abracadabra.registry.ModBlocks;
 import net.bentleybear.abracadabra.registry.ModItems;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -19,8 +20,13 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
@@ -65,13 +71,19 @@ public final class Spawners {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
         SpawnerModifier modifier = SpawnerModifier.of(stack);
-        if (modifier == null || player.isSpectator() || !player.mayBuild()
-                || !(event.getLevel().getBlockEntity(event.getPos()) instanceof ArcaneSpawnerEntity spawner)) return;
+        if (modifier == null || player.isSpectator() || !player.mayBuild()) return;
+        Level level = event.getLevel();
+        BlockPos pos = event.getPos();
+        boolean back = player.isSecondaryUseActive();
+        BlockEntity entity = level.getBlockEntity(pos);
+        // Vanilla's becomes ours with its first change. It has none to take back.
+        boolean convert = entity instanceof SpawnerBlockEntity && level.getBlockState(pos).is(Blocks.SPAWNER) && !back;
+        if (!convert && !(entity instanceof ArcaneSpawnerEntity)) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        if (event.getLevel().isClientSide()) return;
+        if (level.isClientSide()) return;
 
-        boolean back = player.isSecondaryUseActive();
+        ArcaneSpawnerEntity spawner = convert ? copyOf(entity) : (ArcaneSpawnerEntity) entity;
         // The longest delay is never under the shortest one, so a clock would do nothing.
         if (!back && modifier == SpawnerModifier.MAX_DELAY && spawner.number(SpawnerModifier.MAX_DELAY) <= spawner.number(SpawnerModifier.MIN_DELAY)) {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.spawner.min_first"));
@@ -81,12 +93,27 @@ public final class Spawners {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.spawner." + (back ? "none" : "most"), modifier.title()));
             return;
         }
+        if (convert) {
+            level.setBlock(pos, BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+            if (level.getBlockEntity(pos) instanceof ArcaneSpawnerEntity placed) load(placed, spawner, level);
+        }
         if (!player.hasInfiniteMaterials()) {
             if (back) player.getInventory().placeItemBackInInventory(new ItemStack(modifier.item), Prediction.SERVER_ONLY);
             else stack.shrink(1);
         }
         player.sendOverlayMessage(spawner.changed(modifier));
-        event.getLevel().playSound(null, event.getPos(), back ? SoundEvents.ITEM_FRAME_REMOVE_ITEM : SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, back ? SoundEvents.ITEM_FRAME_REMOVE_ITEM : SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    /** One of ours like a vanilla spawner, not in the world yet. */
+    private static ArcaneSpawnerEntity copyOf(BlockEntity vanilla) {
+        ArcaneSpawnerEntity copy = new ArcaneSpawnerEntity(vanilla.getBlockPos(), BLOCK.get().defaultBlockState());
+        load(copy, vanilla, vanilla.getLevel());
+        return copy;
+    }
+
+    private static void load(ArcaneSpawnerEntity to, BlockEntity from, Level level) {
+        TypedEntityData.of(ENTITY.get(), from.saveCustomOnly(level.registryAccess())).loadInto(to, level.registryAccess());
     }
 
     @SubscribeEvent

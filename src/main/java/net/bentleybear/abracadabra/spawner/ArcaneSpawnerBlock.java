@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 import org.jspecify.annotations.Nullable;
 
-/** What a spawner mined with Silk Touch becomes. It keeps its mob, can be moved, and is changed with items, see {@link SpawnerModifier}. */
+/** What vanilla's spawner becomes when it is mined with Silk Touch or changed with an item. It keeps its mob, can be moved, and is changed with items, see {@link SpawnerModifier}. */
 public class ArcaneSpawnerBlock extends BaseEntityBlock {
 
     /** Whether it is at work: a mob is in it, a player is near and so on. Its eyes glow then. */
