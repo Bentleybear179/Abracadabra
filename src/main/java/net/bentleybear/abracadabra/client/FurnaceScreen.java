@@ -114,7 +114,7 @@ public class FurnaceScreen extends AbstractContainerScreen<FurnaceMenu> {
             }
         });
         BooleanSupplier open = () -> settingsOpen;
-        add(new SettingButton(FurnaceSetting.AUTO_SPLIT, 1, 9, 56, 70, () -> shows(Mode.FACTORY) && menu.has(FurnaceSetting.AUTO_SPLIT)));
+        add(new SettingButton(FurnaceSetting.AUTO_SPLIT, 1, 9, 56, 70, () -> shows(Mode.FACTORY)));
         add(new SettingButton(FurnaceSetting.AUTO_INPUT, 1, -47, 8, 0, open));
         add(new SettingButton(FurnaceSetting.AUTO_OUTPUT, 1, -29, 8, 14, open));
         for (int i = 0; i < 3; i++) add(new SettingButton(FurnaceSetting.REDSTONE, i, -47 + 16 * i, 66, 28 + 14 * i, open));
@@ -314,8 +314,6 @@ public class FurnaceScreen extends AbstractContainerScreen<FurnaceMenu> {
             if (MachineScreen.hovering(graphics, leftPos + x + 1, topPos + 27, 15, 22)) progress(graphics, column);
         }
         powerBar(graphics, 9, 7);
-        // The background has this button too, but furnaces that smelt whole batches don't split.
-        if (!menu.has(FurnaceSetting.AUTO_SPLIT)) graphics.fill(leftPos + 9, topPos + 56, leftPos + 23, topPos + 70, 0xFFC6C6C6);
     }
 
     /** With the settings open, slots that some side uses get the side's colour. */

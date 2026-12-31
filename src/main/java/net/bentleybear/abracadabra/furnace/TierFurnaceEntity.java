@@ -462,7 +462,7 @@ public class TierFurnaceEntity extends BaseContainerBlockEntity implements World
     /** All columns at once, each with its own power. Without enough power they stop where they are. */
     private boolean manufacture(ServerLevel level) {
         boolean busy = false;
-        if (isSet(FurnaceSetting.AUTO_SPLIT) && tier().batch == 1) split();
+        if (isSet(FurnaceSetting.AUTO_SPLIT)) split();
         for (int column = 0; column < FACTORY_COLUMNS; column++) {
             if (!tier().hasFactorySlot(column)) continue;
             ItemStack input = getItem(FACTORY_INPUT + column);
