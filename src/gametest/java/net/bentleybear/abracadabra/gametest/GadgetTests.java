@@ -53,7 +53,7 @@ final class GadgetTests {
         add("wands_are_crafted_with_rods", helper -> {
             // Each line is a wand and then its grid.
             String[][] recipes = {
-                    {"blazejet_wand", "", "", "minecraft:gold_ingot", "", "gold_rod", "", "gold_rod", "", ""},
+                    {"blazejet_wand", "", "minecraft:gold_ingot", "minecraft:diamond", "", "gold_rod", "minecraft:gold_ingot", "gold_rod", "", ""},
                     {"voidshift_wand", "", "", "allthemodium_ingot", "", "blazejet_wand", "", "allthemodium_rod", "", ""},
                     {"eclipsegate_wand", "", "", "vibranium_ingot", "", "voidshift_wand", "", "vibranium_rod", "", ""},
                     {"polymorphic_wand", "", "", "allthemodium_ingot", "", "minecraft:gold_ingot", "", "gold_rod", "", ""},
