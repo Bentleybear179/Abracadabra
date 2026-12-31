@@ -411,7 +411,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
             Block sapling = ModBlocks.getMaterialBlock(family + "_sapling").get();
             for (String name : ModWoodFamilies.blocks(family)) {
                 Block block = ModBlocks.getMaterialBlock(name).get();
-                if (ModWoodFamilies.leaves(family).contains(name)) {
+                if (name.equals(family + "_leaves")) {
                     add(block, leaves -> createLeavesDrops(leaves, sapling, NORMAL_LEAVES_SAPLING_CHANCES));
                 } else if (name.equals(family + "_door")) {
                     add(block, this::createDoorTable);

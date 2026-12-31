@@ -1,6 +1,6 @@
 {
   "values": {
-    "abracadabra:ancient_log_0": {
+    "abracadabra:ancient_log": {
       "transformer": "minecraft:axe",
       "transform_data": {
         "block_state_provider": {
@@ -9,7 +9,7 @@
             {
               "if_true": {
                 "type": "minecraft:matching_blocks",
-                "blocks": "abracadabra:ancient_log_0"
+                "blocks": "abracadabra:ancient_log"
               },
               "then": {
                 "type": "minecraft:copy_properties",
@@ -24,7 +24,7 @@
         "sound": "minecraft:item.axe.strip"
       }
     },
-    "abracadabra:ancient_log_1": {
+    "abracadabra:soul_log": {
       "transformer": "minecraft:axe",
       "transform_data": {
         "block_state_provider": {
@@ -33,103 +33,7 @@
             {
               "if_true": {
                 "type": "minecraft:matching_blocks",
-                "blocks": "abracadabra:ancient_log_1"
-              },
-              "then": {
-                "type": "minecraft:copy_properties",
-                "source": {
-                  "id": "abracadabra:stripped_ancient_log"
-                }
-              }
-            }
-          ]
-        },
-        "item_damage_per_use": 1,
-        "sound": "minecraft:item.axe.strip"
-      }
-    },
-    "abracadabra:ancient_log_2": {
-      "transformer": "minecraft:axe",
-      "transform_data": {
-        "block_state_provider": {
-          "type": "minecraft:rule_based",
-          "rules": [
-            {
-              "if_true": {
-                "type": "minecraft:matching_blocks",
-                "blocks": "abracadabra:ancient_log_2"
-              },
-              "then": {
-                "type": "minecraft:copy_properties",
-                "source": {
-                  "id": "abracadabra:stripped_ancient_log"
-                }
-              }
-            }
-          ]
-        },
-        "item_damage_per_use": 1,
-        "sound": "minecraft:item.axe.strip"
-      }
-    },
-    "abracadabra:soul_log_0": {
-      "transformer": "minecraft:axe",
-      "transform_data": {
-        "block_state_provider": {
-          "type": "minecraft:rule_based",
-          "rules": [
-            {
-              "if_true": {
-                "type": "minecraft:matching_blocks",
-                "blocks": "abracadabra:soul_log_0"
-              },
-              "then": {
-                "type": "minecraft:copy_properties",
-                "source": {
-                  "id": "abracadabra:stripped_soul_log"
-                }
-              }
-            }
-          ]
-        },
-        "item_damage_per_use": 1,
-        "sound": "minecraft:item.axe.strip"
-      }
-    },
-    "abracadabra:soul_log_1": {
-      "transformer": "minecraft:axe",
-      "transform_data": {
-        "block_state_provider": {
-          "type": "minecraft:rule_based",
-          "rules": [
-            {
-              "if_true": {
-                "type": "minecraft:matching_blocks",
-                "blocks": "abracadabra:soul_log_1"
-              },
-              "then": {
-                "type": "minecraft:copy_properties",
-                "source": {
-                  "id": "abracadabra:stripped_soul_log"
-                }
-              }
-            }
-          ]
-        },
-        "item_damage_per_use": 1,
-        "sound": "minecraft:item.axe.strip"
-      }
-    },
-    "abracadabra:soul_log_2": {
-      "transformer": "minecraft:axe",
-      "transform_data": {
-        "block_state_provider": {
-          "type": "minecraft:rule_based",
-          "rules": [
-            {
-              "if_true": {
-                "type": "minecraft:matching_blocks",
-                "blocks": "abracadabra:soul_log_2"
+                "blocks": "abracadabra:soul_log"
               },
               "then": {
                 "type": "minecraft:copy_properties",

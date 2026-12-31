@@ -125,7 +125,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
             for (String name : ModWoodFamilies.logs(family)) tag(logs).add(key(ModBlocks.getMaterialBlock(name).get()));
             for (String name : ModWoodFamilies.blocks(family)) {
                 Block block = ModBlocks.getMaterialBlock(name).get();
-                if (ModWoodFamilies.leaves(family).contains(name)) tag(BlockTags.MINEABLE_WITH_HOE).add(key(block));
+                if (name.equals(family + "_leaves")) tag(BlockTags.MINEABLE_WITH_HOE).add(key(block));
                 else if (!name.endsWith("_sapling")) tag(BlockTags.MINEABLE_WITH_AXE).add(key(block));
             }
             tag(BlockTags.ENCHANTMENT_POWER_PROVIDER).add(key(ModBlocks.getMaterialBlock(family + "_bookshelf").get()));

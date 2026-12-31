@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:block/leaves",
+  "parent": "abracadabra:block/leaves_fringe",
   "textures": {
-    "all": "abracadabra:block/soul_leaves_bottom"
+    "fringe": "abracadabra:block/soul_leaves_bottom"
   }
 }

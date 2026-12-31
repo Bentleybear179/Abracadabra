@@ -16,26 +16,13 @@ public final class ModWoodFamilies {
         return !family.equals("ancient");
     }
 
-    /** Demonic wood has a single log variant instead of three. */
-    public static boolean singleLog(String family) {
-        return family.equals("demonic");
-    }
-
     public static List<String> logs(String family) {
-        if (singleLog(family)) {
-            return List.of(family + "_log", "stripped_" + family + "_log");
-        }
-        return List.of(family + "_log_0", family + "_log_1", family + "_log_2",
-                "stripped_" + family + "_log");
-    }
-
-    public static List<String> leaves(String family) {
-        return List.of(family + "_leaves", family + "_leaves_bottom");
+        return List.of(family + "_log", "stripped_" + family + "_log");
     }
 
     public static List<String> blocks(String family) {
         var result = new ArrayList<>(logs(family));
-        result.addAll(leaves(family));
+        result.add(family + "_leaves");
         for (String part : List.of("sapling", "planks", "stairs", "slab", "fence",
                 "fence_gate", "door", "trapdoor", "bookshelf")) {
             result.add(family + "_" + part);
@@ -47,7 +34,7 @@ public final class ModWoodFamilies {
         Map<String, List<String>> tags = new LinkedHashMap<>();
         tags.put("logs", logs(family));
         if (family.equals("ancient")) tags.put("logs_that_burn", logs(family));
-        tags.put("leaves", leaves(family));
+        tags.put("leaves", List.of(family + "_leaves"));
         tags.put("saplings", List.of(family + "_sapling"));
         tags.put("planks", List.of(family + "_planks"));
         for (String part : List.of("stairs", "slab", "fence", "door", "trapdoor")) {

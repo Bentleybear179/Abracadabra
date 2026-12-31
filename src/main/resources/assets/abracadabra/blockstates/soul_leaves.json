@@ -1,7 +1,17 @@
 {
-  "variants": {
-    "": {
-      "model": "abracadabra:block/soul_leaves"
+  "multipart": [
+    {
+      "apply": {
+        "model": "abracadabra:block/soul_leaves"
+      }
+    },
+    {
+      "when": {
+        "hanging": "true"
+      },
+      "apply": {
+        "model": "abracadabra:block/soul_leaves_bottom"
+      }
     }
-  }
+  ]
 }
