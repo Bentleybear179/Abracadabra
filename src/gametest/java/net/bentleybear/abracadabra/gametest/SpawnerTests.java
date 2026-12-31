@@ -146,16 +146,16 @@ final class SpawnerTests {
             helper.assertTrue(mobs(helper, net.minecraft.world.entity.animal.pig.Pig.class).isEmpty(), "spawned a pig too");
             helper.succeed();
         });
-        add("creaking_heart_gives_the_best_levels", helper -> {
+        add("nether_star_gives_the_best_levels", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
             ServerPlayer player = survivor(helper);
             click(helper, player, new ItemStack(Items.FERMENTED_SPIDER_EYE, 2), false, 2);
-            click(helper, player, new ItemStack(Items.CREAKING_HEART), false, 1);
-            helper.assertTrue(player.getMainHandItem().isEmpty(), "heart not used");
+            click(helper, player, new ItemStack(Items.NETHER_STAR), false, 1);
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "star not used");
             int[] best = {20, 20, 16, 32, 48, 16, 10};
             for (int i = 0; i < best.length; i++) helper.assertTrue(spawner.number(SpawnerModifier.values()[i]) == best[i], SpawnerModifier.values()[i] + " is " + spawner.number(SpawnerModifier.values()[i]));
             // Nothing is wasted on it now.
-            for (var useless : List.of(Items.SUGAR, Items.CLOCK, Items.ECHO_SHARD, Items.CREAKING_HEART)) {
+            for (var useless : List.of(Items.SUGAR, Items.CLOCK, Items.ECHO_SHARD, Items.NETHER_STAR)) {
                 click(helper, player, new ItemStack(useless), false, 1);
                 helper.assertTrue(player.getMainHandItem().getCount() == 1, "used " + useless);
             }
@@ -168,10 +168,10 @@ final class SpawnerTests {
             helper.assertFalse(spawned.isEmpty(), "nothing spawned");
             for (Mob pig : spawned) helper.assertTrue(pig.getMaxHealth() < 1.1 && pig.getPersistentData().getIntOr("abracadabra:echoing", 0) == 3 && !pig.isNoAi() && !pig.isSilent(), "pig with " + pig.getMaxHealth());
             spawned.forEach(Entity::discard);
-            // The levels from before come back with the heart.
+            // The levels from before come back with the star.
             player.getInventory().clearContent();
-            click(helper, player, new ItemStack(Items.CREAKING_HEART), true, 1);
-            helper.assertTrue(player.getInventory().countItem(Items.CREAKING_HEART) == 2, "no heart back");
+            click(helper, player, new ItemStack(Items.NETHER_STAR), true, 1);
+            helper.assertTrue(player.getInventory().countItem(Items.NETHER_STAR) == 2, "no star back");
             helper.assertTrue(spawner.number(SpawnerModifier.SPAWN_COUNT) == 6 && spawner.number(SpawnerModifier.MAX_DELAY) == 800 && spawner.number(SpawnerModifier.ECHOING) == 0, "stays changed");
             helper.succeed();
         });
@@ -210,19 +210,19 @@ final class SpawnerTests {
         add("spawner_returns_the_item_it_took", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
             ServerPlayer player = survivor(helper);
-            click(helper, player, new ItemStack(Items.NETHER_STAR), false, 1);
-            helper.assertTrue(spawner.has(SpawnerModifier.IGNORE_CONDITIONS) && player.getMainHandItem().isEmpty(), "no star");
-            // It knows after it is moved, and a conduit doesn't become a star or the other way round.
+            click(helper, player, new ItemStack(Items.CREAKING_HEART), false, 1);
+            helper.assertTrue(spawner.has(SpawnerModifier.IGNORE_CONDITIONS) && player.getMainHandItem().isEmpty(), "no heart");
+            // It knows after it is moved, and a conduit doesn't become a heart or the other way round.
             ItemStack item = drops(helper, new ItemStack(Items.WOODEN_PICKAXE)).getFirst();
             helper.setBlock(AT, Blocks.AIR);
             spawner = spawner(helper, null);
             item.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA).loadInto(spawner, helper.getLevel().registryAccess());
             click(helper, player, new ItemStack(Items.CONDUIT), true, 1);
-            helper.assertTrue(player.getInventory().countItem(Items.NETHER_STAR) == 1 && player.getInventory().countItem(Items.CONDUIT) == 1, "kept the star");
+            helper.assertTrue(player.getInventory().countItem(Items.CREAKING_HEART) == 1 && player.getInventory().countItem(Items.CONDUIT) == 1, "kept the heart");
             player.getInventory().clearContent();
             click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
-            click(helper, player, new ItemStack(Items.NETHER_STAR), true, 1);
-            helper.assertTrue(player.getInventory().countItem(Items.NETHER_STAR) == 1 && player.getInventory().countItem(Items.CONDUIT) == 1, "kept the conduit");
+            click(helper, player, new ItemStack(Items.CREAKING_HEART), true, 1);
+            helper.assertTrue(player.getInventory().countItem(Items.CREAKING_HEART) == 1 && player.getInventory().countItem(Items.CONDUIT) == 1, "kept the conduit");
             helper.succeed();
         });
         add("spawner_mob_changes_with_an_egg", helper -> {

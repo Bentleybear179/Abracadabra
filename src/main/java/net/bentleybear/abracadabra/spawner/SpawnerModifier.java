@@ -42,7 +42,7 @@ public enum SpawnerModifier {
     /** How many times more its mobs' loot is rolled. */
     ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
     /** All the numbers are as if they had all their steps. Their own steps stay as they are, for when it is taken back. */
-    MAX_LEVEL(Items.CREAKING_HEART);
+    MAX_LEVEL(Items.NETHER_STAR);
 
     /** The steps of each modifier are saved in here, by {@link #id}. */
     static final String STEPS = "Modifiers";
@@ -103,7 +103,7 @@ public enum SpawnerModifier {
         };
     }
 
-    /** "Spawn Count: 6", or just "Silent" for a switch. Red if it is off, and so is echoing without any. */
+    /** "Spawn Count: 6", or just "No AI" for a switch. Red if it is off, and so is echoing without any. */
     Component line(int base, int steps) {
         if (isSwitch()) return title().copy().withStyle(steps > 0 ? ChatFormatting.DARK_GREEN : ChatFormatting.RED);
         MutableComponent line = labelled(valueText(value(base, steps)));
