@@ -41,7 +41,7 @@ import net.bentleybear.abracadabra.machine.ForgingRecipe;
 import net.bentleybear.abracadabra.machine.MachineType;
 import net.bentleybear.abracadabra.machine.Machines;
 import net.bentleybear.abracadabra.worldgen.ArchaeologyLoot;
-import net.bentleybear.abracadabra.worldgen.OreGeneration;
+import net.bentleybear.abracadabra.worldgen.OreType;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.BrushItem;
@@ -67,8 +67,8 @@ public final class AbracadabraJeiPlugin implements IModPlugin {
     private static final IRecipeType<CastingCategory.Cast> BASIN = IRecipeType.create(Abracadabra.MODID, "casting_basin", CastingCategory.Cast.class);
     private static final IRecipeType<ArchaeologyLoot> ARCHAEOLOGY =
             IRecipeType.create(Abracadabra.MODID, "archaeology", ArchaeologyLoot.class);
-    private static final IRecipeType<OreGeneration> ORE_GENERATION =
-            IRecipeType.create(Abracadabra.MODID, "ore_generation", OreGeneration.class);
+    private static final IRecipeType<OreType> ORE_GENERATION =
+            IRecipeType.create(Abracadabra.MODID, "ore_generation", OreType.class);
 
     @Override
     public Identifier getPluginUid() {
