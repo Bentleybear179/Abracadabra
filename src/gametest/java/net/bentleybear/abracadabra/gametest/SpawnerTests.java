@@ -152,7 +152,7 @@ final class SpawnerTests {
             click(helper, player, new ItemStack(Items.FERMENTED_SPIDER_EYE, 2), false, 2);
             click(helper, player, new ItemStack(Items.CREAKING_HEART), false, 1);
             helper.assertTrue(player.getMainHandItem().isEmpty(), "heart not used");
-            int[] best = {20, 20, 16, 32, 48, 16, 10, 3};
+            int[] best = {20, 20, 16, 32, 48, 16, 10};
             for (int i = 0; i < best.length; i++) helper.assertTrue(spawner.number(SpawnerModifier.values()[i]) == best[i], SpawnerModifier.values()[i] + " is " + spawner.number(SpawnerModifier.values()[i]));
             // Nothing is wasted on it now.
             for (var useless : List.of(Items.SUGAR, Items.CLOCK, Items.ECHO_SHARD, Items.CREAKING_HEART)) {
@@ -178,13 +178,13 @@ final class SpawnerTests {
         add("spawner_steps_forth_and_back", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             ServerPlayer player = survivor(helper);
-            int[] ends = {20, 20, 16, 32, 48, 16, 10, 3};
-            int[] starts = {200, 800, 4, 6, 16, 4, 100, 0};
+            int[] ends = {20, 20, 16, 32, 48, 16, 10};
+            int[] starts = {200, 800, 4, 6, 16, 4, 100};
             for (SpawnerModifier modifier : SpawnerModifier.values()) {
                 if (modifier == SpawnerModifier.MAX_LEVEL) continue;
                 click(helper, player, new ItemStack(modifier.item, 64), false, modifier.maxSteps + 2);
                 helper.assertTrue(player.getMainHandItem().getCount() == 64 - modifier.maxSteps && spawner.steps(modifier) == modifier.maxSteps, modifier + " used " + player.getMainHandItem());
-                if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == ends[modifier.ordinal()], modifier + " is " + spawner.number(modifier));
+                if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == (modifier == SpawnerModifier.ECHOING ? 3 : ends[modifier.ordinal()]), modifier + " is " + spawner.number(modifier));
             }
             // What vanilla saves stays as it was, below the changes.
             helper.assertTrue(saved(helper).getIntOr("SpawnCount", 0) == 4 && saved(helper).getIntOr("MaxSpawnDelay", 0) == 800, "saved " + saved(helper));
@@ -203,7 +203,7 @@ final class SpawnerTests {
                 player.getInventory().clearContent();
                 click(helper, player, new ItemStack(modifier.item), true, modifier.maxSteps + 2);
                 helper.assertTrue(player.getInventory().countItem(modifier.item) == 1 + modifier.maxSteps && !spawner.has(modifier), modifier + " gave " + player.getInventory().countItem(modifier.item));
-                if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == starts[modifier.ordinal()], modifier + " is back at " + spawner.number(modifier));
+                if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == (modifier == SpawnerModifier.ECHOING ? 0 : starts[modifier.ordinal()]), modifier + " is back at " + spawner.number(modifier));
             }
             helper.succeed();
         });

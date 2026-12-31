@@ -31,16 +31,16 @@ public enum SpawnerModifier {
     SPAWN_RANGE(Items.PISTON, 12, "SpawnRange", 4, 1),
     /** In percent. */
     HEALTH(Items.POINTED_DRIPSTONE, 18, null, 100, -5),
-    /** How many times more its mobs' loot is rolled. */
-    ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
+    IGNORE_LIGHT(Items.LANTERN),
     /** All that its mob needs, {@link #IGNORE_LIGHT} included, and a player nearby. Nothing spawns inside blocks. */
     IGNORE_CONDITIONS(Items.CONDUIT),
-    IGNORE_LIGHT(Items.LANTERN),
     REDSTONE(Items.COMPARATOR),
     NO_AI(Items.CHORUS_FRUIT),
     SILENT(Items.WOOL.white()),
     YOUTHFUL(Items.GOLDEN_DANDELION),
     BURNING(Items.FIRE_CHARGE),
+    /** How many times more its mobs' loot is rolled. */
+    ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
     /** All the numbers are as if they had all their steps. Their own steps stay as they are, for when it is taken back. */
     MAX_LEVEL(Items.CREAKING_HEART);
 
@@ -93,10 +93,6 @@ public enum SpawnerModifier {
 
     public Component title() {
         return Component.translatable("spawner_modifier.abracadabra." + id());
-    }
-
-    public Component description() {
-        return Component.translatable("spawner_modifier.abracadabra." + id() + ".desc");
     }
 
     private Component valueText(int value) {

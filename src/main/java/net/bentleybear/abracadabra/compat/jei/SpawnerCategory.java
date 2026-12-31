@@ -48,7 +48,7 @@ final class SpawnerCategory extends AbstractRecipeCategory<SpawnerModifier> {
     public void createRecipeExtras(IRecipeExtrasBuilder builder, SpawnerModifier modifier, IFocusGroup focuses) {
         builder.addRecipePlusSignWidget().setPosition(53, 3);
         builder.addRecipeArrowWidget().setPosition(96, 1);
-        builder.addText(modifier.description(), WIDTH, 10).setPosition(0, 22).setTextAlignment(VerticalAlignment.CENTER).setColor(ForgingCategory.TEXT);
+        builder.addText(modifier.title(), WIDTH, 10).setPosition(0, 22).setTextAlignment(VerticalAlignment.CENTER).setColor(ForgingCategory.TEXT);
     }
 
     /** For bookmarks. The slash tells that there is no such recipe in the game. */
