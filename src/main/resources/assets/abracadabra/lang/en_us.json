@@ -2676,8 +2676,6 @@
   "spawner_modifier.abracadabra.no_ai.desc": "Its mobs don't move or attack",
   "spawner_modifier.abracadabra.silent": "Silent",
   "spawner_modifier.abracadabra.silent.desc": "Its mobs make no sound",
-  "spawner_modifier.abracadabra.ignore_players": "Ignore Players",
-  "spawner_modifier.abracadabra.ignore_players.desc": "Works without a player nearby",
   "jei.abracadabra.in_world.drop": "Drop it into a source",
   "jei.abracadabra.in_world.repair": "Drop it in to repair it",
   "jei.abracadabra.in_world.source": "Touching a source of %s",

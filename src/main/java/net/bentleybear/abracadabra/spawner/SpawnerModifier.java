@@ -32,8 +32,7 @@ public enum SpawnerModifier {
     HEALTH(Items.POINTED_DRIPSTONE, 18, null, 100, -5),
     /** How many times more its mobs' loot is rolled. */
     ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
-    IGNORE_PLAYERS(Items.NETHER_STAR),
-    /** All that its mob needs, and {@link #IGNORE_PLAYERS} and {@link #IGNORE_LIGHT} too. Nothing spawns inside blocks. */
+    /** All that its mob needs, {@link #IGNORE_LIGHT} included, and a player nearby. Nothing spawns inside blocks. */
     IGNORE_CONDITIONS(Items.CONDUIT),
     IGNORE_LIGHT(Items.LANTERN),
     REDSTONE(Items.COMPARATOR),

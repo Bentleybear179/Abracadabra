@@ -155,7 +155,7 @@ public final class Spawners {
     static void onPositionCheck(MobSpawnEvent.PositionCheck event) {
         ArcaneSpawnerEntity spawner = ArcaneSpawnerEntity.working;
         if (spawner == null || event.getSpawner() != spawner.getSpawner()) return;
-        if ((spawner.ignores(SpawnerModifier.IGNORE_LIGHT) || event.getEntity().checkSpawnRules(event.getLevel(), EntitySpawnReason.SPAWNER))
+        if ((spawner.ignoresLight() || event.getEntity().checkSpawnRules(event.getLevel(), EntitySpawnReason.SPAWNER))
                 && (spawner.has(SpawnerModifier.IGNORE_CONDITIONS) || event.getEntity().checkSpawnObstruction(event.getLevel()))) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.SUCCEED);
         }
