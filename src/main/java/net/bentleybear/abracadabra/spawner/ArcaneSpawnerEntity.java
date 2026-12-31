@@ -118,7 +118,7 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
         @Override
         protected boolean isNearPlayer(Level level, BlockPos pos) {
             if (has(SpawnerModifier.REDSTONE) && !level.hasNeighborSignal(pos)) return false;
-            return has(SpawnerModifier.IGNORE_PLAYERS) || super.isNearPlayer(level, pos);
+            return ignores(SpawnerModifier.IGNORE_PLAYERS) || super.isNearPlayer(level, pos);
         }
 
         @Override
@@ -149,6 +149,11 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
 
     public boolean has(SpawnerModifier modifier) {
         return steps(modifier) > 0;
+    }
+
+    /** Ignoring conditions ignores light and players as well. */
+    boolean ignores(SpawnerModifier modifier) {
+        return has(modifier) || has(SpawnerModifier.IGNORE_CONDITIONS);
     }
 
     /** What a number is with the modifiers. */

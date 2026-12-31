@@ -2663,7 +2663,7 @@
   "spawner_modifier.abracadabra.echoing": "Echoing",
   "spawner_modifier.abracadabra.echoing.desc": "Its mobs drop extra copies of their loot: one for each shard, up to 3",
   "spawner_modifier.abracadabra.ignore_conditions": "Ignore Conditions",
-  "spawner_modifier.abracadabra.ignore_conditions.desc": "Spawns mobs on any block, in any biome and in liquids",
+  "spawner_modifier.abracadabra.ignore_conditions.desc": "Ignores light, biome, blocks, liquids and players",
   "spawner_modifier.abracadabra.youthful": "Youthful",
   "spawner_modifier.abracadabra.youthful.desc": "Spawns babies, for mobs that have them",
   "spawner_modifier.abracadabra.burning": "Burning",

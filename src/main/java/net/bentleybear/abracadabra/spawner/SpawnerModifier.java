@@ -33,7 +33,7 @@ public enum SpawnerModifier {
     /** How many times more its mobs' loot is rolled. */
     ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
     IGNORE_PLAYERS(Items.NETHER_STAR),
-    /** What its mob needs besides light: the block below, the biome, no liquid. Nothing spawns inside blocks. */
+    /** All that its mob needs, and {@link #IGNORE_PLAYERS} and {@link #IGNORE_LIGHT} too. Nothing spawns inside blocks. */
     IGNORE_CONDITIONS(Items.CONDUIT),
     IGNORE_LIGHT(Items.LANTERN),
     REDSTONE(Items.COMPARATOR),

@@ -238,19 +238,18 @@ final class SpawnerTests {
             spawned.forEach(Entity::discard);
             helper.succeed();
         });
-        add("spawner_ignoring_conditions_needs_light", helper -> {
+        add("spawner_ignoring_conditions_ignores_light", helper -> {
             // Zombies don't care about blocks, so only the light stops them.
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             for (BlockPos pos : BlockPos.betweenClosed(1, 2, 1, 9, 2, 9)) if (!pos.equals(AT) && (pos.getX() + pos.getZ()) % 4 == 0) helper.setBlock(pos.immutable(), Blocks.TORCH);
             ServerPlayer player = survivor(helper);
             helper.runAfterDelay(10, () -> {
-                click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
                 click(helper, player, new ItemStack(Items.SUGAR, 9), false, 9);
                 click(helper, player, new ItemStack(Items.CLOCK, 13), false, 13);
                 var zombies = net.minecraft.world.entity.monster.zombie.Zombie.class;
                 tick(helper, 200);
                 helper.assertTrue(mobs(helper, zombies).isEmpty(), "spawned in the light");
-                click(helper, player, new ItemStack(Items.LANTERN), false, 1);
+                click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
                 for (int i = 0; i < 200 && mobs(helper, zombies).isEmpty(); i++) tick(helper, 1);
                 var spawned = mobs(helper, zombies);
                 helper.assertFalse(spawned.isEmpty(), "nothing spawned");
@@ -281,6 +280,18 @@ final class SpawnerTests {
             helper.assertFalse(helper.getBlockState(AT).getValue(ArcaneSpawnerBlock.ACTIVE), "works without a player");
             click(helper, survivor(helper), new ItemStack(Items.NETHER_STAR), false, 1);
             helper.assertTrue(spawner.has(SpawnerModifier.IGNORE_PLAYERS), "no star");
+            tick(helper, 1);
+            helper.assertTrue(helper.getBlockState(AT).getValue(ArcaneSpawnerBlock.ACTIVE), "waits for a player");
+            helper.succeed();
+        });
+        add("spawner_ignoring_conditions_ignores_players", helper -> {
+            ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
+            // Not even the players of the other tests are in range.
+            net.minecraft.world.item.component.TypedEntityData.of(Spawners.ENTITY.get(), tag("{RequiredPlayerRange:0}")).loadInto(spawner, helper.getLevel().registryAccess());
+            tick(helper, 1);
+            helper.assertFalse(helper.getBlockState(AT).getValue(ArcaneSpawnerBlock.ACTIVE), "works without a player");
+            click(helper, survivor(helper), new ItemStack(Items.CONDUIT), false, 1);
+            helper.assertTrue(spawner.has(SpawnerModifier.IGNORE_CONDITIONS), "no conduit");
             tick(helper, 1);
             helper.assertTrue(helper.getBlockState(AT).getValue(ArcaneSpawnerBlock.ACTIVE), "waits for a player");
             helper.succeed();

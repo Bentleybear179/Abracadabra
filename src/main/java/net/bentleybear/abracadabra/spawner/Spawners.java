@@ -20,7 +20,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -144,26 +143,11 @@ public final class Spawners {
     static void onPlacementCheck(MobSpawnEvent.SpawnPlacementCheck event) {
         ArcaneSpawnerEntity spawner = ArcaneSpawnerEntity.working;
         if (spawner == null || event.getSpawnType() != EntitySpawnReason.SPAWNER || event.getDefaultResult()) return;
-        boolean light = spawner.has(SpawnerModifier.IGNORE_LIGHT);
-        boolean conditions = spawner.has(SpawnerModifier.IGNORE_CONDITIONS);
-        if (!light && !conditions) return;
-
-        boolean fits = light && conditions;
-        if (!fits) {
-            // The rules are one question. But trial spawners get the same answer except that light doesn't matter.
-            boolean fitsWithoutLight = SpawnPlacements.checkSpawnRules(event.getEntityType(), event.getLevel(), EntitySpawnReason.TRIAL_SPAWNER, event.getPos(), event.getRandom());
-            fits = light ? fitsWithoutLight : !fitsWithoutLight && lightFits(event);
+        // The rules are one question. But trial spawners get the same answer except that light doesn't matter.
+        if (spawner.has(SpawnerModifier.IGNORE_CONDITIONS) || spawner.has(SpawnerModifier.IGNORE_LIGHT)
+                && SpawnPlacements.checkSpawnRules(event.getEntityType(), event.getLevel(), EntitySpawnReason.TRIAL_SPAWNER, event.getPos(), event.getRandom())) {
+            event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
         }
-        if (fits) event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
-    }
-
-    /** Monsters need the dark and animals light. */
-    private static boolean lightFits(MobSpawnEvent.SpawnPlacementCheck event) {
-        return switch (event.getEntityType().getCategory()) {
-            case MONSTER -> Monster.isDarkEnoughToSpawn(event.getLevel(), event.getPos(), event.getRandom());
-            case CREATURE -> event.getLevel().getRawBrightness(event.getPos(), 0) > 8;
-            default -> true;
-        };
     }
 
     /** Asked with the mob in place: whether it likes the light there, and whether something is in the way. */
@@ -171,7 +155,7 @@ public final class Spawners {
     static void onPositionCheck(MobSpawnEvent.PositionCheck event) {
         ArcaneSpawnerEntity spawner = ArcaneSpawnerEntity.working;
         if (spawner == null || event.getSpawner() != spawner.getSpawner()) return;
-        if ((spawner.has(SpawnerModifier.IGNORE_LIGHT) || event.getEntity().checkSpawnRules(event.getLevel(), EntitySpawnReason.SPAWNER))
+        if ((spawner.ignores(SpawnerModifier.IGNORE_LIGHT) || event.getEntity().checkSpawnRules(event.getLevel(), EntitySpawnReason.SPAWNER))
                 && (spawner.has(SpawnerModifier.IGNORE_CONDITIONS) || event.getEntity().checkSpawnObstruction(event.getLevel()))) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.SUCCEED);
         }
