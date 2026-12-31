@@ -186,7 +186,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     protected void init() {
         super.init();
-        if (type == MachineType.FORGER) {
+        if (type.hasMolten()) {
             addRenderableWidget(new ClearButton(fluidBarX(), screenY(79), false));
             addRenderableWidget(new ClearButton(leftPos + menu.moltenBarX(), screenY(79), true));
         }
@@ -241,7 +241,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         private final boolean molten;
 
         ClearButton(int x, int y, boolean molten) {
-            super(x, y, 18, 18, Component.translatable("screen.abracadabra.forger.clear"));
+            super(x, y, 18, 18, Component.translatable("screen.abracadabra.machine_clear"));
             this.molten = molten;
         }
 
@@ -255,7 +255,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             boolean empty = (molten ? menu.moltenAmount() : menu.fluidAmount()) == 0;
             // Faint while there is nothing to clear.
             graphics.blitSprite(GuiPipeline.TEXTURED, CROSS, getX(), getY(), width, height, empty ? 0x50FFFFFF : -1);
-            if (isHovered()) tooltip(graphics, getMessage());
+            // Only the metal at the bottom goes, so say which.
+            if (isHovered()) tooltip(graphics, !empty && molten && type == MachineType.FOUNDRY
+                    ? Component.translatable("screen.abracadabra.foundry.clear", new FluidStack(menu.molten(), 1).getHoverName()) : getMessage());
         }
 
         @Override
@@ -321,6 +323,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         List<Holder<Fluid>> fluids = wanted.ingredient().fluids();
         return fluids.isEmpty() ? FluidStack.EMPTY
                 : new FluidStack(fluids.get((int) (Util.getMillis() / 1000 % fluids.size())), wanted.amount());
+    }
+
+    private static Component clickHint() {
+        return Component.translatable("screen.abracadabra.machine_click_tank").withStyle(ChatFormatting.DARK_AQUA);
     }
 
     private static Component needs(FluidStack fluid) {
@@ -392,17 +398,19 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return null;
     }
 
-    private boolean overForgerTank(MouseButtonEvent event, boolean molten) {
+    private boolean overTank(MouseButtonEvent event, boolean molten) {
+        if (type == MachineType.FOUNDRY && molten) return overFoundryTank(event.x(), event.y());
         double x = event.x() - leftPos - (molten ? menu.moltenBarX() : menu.fluidBarX());
         double y = event.y() - screenY(5);
-        return type == MachineType.FORGER && x >= 0 && x < BAR_WIDTH && y >= 0 && y < BAR_HEIGHT;
+        return type.hasMolten() && x >= 0 && x < BAR_WIDTH && y >= 0 && y < BAR_HEIGHT;
     }
 
-    /** A right-click on one of the Forger's tanks with a bucket or tank empties or fills it. A left-click on a metal in the Foundry's tank pours it next. A right-click on the tank shows the recipes. */
+    /** A right-click with a bucket or tank on a tank of the Forger or Foundry empties or fills it. A left-click on a metal in the Foundry's
+     * tank pours it next, and a right-click with nothing in hand shows the recipes. */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         for (boolean molten : new boolean[] {false, true}) {
-            if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || menu.getCarried().isEmpty() || !overForgerTank(event, molten)) continue;
+            if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || menu.getCarried().isEmpty() || !overTank(event, molten)) continue;
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MachineMenu.clickTankId(molten));
             return true;
         }
@@ -433,7 +441,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     /** The wide tank for what has melted, and the heat of each item behind it. */
     private void foundry(GuiGraphicsExtractor graphics) {
-        for (int i = 0; i < type.fluidSlot(); i++) {
+        for (int i = 0; i < type.slots; i++) {
             Slot slot = menu.slots.get(i);
             int height = (16 * menu.heat(i) + 99) / 100;
             if (!slot.hasItem() || height == 0) continue;
@@ -482,6 +490,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 lines.add(Component.translatable("screen.abracadabra.foundry." + (next ? "next" : "to_bottom")).withStyle(next ? ChatFormatting.GRAY : ChatFormatting.AQUA));
             }
         }
+        lines.add(clickHint());
         recipeHint(lines, "screen.abracadabra.foundry.show_recipes");
         graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
@@ -780,9 +789,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("screen.abracadabra.machine_fluid", name, number(amount), number(MachineBlockEntity.TANK_CAPACITY)));
             if (!wanted.isEmpty()) lines.add(needs(wanted));
-            if (type == MachineType.FORGER) lines.add(Component.translatable("screen.abracadabra.forger.click_tank").withStyle(ChatFormatting.DARK_AQUA));
             if (type == MachineType.FOUNDRY) lines.add(Component.translatable("screen.abracadabra.foundry.fuel", Foundry.SOUL_LAVA_SPEED).withStyle(ChatFormatting.GRAY));
             if (type == MachineType.FOUNDRY) lines.add(Component.translatable("screen.abracadabra.foundry.soul_metals").withStyle(ChatFormatting.GRAY));
+            if (type.hasMolten()) lines.add(clickHint());
             graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
         }
     }
@@ -879,8 +888,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             tooltip(graphics, Component.translatable("screen.abracadabra." + (type == MachineType.FORGER ? "forger.power_slot" : "machine_charge_slot")));
         }
         if (hovered != null && type.isFluidSlot(hovered.index) && !hovered.hasItem() && menu.getCarried().isEmpty()) {
-            tooltip(graphics, Component.translatable("screen.abracadabra." + (hovered.index == type.moltenSlot() ? "machine_molten_slot"
-                    : type == MachineType.FOUNDRY ? "foundry.fuel_slot" : "machine_fluid_slot")));
+            tooltip(graphics, Component.translatable("screen.abracadabra.machine_fluid_slot"));
         }
         if (hovered instanceof MachineMenu.FilterSlot && !hovered.hasItem() && menu.getCarried().isEmpty()) {
             tooltip(graphics, Component.translatable("screen.abracadabra.machine_filter_slot"));

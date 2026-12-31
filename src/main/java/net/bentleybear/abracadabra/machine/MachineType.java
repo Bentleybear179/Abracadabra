@@ -36,7 +36,7 @@ public enum MachineType {
     FUEL_GENERATOR(GeneratorEntity::new, 2, 0),
     LAVA_GENERATOR(GeneratorEntity::new, 2, 0),
     FORGER(ForgerEntity::new, ForgingRecipe.MAX_INGREDIENTS + 2, 0, REDSTONE, SHOW_RECIPES),
-    FOUNDRY(FoundryEntity::new, FoundryEntity.INPUTS + 2, 0, REDSTONE);
+    FOUNDRY(FoundryEntity::new, FoundryEntity.INPUTS, 0, REDSTONE);
 
     interface Factory {
         MachineBlockEntity create(MachineType type, BlockPos pos, BlockState state);
@@ -109,21 +109,14 @@ public enum MachineType {
         };
     }
 
-    /** The slot for a bucket or tank, or -1. The last, but for {@link #moltenSlot}. In the Forger, the tanks themselves are clicked. */
+    /** The slot for a bucket or tank, or -1. The last one. With {@link #hasMolten}, the tanks themselves are clicked. */
     public int fluidSlot() {
-        if (this == FORGER) return -1;
-        if (this == FOUNDRY) return FoundryEntity.INPUTS;
-        return hasFluid() || this == EXPERIENCE_HOLDER ? slots - 1 : -1;
-    }
-
-    /** The slot for a bucket or tank of molten metal, or -1. */
-    public int moltenSlot() {
-        return this == FOUNDRY ? FoundryEntity.INPUTS + 1 : -1;
+        return hasMolten() ? -1 : hasFluid() || this == EXPERIENCE_HOLDER ? slots - 1 : -1;
     }
 
     /** Whether a bucket or tank goes in this slot, one at a time. */
     public boolean isFluidSlot(int slot) {
-        return slot >= 0 && (slot == fluidSlot() || slot == moltenSlot());
+        return slot >= 0 && slot == fluidSlot();
     }
 
     /** Whether it has a second tank, for molten metal. */
