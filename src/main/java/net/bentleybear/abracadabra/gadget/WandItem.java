@@ -30,7 +30,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 /**
- * The Diamond, Allthemodium and Vibranium Wands (blazejet, voidshift and eclipsegate in their ids). Each comes with a few abilities (see {@link WandAbilities}), which
+ * The Diamond, Allthemodium and Vibranium Wands. Each comes with a few abilities (see {@link WandAbilities}), which
  * are set up in the tool settings screen: how strong they are, and whether a right-click, a left-click or a key uses them.
  * They run on power, or on durability if they hold none. Holding one also prevents fall damage.
  */

@@ -4,7 +4,7 @@
   "key": {
     "c": "#c:ingots/allthemodium",
     "e": "#c:rods/allthemodium",
-    "i": "abracadabra:blazejet_wand"
+    "i": "abracadabra:diamond_wand"
   },
   "pattern": [
     "  c",
@@ -12,6 +12,6 @@
     "e  "
   ],
   "result": {
-    "id": "abracadabra:voidshift_wand"
+    "id": "abracadabra:allthemodium_wand"
   }
 }

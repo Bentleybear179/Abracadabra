@@ -74,9 +74,9 @@ final class InWorldCategory extends AbstractRecipeCategory<InWorldCategory.Chang
             all.add(new Change("immersion/" + BuiltInRegistries.ITEM.getKey(immersion.item()).getPath(), "drop", Part.of(immersion.item()),
                     new Part(ItemStack.EMPTY, fluids), results));
         }
-        ItemStack worn = new ItemStack(Gadgets.BLAZEJET_WAND.get());
+        ItemStack worn = new ItemStack(Gadgets.DIAMOND_WAND.get());
         worn.setDamageValue(worn.getMaxDamage() * 3 / 4);
-        all.add(new Change("blazejet_wand", "repair", Part.of(worn), Part.of(Fluids.LAVA), List.of(Part.of(Gadgets.BLAZEJET_WAND.get()), Part.of(Items.OBSIDIAN))));
+        all.add(new Change("diamond_wand", "repair", Part.of(worn), Part.of(Fluids.LAVA), List.of(Part.of(Gadgets.DIAMOND_WAND.get()), Part.of(Items.OBSIDIAN))));
         Part soulLava = Part.of(ModFluids.SOUL_LAVA.fluid().get());
         all.add(new Change("gilded_blackstone", "source", soulLava, Part.of(Fluids.LAVA), List.of(Part.of(Items.GILDED_BLACKSTONE))));
         all.add(new Change("blackstone", "flowing", soulLava, Part.of(Fluids.LAVA), List.of(Part.of(Items.BLACKSTONE))));

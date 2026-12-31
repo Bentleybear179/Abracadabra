@@ -565,11 +565,11 @@ final class MachineTests {
             ServerPlayer player = player(helper, 4.5, 1, 6.5);
             MachineMenu menu = menu(player, generator);
             // Shift-click sorts them into the right slots.
-            player.getInventory().setItem(0, new ItemStack(Gadgets.VOIDSHIFT_WAND.get()));
+            player.getInventory().setItem(0, new ItemStack(Gadgets.ALLTHEMODIUM_WAND.get()));
             player.getInventory().setItem(1, new ItemStack(Items.COAL, 3));
             for (int slot = menu.slots.size() - 9; slot < menu.slots.size() - 7; slot++) menu.quickMoveStack(player, slot);
             helper.assertTrue(generator.getItem(0).is(Items.COAL), "no coal: " + generator.getItem(0));
-            helper.assertTrue(generator.getItem(1).is(Gadgets.VOIDSHIFT_WAND.get()), "no wand: " + generator.getItem(1));
+            helper.assertTrue(generator.getItem(1).is(Gadgets.ALLTHEMODIUM_WAND.get()), "no wand: " + generator.getItem(1));
             helper.assertFalse(generator.canTakeItemThroughFace(1, generator.getItem(1), Direction.DOWN), "hopper takes an empty wand");
             helper.assertFalse(generator.canPlaceItem(1, new ItemStack(Items.COAL)), "coal in the charging slot");
             helper.runAfterDelay(20, () -> {
@@ -781,14 +781,14 @@ final class MachineTests {
             saved.put("energy", none);
             forger.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
             forger.setItem(3, new ItemStack(Items.BUDDING_AMETHYST));
-            ItemStack wand = new ItemStack(Gadgets.VOIDSHIFT_WAND.get());
+            ItemStack wand = new ItemStack(Gadgets.ALLTHEMODIUM_WAND.get());
             helper.assertFalse(forger.canPlaceItem(slot, wand), "takes an empty wand");
             wand.set(Gadgets.WAND_POWER.get(), 5000);
             player.getInventory().setItem(0, new ItemStack(Items.BUDDING_AMETHYST));
             player.getInventory().setItem(1, wand);
             for (int i = 0; i < 2; i++) menu.quickMoveStack(player, menu.slots.size() - 9 + i);
             helper.assertTrue(forger.getItem(0).is(Items.BUDDING_AMETHYST) && forger.getItem(3).getCount() == 1, "ingredient in the wrong slot");
-            helper.assertTrue(forger.getItem(slot).is(Gadgets.VOIDSHIFT_WAND.get()), "no wand: " + forger.getItem(slot));
+            helper.assertTrue(forger.getItem(slot).is(Gadgets.ALLTHEMODIUM_WAND.get()), "no wand: " + forger.getItem(slot));
             int before = power(helper, AT);
             tick(forger, helper.getLevel());
             helper.assertTrue(power(helper, AT) == before + 4000 && WandItem.power(forger.getItem(slot)) == 1000, "power " + before + " to " + power(helper, AT));
