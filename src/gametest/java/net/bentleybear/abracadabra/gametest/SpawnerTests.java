@@ -134,15 +134,57 @@ final class SpawnerTests {
             helper.assertTrue(helper.getBlockEntity(AT, ArcaneSpawnerEntity.class).number(SpawnerModifier.SPAWN_COUNT) == 7 && player.getMainHandItem().getCount() == 2, "count " + saved);
             helper.succeed();
         });
+        add("spawn_egg_makes_a_vanilla_spawner_ours", helper -> {
+            helper.setBlock(AT, Blocks.SPAWNER);
+            SpawnerBlockEntity vanilla = helper.getBlockEntity(AT, SpawnerBlockEntity.class);
+            net.minecraft.world.item.component.TypedEntityData.of(vanilla.getType(), tag("{SpawnCount:6,SpawnData:{entity:{id:\"minecraft:blaze\"}},SpawnPotentials:[{weight:1,data:{entity:{id:\"minecraft:husk\"}}}]}")).loadInto(vanilla, helper.getLevel().registryAccess());
+            ItemStack egg = new ItemStack(Items.PIG_SPAWN_EGG, 2);
+            click(helper, survivor(helper), egg, false, 1);
+            helper.assertBlockPresent(Spawners.BLOCK.get(), AT);
+            CompoundTag saved = saved(helper);
+            helper.assertTrue(mob(saved).equals("minecraft:pig") && saved.getListOrEmpty("SpawnPotentials").isEmpty() && saved.getIntOr("SpawnCount", 0) == 6 && egg.getCount() == 1, "holds " + saved);
+            helper.assertTrue(mobs(helper, net.minecraft.world.entity.animal.pig.Pig.class).isEmpty(), "spawned a pig too");
+            helper.succeed();
+        });
+        add("nether_star_gives_the_best_levels", helper -> {
+            ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
+            ServerPlayer player = survivor(helper);
+            click(helper, player, new ItemStack(Items.FERMENTED_SPIDER_EYE, 2), false, 2);
+            click(helper, player, new ItemStack(Items.NETHER_STAR), false, 1);
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "star not used");
+            int[] best = {20, 20, 16, 32, 48, 16, 10};
+            for (int i = 0; i < best.length; i++) helper.assertTrue(spawner.number(SpawnerModifier.values()[i]) == best[i], SpawnerModifier.values()[i] + " is " + spawner.number(SpawnerModifier.values()[i]));
+            // Nothing is wasted on it now.
+            for (var useless : List.of(Items.SUGAR, Items.CLOCK, Items.ECHO_SHARD, Items.NETHER_STAR)) {
+                click(helper, player, new ItemStack(useless), false, 1);
+                helper.assertTrue(player.getMainHandItem().getCount() == 1, "used " + useless);
+            }
+            // Its mobs have the least health and echo, and no switch is on by itself.
+            helper.setBlock(AT.below(), Blocks.GRASS_BLOCK);
+            click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
+            var pigs = net.minecraft.world.entity.animal.pig.Pig.class;
+            for (int i = 0; i < 100 && mobs(helper, pigs).isEmpty(); i++) tick(helper, 1);
+            var spawned = mobs(helper, pigs);
+            helper.assertFalse(spawned.isEmpty(), "nothing spawned");
+            for (Mob pig : spawned) helper.assertTrue(pig.getMaxHealth() < 1.1 && pig.getPersistentData().getIntOr("abracadabra:echoing", 0) == 3 && !pig.isNoAi() && !pig.isSilent(), "pig with " + pig.getMaxHealth());
+            spawned.forEach(Entity::discard);
+            // The levels from before come back with the star.
+            player.getInventory().clearContent();
+            click(helper, player, new ItemStack(Items.NETHER_STAR), true, 1);
+            helper.assertTrue(player.getInventory().countItem(Items.NETHER_STAR) == 2, "no star back");
+            helper.assertTrue(spawner.number(SpawnerModifier.SPAWN_COUNT) == 6 && spawner.number(SpawnerModifier.MAX_DELAY) == 800 && spawner.number(SpawnerModifier.ECHOING) == 0, "stays changed");
+            helper.succeed();
+        });
         add("spawner_steps_forth_and_back", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             ServerPlayer player = survivor(helper);
-            int[] ends = {20, 20, 16, 32, 48, 16, 10, 3};
-            int[] starts = {200, 800, 4, 6, 16, 4, 100, 0};
+            int[] ends = {20, 20, 16, 32, 48, 16, 10};
+            int[] starts = {200, 800, 4, 6, 16, 4, 100};
             for (SpawnerModifier modifier : SpawnerModifier.values()) {
+                if (modifier == SpawnerModifier.MAX_LEVEL) continue;
                 click(helper, player, new ItemStack(modifier.item, 64), false, modifier.maxSteps + 2);
                 helper.assertTrue(player.getMainHandItem().getCount() == 64 - modifier.maxSteps && spawner.steps(modifier) == modifier.maxSteps, modifier + " used " + player.getMainHandItem());
-                if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == ends[modifier.ordinal()], modifier + " is " + spawner.number(modifier));
+                if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == (modifier == SpawnerModifier.ECHOING ? 3 : ends[modifier.ordinal()]), modifier + " is " + spawner.number(modifier));
             }
             // What vanilla saves stays as it was, below the changes.
             helper.assertTrue(saved(helper).getIntOr("SpawnCount", 0) == 4 && saved(helper).getIntOr("MaxSpawnDelay", 0) == 800, "saved " + saved(helper));
@@ -157,11 +199,30 @@ final class SpawnerTests {
             after.remove("Delay");
             helper.assertTrue(after.equals(before) && spawner.number(SpawnerModifier.SPAWN_COUNT) == 16, "became " + after);
             for (SpawnerModifier modifier : SpawnerModifier.values()) {
+                if (modifier == SpawnerModifier.MAX_LEVEL) continue;
                 player.getInventory().clearContent();
                 click(helper, player, new ItemStack(modifier.item), true, modifier.maxSteps + 2);
                 helper.assertTrue(player.getInventory().countItem(modifier.item) == 1 + modifier.maxSteps && !spawner.has(modifier), modifier + " gave " + player.getInventory().countItem(modifier.item));
-                if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == starts[modifier.ordinal()], modifier + " is back at " + spawner.number(modifier));
+                if (!modifier.isSwitch()) helper.assertTrue(spawner.number(modifier) == (modifier == SpawnerModifier.ECHOING ? 0 : starts[modifier.ordinal()]), modifier + " is back at " + spawner.number(modifier));
             }
+            helper.succeed();
+        });
+        add("spawner_returns_the_item_it_took", helper -> {
+            ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
+            ServerPlayer player = survivor(helper);
+            click(helper, player, new ItemStack(Items.CREAKING_HEART), false, 1);
+            helper.assertTrue(spawner.has(SpawnerModifier.IGNORE_CONDITIONS) && player.getMainHandItem().isEmpty(), "no heart");
+            // It knows after it is moved, and a conduit doesn't become a heart or the other way round.
+            ItemStack item = drops(helper, new ItemStack(Items.WOODEN_PICKAXE)).getFirst();
+            helper.setBlock(AT, Blocks.AIR);
+            spawner = spawner(helper, null);
+            item.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA).loadInto(spawner, helper.getLevel().registryAccess());
+            click(helper, player, new ItemStack(Items.CONDUIT), true, 1);
+            helper.assertTrue(player.getInventory().countItem(Items.CREAKING_HEART) == 1 && player.getInventory().countItem(Items.CONDUIT) == 1, "kept the heart");
+            player.getInventory().clearContent();
+            click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
+            click(helper, player, new ItemStack(Items.CREAKING_HEART), true, 1);
+            helper.assertTrue(player.getInventory().countItem(Items.CREAKING_HEART) == 1 && player.getInventory().countItem(Items.CONDUIT) == 1, "kept the conduit");
             helper.succeed();
         });
         add("spawner_mob_changes_with_an_egg", helper -> {
@@ -226,19 +287,18 @@ final class SpawnerTests {
             spawned.forEach(Entity::discard);
             helper.succeed();
         });
-        add("spawner_ignoring_conditions_needs_light", helper -> {
+        add("spawner_ignoring_conditions_ignores_light", helper -> {
             // Zombies don't care about blocks, so only the light stops them.
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.ZOMBIE);
             for (BlockPos pos : BlockPos.betweenClosed(1, 2, 1, 9, 2, 9)) if (!pos.equals(AT) && (pos.getX() + pos.getZ()) % 4 == 0) helper.setBlock(pos.immutable(), Blocks.TORCH);
             ServerPlayer player = survivor(helper);
             helper.runAfterDelay(10, () -> {
-                click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
                 click(helper, player, new ItemStack(Items.SUGAR, 9), false, 9);
                 click(helper, player, new ItemStack(Items.CLOCK, 13), false, 13);
                 var zombies = net.minecraft.world.entity.monster.zombie.Zombie.class;
                 tick(helper, 200);
                 helper.assertTrue(mobs(helper, zombies).isEmpty(), "spawned in the light");
-                click(helper, player, new ItemStack(Items.LANTERN), false, 1);
+                click(helper, player, new ItemStack(Items.CONDUIT), false, 1);
                 for (int i = 0; i < 200 && mobs(helper, zombies).isEmpty(); i++) tick(helper, 1);
                 var spawned = mobs(helper, zombies);
                 helper.assertFalse(spawned.isEmpty(), "nothing spawned");
@@ -261,14 +321,14 @@ final class SpawnerTests {
             }
             helper.succeed();
         });
-        add("spawner_ignores_players", helper -> {
+        add("spawner_ignoring_conditions_ignores_players", helper -> {
             ArcaneSpawnerEntity spawner = spawner(helper, EntityTypes.PIG);
             // Not even the players of the other tests are in range.
             net.minecraft.world.item.component.TypedEntityData.of(Spawners.ENTITY.get(), tag("{RequiredPlayerRange:0}")).loadInto(spawner, helper.getLevel().registryAccess());
             tick(helper, 1);
             helper.assertFalse(helper.getBlockState(AT).getValue(ArcaneSpawnerBlock.ACTIVE), "works without a player");
-            click(helper, survivor(helper), new ItemStack(Items.NETHER_STAR), false, 1);
-            helper.assertTrue(spawner.has(SpawnerModifier.IGNORE_PLAYERS), "no star");
+            click(helper, survivor(helper), new ItemStack(Items.CONDUIT), false, 1);
+            helper.assertTrue(spawner.has(SpawnerModifier.IGNORE_CONDITIONS), "no conduit");
             tick(helper, 1);
             helper.assertTrue(helper.getBlockState(AT).getValue(ArcaneSpawnerBlock.ACTIVE), "waits for a player");
             helper.succeed();

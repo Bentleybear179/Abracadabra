@@ -9,6 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -30,22 +31,25 @@ public enum SpawnerModifier {
     SPAWN_RANGE(Items.PISTON, 12, "SpawnRange", 4, 1),
     /** In percent. */
     HEALTH(Items.POINTED_DRIPSTONE, 18, null, 100, -5),
-    /** How many times more its mobs' loot is rolled. */
-    ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
-    IGNORE_PLAYERS(Items.NETHER_STAR),
-    /** What its mob needs besides light: the block below, the biome, no liquid. Nothing spawns inside blocks. */
-    IGNORE_CONDITIONS(Items.CONDUIT),
     IGNORE_LIGHT(Items.LANTERN),
+    /** All that its mob needs, {@link #IGNORE_LIGHT} included, and a player nearby. Nothing spawns inside blocks. */
+    IGNORE_CONDITIONS(Items.CONDUIT),
     REDSTONE(Items.COMPARATOR),
     NO_AI(Items.CHORUS_FRUIT),
     SILENT(Items.WOOL.white()),
     YOUTHFUL(Items.GOLDEN_DANDELION),
-    BURNING(Items.FIRE_CHARGE);
+    BURNING(Items.FIRE_CHARGE),
+    /** How many times more its mobs' loot is rolled. */
+    ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
+    /** All the numbers are as if they had all their steps. Their own steps stay as they are, for when it is taken back. */
+    MAX_LEVEL(Items.NETHER_STAR);
 
     /** The steps of each modifier are saved in here, by {@link #id}. */
     static final String STEPS = "Modifiers";
+    /** And in here which item turned a switch on, if it isn't {@link #item}. */
+    static final String ITEMS = "ModifierItems";
 
-    /** What a step taken back returns. */
+    /** What a step taken back returns. A switch returns what turned it on, as some take a choice of items. */
     public final Item item;
     public final int maxSteps;
     /** What vanilla's spawner saves the number as, or null if it has no such number. */
@@ -91,11 +95,6 @@ public enum SpawnerModifier {
         return Component.translatable("spawner_modifier.abracadabra." + id());
     }
 
-    public Component description() {
-        return isSwitch() ? Component.translatable("spawner_modifier.abracadabra." + id() + ".desc")
-                : Component.translatable("spawner_modifier.abracadabra." + id() + ".desc", valueText(value(defaultBase, 0)), valueText(value(defaultBase, maxSteps)));
-    }
-
     private Component valueText(int value) {
         return switch (this) {
             case HEALTH -> Component.literal(value + "%");
@@ -104,9 +103,11 @@ public enum SpawnerModifier {
         };
     }
 
-    /** "Spawn Count: 6", or just "Silent" for a switch. */
+    /** "Spawn Count: 6", or just "No AI" for a switch. Red if it is off, and so is echoing without any. */
     Component line(int base, int steps) {
-        return isSwitch() ? title().copy().withStyle(ChatFormatting.DARK_GREEN) : labelled(valueText(value(base, steps)));
+        if (isSwitch()) return title().copy().withStyle(steps > 0 ? ChatFormatting.DARK_GREEN : ChatFormatting.RED);
+        MutableComponent line = labelled(valueText(value(base, steps)));
+        return this == ECHOING && steps == 0 ? line.withStyle(ChatFormatting.RED) : line;
     }
 
     /** For the player who just changed it: a switch tells whether it is on now. */
@@ -114,7 +115,7 @@ public enum SpawnerModifier {
         return isSwitch() ? labelled(Component.translatable("spawner_modifier.abracadabra." + (steps > 0 ? "on" : "off"))) : line(base, steps);
     }
 
-    private Component labelled(Component value) {
+    private MutableComponent labelled(Component value) {
         return Component.translatable("spawner_modifier.abracadabra.line", title(), value.copy().withStyle(ChatFormatting.GRAY)).withStyle(ChatFormatting.GREEN);
     }
 
@@ -122,7 +123,7 @@ public enum SpawnerModifier {
     static void describe(CompoundTag spawner, Consumer<Component> lines) {
         CompoundTag steps = spawner.getCompoundOrEmpty(STEPS);
         for (SpawnerModifier modifier : values()) {
-            int count = steps.getIntOr(modifier.id(), 0);
+            int count = !modifier.isSwitch() && steps.getIntOr(MAX_LEVEL.id(), 0) > 0 ? modifier.maxSteps : steps.getIntOr(modifier.id(), 0);
             if (count == 0) continue;
             int base = modifier.key == null ? modifier.defaultBase : spawner.getIntOr(modifier.key, modifier.defaultBase);
             lines.accept(modifier.line(base, count));

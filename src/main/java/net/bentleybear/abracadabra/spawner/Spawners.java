@@ -15,13 +15,15 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -72,14 +74,19 @@ public final class Spawners {
     static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
-        SpawnerModifier modifier = SpawnerModifier.of(stack);
-        if (modifier == null || player.isSpectator() || !player.mayBuild()) return;
+        if (player.isSpectator() || !player.mayBuild()) return;
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
+        if (stack.getItem() instanceof SpawnEggItem) {
+            convertForEgg(level, pos, stack);
+            return;
+        }
+        SpawnerModifier modifier = SpawnerModifier.of(stack);
+        if (modifier == null) return;
         boolean back = player.isSecondaryUseActive();
         BlockEntity entity = level.getBlockEntity(pos);
         // Vanilla's becomes ours with its first change. It has none to take back.
-        boolean convert = entity instanceof SpawnerBlockEntity && level.getBlockState(pos).is(Blocks.SPAWNER) && !back;
+        boolean convert = isVanilla(level, pos) && !back;
         if (!convert && !(entity instanceof ArcaneSpawnerEntity)) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
@@ -87,24 +94,39 @@ public final class Spawners {
 
         ArcaneSpawnerEntity spawner = convert ? copyOf(entity) : (ArcaneSpawnerEntity) entity;
         // The longest delay is never under the shortest one, so a clock would do nothing.
-        if (!back && modifier == SpawnerModifier.MAX_DELAY && spawner.number(SpawnerModifier.MAX_DELAY) <= spawner.number(SpawnerModifier.MIN_DELAY)) {
+        if (!back && modifier == SpawnerModifier.MAX_DELAY && !spawner.has(SpawnerModifier.MAX_LEVEL) && spawner.number(SpawnerModifier.MAX_DELAY) <= spawner.number(SpawnerModifier.MIN_DELAY)) {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.spawner.min_first"));
             return;
         }
-        if (!spawner.step(modifier, back)) {
+        Item item = spawner.step(modifier, stack.getItem(), back);
+        if (item == null) {
             player.sendOverlayMessage(Component.translatable("message.abracadabra.spawner." + (back ? "none" : "most"), modifier.title()));
             return;
         }
-        if (convert) {
-            level.setBlock(pos, BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
-            if (level.getBlockEntity(pos) instanceof ArcaneSpawnerEntity placed) load(placed, spawner, level);
-        }
+        if (convert) place(level, pos, spawner);
         if (!player.hasInfiniteMaterials()) {
-            if (back) player.getInventory().placeItemBackInInventory(new ItemStack(modifier.item), Prediction.SERVER_ONLY);
+            if (back) player.getInventory().placeItemBackInInventory(new ItemStack(item), Prediction.SERVER_ONLY);
             else stack.shrink(1);
         }
         player.sendOverlayMessage(spawner.changed(modifier));
         level.playSound(null, pos, back ? SoundEvents.ITEM_FRAME_REMOVE_ITEM : SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    /** Turns vanilla's into ours, and the egg then changes the mob in it. Not if the egg is going to do nothing. */
+    private static void convertForEgg(Level level, BlockPos pos, ItemStack egg) {
+        EntityType<?> mob = TypedEntityData.getType(egg);
+        if (level instanceof ServerLevel server && isVanilla(level, pos) && mob != null && mob.canSpawn(level) && server.isSpawnerBlockEnabled()) {
+            place(level, pos, copyOf(level.getBlockEntity(pos)));
+        }
+    }
+
+    private static boolean isVanilla(Level level, BlockPos pos) {
+        return level.getBlockState(pos).is(Blocks.SPAWNER) && level.getBlockEntity(pos) instanceof SpawnerBlockEntity;
+    }
+
+    private static void place(Level level, BlockPos pos, ArcaneSpawnerEntity spawner) {
+        level.setBlock(pos, BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        if (level.getBlockEntity(pos) instanceof ArcaneSpawnerEntity placed) load(placed, spawner, level);
     }
 
     /** One of ours like a vanilla spawner, not in the world yet. */
@@ -123,26 +145,11 @@ public final class Spawners {
     static void onPlacementCheck(MobSpawnEvent.SpawnPlacementCheck event) {
         ArcaneSpawnerEntity spawner = ArcaneSpawnerEntity.working;
         if (spawner == null || event.getSpawnType() != EntitySpawnReason.SPAWNER || event.getDefaultResult()) return;
-        boolean light = spawner.has(SpawnerModifier.IGNORE_LIGHT);
-        boolean conditions = spawner.has(SpawnerModifier.IGNORE_CONDITIONS);
-        if (!light && !conditions) return;
-
-        boolean fits = light && conditions;
-        if (!fits) {
-            // The rules are one question. But trial spawners get the same answer except that light doesn't matter.
-            boolean fitsWithoutLight = SpawnPlacements.checkSpawnRules(event.getEntityType(), event.getLevel(), EntitySpawnReason.TRIAL_SPAWNER, event.getPos(), event.getRandom());
-            fits = light ? fitsWithoutLight : !fitsWithoutLight && lightFits(event);
+        // The rules are one question. But trial spawners get the same answer except that light doesn't matter.
+        if (spawner.has(SpawnerModifier.IGNORE_CONDITIONS) || spawner.has(SpawnerModifier.IGNORE_LIGHT)
+                && SpawnPlacements.checkSpawnRules(event.getEntityType(), event.getLevel(), EntitySpawnReason.TRIAL_SPAWNER, event.getPos(), event.getRandom())) {
+            event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
         }
-        if (fits) event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
-    }
-
-    /** Monsters need the dark and animals light. */
-    private static boolean lightFits(MobSpawnEvent.SpawnPlacementCheck event) {
-        return switch (event.getEntityType().getCategory()) {
-            case MONSTER -> Monster.isDarkEnoughToSpawn(event.getLevel(), event.getPos(), event.getRandom());
-            case CREATURE -> event.getLevel().getRawBrightness(event.getPos(), 0) > 8;
-            default -> true;
-        };
     }
 
     /** Asked with the mob in place: whether it likes the light there, and whether something is in the way. */
@@ -150,7 +157,7 @@ public final class Spawners {
     static void onPositionCheck(MobSpawnEvent.PositionCheck event) {
         ArcaneSpawnerEntity spawner = ArcaneSpawnerEntity.working;
         if (spawner == null || event.getSpawner() != spawner.getSpawner()) return;
-        if ((spawner.has(SpawnerModifier.IGNORE_LIGHT) || event.getEntity().checkSpawnRules(event.getLevel(), EntitySpawnReason.SPAWNER))
+        if ((spawner.ignoresLight() || event.getEntity().checkSpawnRules(event.getLevel(), EntitySpawnReason.SPAWNER))
                 && (spawner.has(SpawnerModifier.IGNORE_CONDITIONS) || event.getEntity().checkSpawnObstruction(event.getLevel()))) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.SUCCEED);
         }
