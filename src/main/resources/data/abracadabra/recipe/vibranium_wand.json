@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "e": "#c:rods/vibranium",
-    "i": "abracadabra:voidshift_wand",
+    "i": "abracadabra:allthemodium_wand",
     "u": "#c:ingots/vibranium"
   },
   "pattern": [
@@ -12,6 +12,6 @@
     "e  "
   ],
   "result": {
-    "id": "abracadabra:eclipsegate_wand"
+    "id": "abracadabra:vibranium_wand"
   }
 }

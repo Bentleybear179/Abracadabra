@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "abracadabra:item/eclipsegate_wand"
+    "layer0": "abracadabra:item/allthemodium_wand"
   }
 }

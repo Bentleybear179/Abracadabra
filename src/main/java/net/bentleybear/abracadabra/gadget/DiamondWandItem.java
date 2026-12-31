@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Wears out, and is repaired by throwing it into lava, which turns to obsidian. */
-public class BlazejetWandItem extends WandItem {
+public class DiamondWandItem extends WandItem {
 
     private static final int REPAIR_TICKS = 80;
     private static final String TICKS = "abracadabra:lava_repair_ticks";
@@ -26,7 +26,7 @@ public class BlazejetWandItem extends WandItem {
 
     static final Map<Ability, Integer> ABILITIES = Map.of(Ability.LAVA_REPAIR, 1, Ability.AIR_BURST, 2);
 
-    public BlazejetWandItem(Properties properties) {
+    public DiamondWandItem(Properties properties) {
         super(properties, 0, ABILITIES);
     }
 

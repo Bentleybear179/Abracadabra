@@ -97,16 +97,16 @@ public final class Gadgets {
             ModItems.ITEMS.registerItem("portal_gun", PortalGunItem::new, properties -> properties.stacksTo(1));
     public static final DeferredItem<CreatureCatcherItem> CREATURE_CATCHER =
             ModItems.ITEMS.registerItem("creature_catcher", CreatureCatcherItem::new);
-    public static final DeferredItem<BlazejetWandItem> BLAZEJET_WAND =
-            ModItems.ITEMS.registerItem("blazejet_wand", BlazejetWandItem::new,
-                    properties -> WandItem.properties(properties.durability(200), BlazejetWandItem.ABILITIES));
+    public static final DeferredItem<DiamondWandItem> DIAMOND_WAND =
+            ModItems.ITEMS.registerItem("diamond_wand", DiamondWandItem::new,
+                    properties -> WandItem.properties(properties.durability(200), DiamondWandItem.ABILITIES));
     private static final Map<Ability, Integer> VOIDSHIFT = Map.of(Ability.AIR_BURST, 4, Ability.VOID_SHIFT, 30);
-    public static final DeferredItem<WandItem> VOIDSHIFT_WAND =
-            ModItems.ITEMS.registerItem("voidshift_wand", properties -> new WandItem(properties, 10_000, VOIDSHIFT),
+    public static final DeferredItem<WandItem> ALLTHEMODIUM_WAND =
+            ModItems.ITEMS.registerItem("allthemodium_wand", properties -> new WandItem(properties, 10_000, VOIDSHIFT),
                     properties -> WandItem.properties(properties.stacksTo(1), VOIDSHIFT, Ability.AIR_BURST));
     private static final Map<Ability, Integer> ECLIPSEGATE = Map.of(Ability.AIR_BURST, 8, Ability.VOID_SHIFT, 60, Ability.ECLIPSE_GATE, 20);
-    public static final DeferredItem<WandItem> ECLIPSEGATE_WAND =
-            ModItems.ITEMS.registerItem("eclipsegate_wand", properties -> new WandItem(properties, 100_000, ECLIPSEGATE),
+    public static final DeferredItem<WandItem> VIBRANIUM_WAND =
+            ModItems.ITEMS.registerItem("vibranium_wand", properties -> new WandItem(properties, 100_000, ECLIPSEGATE),
                     properties -> WandItem.properties(properties.stacksTo(1), ECLIPSEGATE, Ability.AIR_BURST));
     public static final DeferredItem<PolymorphicWandItem> POLYMORPHIC_WAND =
             ModItems.ITEMS.registerItem("polymorphic_wand", PolymorphicWandItem::new, properties -> properties.stacksTo(1));
@@ -153,7 +153,7 @@ public final class Gadgets {
 
     /** In creative tab order. */
     public static List<DeferredItem<? extends Item>> items() {
-        return List.of(ModAbilities.TIME_CRYSTAL, TIME_WAND, PORTAL_GUN, CREATURE_CATCHER, BLAZEJET_WAND, VOIDSHIFT_WAND, ECLIPSEGATE_WAND,
+        return List.of(ModAbilities.TIME_CRYSTAL, TIME_WAND, PORTAL_GUN, CREATURE_CATCHER, DIAMOND_WAND, ALLTHEMODIUM_WAND, VIBRANIUM_WAND,
                 POLYMORPHIC_WAND, TOTEM_OF_DEATH_RECALL);
     }
 
@@ -166,7 +166,7 @@ public final class Gadgets {
     /** Lets a generator, or another mod's charger, fill the wands, and tanks the Time Wand. */
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> new TimeWandItem.Tank(access), TIME_WAND.get());
-        for (DeferredItem<WandItem> wand : List.of(VOIDSHIFT_WAND, ECLIPSEGATE_WAND)) {
+        for (DeferredItem<WandItem> wand : List.of(ALLTHEMODIUM_WAND, VIBRANIUM_WAND)) {
             event.registerItem(Capabilities.Energy.ITEM, (stack, access) ->
                     new ItemAccessEnergyHandler(access, WAND_POWER.get(), wand.get().capacity(), wand.get().capacity(), 0), wand.get());
         }
