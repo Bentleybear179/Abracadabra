@@ -107,7 +107,7 @@ public class AbilitySettingsScreen extends Screen {
         Abilities abilities = ModAbilities.get(selected());
         List<Ability> list = new ArrayList<>();
         for (Ability ability : Ability.values()) {
-            if (abilities.has(ability) && ability != Ability.FE_POWER) list.add(ability);
+            if (abilities.has(ability)) list.add(ability);
         }
         return list;
     }

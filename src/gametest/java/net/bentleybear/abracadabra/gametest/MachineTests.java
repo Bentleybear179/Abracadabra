@@ -602,10 +602,6 @@ final class MachineTests {
                 MachineBlockEntity generator = place(helper, MachineType.FUEL_GENERATOR, places[i], Direction.UP, null);
                 MachineMenu menu = menu(player, generator);
                 player.getInventory().setItem(0, GameTests.gear(gear[i]));
-                menu.quickMoveStack(player, menu.slots.size() - 9);
-                helper.assertTrue(generator.getItem(1).isEmpty(), gear[i] + " went in without a battery");
-                player.getInventory().clearContent();
-                player.getInventory().setItem(0, GameTests.gear(gear[i], net.bentleybear.abracadabra.ability.Ability.FE_POWER));
                 player.getInventory().setItem(1, new ItemStack(Items.COAL, 3));
                 for (int slot = menu.slots.size() - 9; slot < menu.slots.size() - 7; slot++) menu.quickMoveStack(player, slot);
                 helper.runAfterDelay(20, () -> {

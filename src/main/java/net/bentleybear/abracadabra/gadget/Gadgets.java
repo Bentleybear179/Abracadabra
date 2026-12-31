@@ -172,8 +172,8 @@ public final class Gadgets {
         }
         for (String gem : ModEquipment.GEMS) {
             for (String piece : List.of("sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots")) {
-                event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> !GemGearItem.hasBattery(stack) ? null
-                        : new ItemAccessEnergyHandler(access, WAND_POWER.get(), GemGearItem.CAPACITY, GemGearItem.CAPACITY, 0),
+                event.registerItem(Capabilities.Energy.ITEM, (stack, access) ->
+                        new ItemAccessEnergyHandler(access, WAND_POWER.get(), GemGearItem.CAPACITY, GemGearItem.CAPACITY, 0),
                         ModEquipment.EQUIPMENT.get(gem + "_" + piece).get());
             }
         }

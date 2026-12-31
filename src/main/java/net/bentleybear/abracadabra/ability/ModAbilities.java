@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import net.bentleybear.abracadabra.Abracadabra;
-import net.bentleybear.abracadabra.gadget.Gadgets;
 import net.bentleybear.abracadabra.gadget.WandItem;
 import net.bentleybear.abracadabra.item.GemGearItem;
 import net.bentleybear.abracadabra.item.PotionCanisterItem;
@@ -167,9 +166,9 @@ public final class ModAbilities {
         return GemGearItem.isDead(stack) ? Abilities.NONE : get(stack);
     }
 
-    /** Whether there is something to set up: anything installed but a battery. */
+    /** Whether there is something to set up: any ability installed. */
     public static boolean hasSettings(ItemStack stack) {
-        return get(stack).settings().keySet().stream().anyMatch(ability -> ability != Ability.FE_POWER);
+        return !get(stack).settings().isEmpty();
     }
 
     /** How many upgrades of an ability are installed: 0, 1, or more for Fortune and Efficiency. */
@@ -239,7 +238,6 @@ public final class ModAbilities {
         if (ability == Ability.ELYTRA) result.remove(DataComponents.GLIDER);
         if (ability == Ability.DROP_TELEPORT) result.remove(DROP_TARGET.get());
         if (ability == Ability.EPIC_ARROW) result.remove(EPIC_READY.get());
-        if (ability == Ability.FE_POWER) result.remove(Gadgets.WAND_POWER.get());
         return result;
     }
 

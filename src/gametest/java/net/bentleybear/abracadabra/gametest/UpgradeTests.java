@@ -58,7 +58,7 @@ final class UpgradeTests {
         add("charged_gem_gear_stays_in_hand", helper -> {
             // The hand is down for as long as this is true, and it asks again each tick.
             for (String name : new String[]{"sapphire_pickaxe", "ruby_sword", "peridot_axe"}) {
-                ItemStack held = gear(name, Ability.FE_POWER);
+                ItemStack held = gear(name);
                 held.set(Gadgets.WAND_POWER.get(), 1000);
                 ItemStack used = held.copy();
                 used.set(Gadgets.WAND_POWER.get(), 999);
@@ -183,7 +183,6 @@ final class UpgradeTests {
                 ServerPlayer player = player(helper, 1.5, 1, 1.5);
                 ItemStack stack = gear(tool.getKey());
                 if (stack.getItem() instanceof GemGearItem) {
-                    stack = gear(tool.getKey(), Ability.FE_POWER);
                     stack.set(Gadgets.WAND_POWER.get(), 1000);
                 }
                 for (int level = 1; level <= tool.getValue(); level++) {
@@ -214,13 +213,12 @@ final class UpgradeTests {
             }
             helper.succeed();
         });
-        add("gem_tools_run_on_a_battery", helper -> {
-            helper.assertFalse(Ability.FE_POWER.fits(gear("unobtainium_pickaxe")), "a battery should only fit gem gear");
-            helper.assertTrue(ItemAccess.forStack(gear("ruby_pickaxe")).getCapability(Capabilities.Energy.ITEM) == null, "holds power without a battery");
+        add("gem_tools_run_on_power", helper -> {
+            helper.assertTrue(GemGearItem.power(gear("ruby_pickaxe")) == 0 && GemGearItem.isDead(gear("ruby_pickaxe")), "starts with power");
             helper.assertFalse(gear("ruby_pickaxe").isDamageableItem(), "has durability");
             helper.assertTrue(gear("ruby_pickaxe").getMaxStackSize() == 1, "stacks");
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
-            ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER);
+            ItemStack pickaxe = gear("ruby_pickaxe");
             var access = ItemAccess.forStack(pickaxe);
             try (Transaction transaction = Transaction.openRoot()) {
                 helper.assertTrue(access.getCapability(Capabilities.Energy.ITEM).insert(2, transaction) == 2, "doesn't charge");
@@ -243,13 +241,22 @@ final class UpgradeTests {
                 drops.forEach(net.minecraft.world.entity.Entity::discard);
             }
             helper.assertTrue(player.getMainHandItem() == pickaxe && !pickaxe.isEmpty(), "the pickaxe broke");
-            ItemStack removed = ModAbilities.remove(pickaxe, Ability.FE_POWER);
-            helper.assertFalse(removed.has(Gadgets.WAND_POWER.get()), "keeps power without a battery");
             helper.succeed();
         });
-        add("gem_armor_runs_on_a_battery", helper -> {
+        add("gear_with_a_removed_upgrade_is_kept", helper -> {
+            var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            ItemStack pickaxe = gear("sapphire_pickaxe", Ability.ORE_MINER);
+            pickaxe.set(Gadgets.WAND_POWER.get(), 1234);
+            var saved = (net.minecraft.nbt.CompoundTag) ItemStack.CODEC.encodeStart(ops, pickaxe).getOrThrow();
+            // The battery, from when gem gear needed one.
+            saved.getCompoundOrEmpty("components").getCompoundOrEmpty("abracadabra:abilities").putInt("fepower", 1);
+            helper.assertTrue(saved.toString().contains("fepower"), "not in " + saved);
+            helper.assertTrue(ItemStack.matches(ItemStack.CODEC.parse(ops, saved).getOrThrow(), pickaxe), "became " + ItemStack.CODEC.parse(ops, saved));
+            helper.succeed();
+        });
+        add("gem_armor_runs_on_power", helper -> {
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
-            ItemStack boots = gear("sapphire_boots", Ability.FE_POWER, Ability.STEP_HEIGHT);
+            ItemStack boots = gear("sapphire_boots", Ability.STEP_HEIGHT);
             player.setItemSlot(EquipmentSlot.FEET, boots);
             player.doTick();
             double step = player.getAttributeValue(Attributes.STEP_HEIGHT);
@@ -269,7 +276,7 @@ final class UpgradeTests {
         });
         add("abilities_take_a_little_power", helper -> {
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
-            ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER, Ability.ORE_MINER, Ability.ORE_SCANNER);
+            ItemStack pickaxe = gear("ruby_pickaxe", Ability.ORE_MINER, Ability.ORE_SCANNER);
             pickaxe.set(Gadgets.WAND_POWER.get(), 60_000); // more than fits, from before it held less
             helper.assertTrue(GemGearItem.power(pickaxe) == 5_000, "holds " + GemGearItem.power(pickaxe));
             player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
@@ -292,7 +299,7 @@ final class UpgradeTests {
         });
         add("ore_miner_keeps_power_for_the_last_block", helper -> {
             ServerPlayer player = player(helper, 1.5, 1, 1.5);
-            ItemStack pickaxe = gear("ruby_pickaxe", Ability.FE_POWER, Ability.ORE_MINER);
+            ItemStack pickaxe = gear("ruby_pickaxe", Ability.ORE_MINER);
             pickaxe.set(Gadgets.WAND_POWER.get(), 3);
             player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
             for (int x = 1; x <= 6; x++) helper.setBlock(new BlockPos(x, 2, 4), Blocks.IRON_ORE);
