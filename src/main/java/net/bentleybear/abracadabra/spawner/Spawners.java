@@ -13,11 +13,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.TypedEntityData;
@@ -116,19 +118,40 @@ public final class Spawners {
         TypedEntityData.of(ENTITY.get(), from.saveCustomOnly(level.registryAccess())).loadInto(to, level.registryAccess());
     }
 
+    /** Only asked when it isn't Peaceful, or the mob is fine with that. */
     @SubscribeEvent
     static void onPlacementCheck(MobSpawnEvent.SpawnPlacementCheck event) {
-        // Monsters would vanish at once on Peaceful.
-        if (ArcaneSpawnerEntity.ignoringLight != null && (event.getEntityType().getCategory().isFriendly() || event.getLevel().getDifficulty() != Difficulty.PEACEFUL)) {
-            event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
+        ArcaneSpawnerEntity spawner = ArcaneSpawnerEntity.working;
+        if (spawner == null || event.getSpawnType() != EntitySpawnReason.SPAWNER || event.getDefaultResult()) return;
+        boolean light = spawner.has(SpawnerModifier.IGNORE_LIGHT);
+        boolean conditions = spawner.has(SpawnerModifier.IGNORE_CONDITIONS);
+        if (!light && !conditions) return;
+
+        boolean fits = light && conditions;
+        if (!fits) {
+            // The rules are one question. But trial spawners get the same answer except that light doesn't matter.
+            boolean fitsWithoutLight = SpawnPlacements.checkSpawnRules(event.getEntityType(), event.getLevel(), EntitySpawnReason.TRIAL_SPAWNER, event.getPos(), event.getRandom());
+            fits = light ? fitsWithoutLight : !fitsWithoutLight && lightFits(event);
         }
+        if (fits) event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
     }
 
-    /** It still needs room. */
+    /** Monsters need the dark and animals light. */
+    private static boolean lightFits(MobSpawnEvent.SpawnPlacementCheck event) {
+        return switch (event.getEntityType().getCategory()) {
+            case MONSTER -> Monster.isDarkEnoughToSpawn(event.getLevel(), event.getPos(), event.getRandom());
+            case CREATURE -> event.getLevel().getRawBrightness(event.getPos(), 0) > 8;
+            default -> true;
+        };
+    }
+
+    /** Asked with the mob in place: whether it likes the light there, and whether something is in the way. */
     @SubscribeEvent
     static void onPositionCheck(MobSpawnEvent.PositionCheck event) {
-        if (ArcaneSpawnerEntity.ignoringLight != null && event.getSpawner() == ArcaneSpawnerEntity.ignoringLight.getSpawner()
-                && event.getEntity().checkSpawnObstruction(event.getLevel())) {
+        ArcaneSpawnerEntity spawner = ArcaneSpawnerEntity.working;
+        if (spawner == null || event.getSpawner() != spawner.getSpawner()) return;
+        if ((spawner.has(SpawnerModifier.IGNORE_LIGHT) || event.getEntity().checkSpawnRules(event.getLevel(), EntitySpawnReason.SPAWNER))
+                && (spawner.has(SpawnerModifier.IGNORE_CONDITIONS) || event.getEntity().checkSpawnObstruction(event.getLevel()))) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.SUCCEED);
         }
     }

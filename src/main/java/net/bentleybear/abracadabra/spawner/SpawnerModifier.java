@@ -26,17 +26,21 @@ public enum SpawnerModifier {
     MAX_DELAY(Items.CLOCK, 13, "MaxSpawnDelay", 800, -60),
     SPAWN_COUNT(Items.FERMENTED_SPIDER_EYE, 12, "SpawnCount", 4, 1),
     NEARBY_CAP(Items.GHAST_TEAR, 13, "MaxNearbyEntities", 6, 2),
-    SPAWN_RANGE(Items.PISTON, 12, "SpawnRange", 4, 1),
     PLAYER_RANGE(Items.QUARTZ, 8, "RequiredPlayerRange", 16, 4),
+    SPAWN_RANGE(Items.PISTON, 12, "SpawnRange", 4, 1),
     /** In percent. */
     HEALTH(Items.POINTED_DRIPSTONE, 18, null, 100, -5),
     /** How many times more its mobs' loot is rolled. */
     ECHOING(Items.ECHO_SHARD, 3, null, 0, 1),
-    REDSTONE(Items.COMPARATOR),
+    IGNORE_PLAYERS(Items.NETHER_STAR),
+    /** What its mob needs besides light: the block below, the biome, no liquid. Nothing spawns inside blocks. */
+    IGNORE_CONDITIONS(Items.CONDUIT),
     IGNORE_LIGHT(Items.LANTERN),
+    REDSTONE(Items.COMPARATOR),
     NO_AI(Items.CHORUS_FRUIT),
     SILENT(Items.WOOL.white()),
-    IGNORE_PLAYERS(Items.NETHER_STAR);
+    YOUTHFUL(Items.GOLDEN_DANDELION),
+    BURNING(Items.FIRE_CHARGE);
 
     /** The steps of each modifier are saved in here, by {@link #id}. */
     static final String STEPS = "Modifiers";

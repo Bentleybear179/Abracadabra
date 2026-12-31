@@ -43,8 +43,8 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
     /** Saved in a mob: how many times more its loot is rolled. */
     static final String ECHOING = Abracadabra.MODID + ":echoing";
 
-    /** The one at work that ignores light. The event that checks the place doesn't tell who asks. */
-    static @Nullable ArcaneSpawnerEntity ignoringLight;
+    /** The one at work. The event that checks the place doesn't tell who asks. */
+    static @Nullable ArcaneSpawnerEntity working;
 
     private final int[] steps = new int[SpawnerModifier.values().length];
     private final Logic spawner = new Logic();
@@ -184,6 +184,9 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
         if (has(SpawnerModifier.NO_AI)) mob.setNoAi(true);
         if (has(SpawnerModifier.SILENT)) mob.setSilent(true);
         if (has(SpawnerModifier.ECHOING)) mob.getPersistentData().putInt(ECHOING, steps(SpawnerModifier.ECHOING));
+        if (has(SpawnerModifier.YOUTHFUL)) mob.setBaby(true);
+        // Until it dies or gets wet. It is saved as a short.
+        if (has(SpawnerModifier.BURNING)) mob.setRemainingFireTicks(Short.MAX_VALUE);
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (!has(SpawnerModifier.HEALTH) || health == null) return;
         health.addOrReplacePermanentModifier(new AttributeModifier(LESS_HEALTH, number(SpawnerModifier.HEALTH) / 100.0 - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
@@ -201,11 +204,11 @@ public class ArcaneSpawnerEntity extends BlockEntity implements Spawner {
     static void serverTick(Level level, BlockPos pos, BlockState state, ArcaneSpawnerEntity entity) {
         boolean active = entity.spawner.hasMob() && ((ServerLevel) level).isSpawnerBlockEnabled() && entity.spawner.isNearPlayer(level, pos);
         if (state.getValue(ArcaneSpawnerBlock.ACTIVE) != active) level.setBlock(pos, state.setValue(ArcaneSpawnerBlock.ACTIVE, active), Block.UPDATE_CLIENTS);
-        ignoringLight = entity.has(SpawnerModifier.IGNORE_LIGHT) ? entity : null;
+        working = entity;
         try {
             entity.spawner.serverTick((ServerLevel) level, pos);
         } finally {
-            ignoringLight = null;
+            working = null;
         }
     }
 
